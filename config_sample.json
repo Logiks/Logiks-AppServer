@@ -22,8 +22,11 @@
         "helpers": [],
         "controllers": []
     },
+    "limits": {
+        "rate": {"auth": 10, "events": 60, "webhooks": 120, "pages": 300, "public": 120}
+    },
     "token_access": {
-        "tl": ["application.layout", "application.theme", "application.media", "application.ling", "application.appVers"],
+        "tl": ["application.fetch", "application.layout", "application.theme", "application.media", "application.ling", "application.appVers"],
         "s2s": []
     },
     "disable_cache": {

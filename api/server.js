@@ -24,7 +24,7 @@ const { MoleculerError } = require("moleculer").Errors;
 // const { MoleculerClientError } = Errors;
 
 // Distributed rate limit settings
-const RATE_LIMIT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000);
+const RATE_LIMIT_WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS || 60000);
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX || 3000);
 
 // const v = new FastestValidator();
@@ -307,9 +307,15 @@ module.exports = {
 
 			// In-process limit per client IP (MISC.getClientIP, so X-Forwarded-For cannot be spoofed).
 			// The Redis limiter in applyDistributedRateLimit adds the cluster-wide limit.
-			const ipRateLimit = (limit) => ({
+			// Limits per minute are overridable in config.json: "limits": {"rate": {"auth": 10, "events": 60, "webhooks": 120, "pages": 300, "public": 120}}
+			const RATE_DEFAULTS = { auth: 10, events: 60, webhooks: 120, pages: 300, public: 120 };
+			const rateFor = (name) => {
+				const v = Number(CONFIG?.limits?.rate?.[name]);
+				return Number.isFinite(v) && v > 0 ? v : RATE_DEFAULTS[name];
+			};
+			const ipRateLimit = (name) => ({
 				window: 60 * 1000,
-				limit: limit,
+				limit: rateFor(name),
 				headers: true,
 				key: (req) => MISC.getClientIP(req)
 			});
@@ -421,7 +427,7 @@ module.exports = {
 									limit: "1MB"
 								}
 							},
-							rateLimit: ipRateLimit(10),
+							rateLimit: ipRateLimit("auth"),
 							// Attach Express-compatible middlewares
 							use: [
 								// Attach IP/UA on every request
@@ -528,7 +534,7 @@ module.exports = {
 						//EventSource(./api/events/e1f55806)
 						{
 							path: "/api/events",
-							rateLimit: ipRateLimit(60),
+							rateLimit: ipRateLimit("events"),
 							authentication: false,
 							authorization: false,
 							opts: {
@@ -814,7 +820,7 @@ module.exports = {
 						// WEBHOOK routes (auth not required, but can be secured inside action)
 						{
 							path: "/webhooks",
-							rateLimit: ipRateLimit(120),
+							rateLimit: ipRateLimit("webhooks"),
 							authentication: false,
 							authorization: false,
 							opts: {
@@ -947,7 +953,7 @@ module.exports = {
 						// Public Pages and webpages with support for multiple renderers and SEO friendly
 						{
 							path: "/pages",
-							rateLimit: ipRateLimit(300),
+							rateLimit: ipRateLimit("pages"),
 							authentication: false,
 							authorization: false,
 							opts: {
@@ -1100,7 +1106,7 @@ module.exports = {
 									limit: PUBLIC_BODY_LIMIT
 								}
 							},
-							rateLimit: ipRateLimit(10),
+							rateLimit: ipRateLimit("public"),
 							// Attach Express-compatible middlewares
 							use: [
 								session({
