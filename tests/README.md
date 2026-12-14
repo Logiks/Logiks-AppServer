@@ -24,6 +24,10 @@ run the whole thing, or just the part you're touching.
     - `event-log.test.js` - `helpers/eventtap.js` (what is recorded from an event, secrets, exclusions, writing to `log_sysevents`) and `admin.events`.
     - `worker-registry.test.js` - the worker registry kept in Redis, shared by two gateways.
     - `service-events.test.js` - every event handler of every service takes the context (Moleculer 0.15 passes `ctx`, the payload is `ctx.params`).
+    - `admin-config-alerts.test.js` - `admin.config` (secrets hidden, only the three safe settings, type checked, audited) and `admin.alerts` (rules forwarded to the monitor, percent over 100 refused).
+    - `admin-audit-cache-sessions.test.js` - `admin.audit` (filters are SQL values, a tenant admin sees only their app, hash verify), `admin.cache` (status, prefix flush, protected prefixes need `force`), `admin.sessions` (tenant isolation, revoke). Uses `helpers/adminRedis.js`, a Redis stand-in with scan, TTL, hashes and INFO.
+    - `admin-dashboard-updates.test.js` - `admin.dashboard` (averages, change over the hour, a failing part leaves `problems`) and `admin.plugins.updates` (forwarded to the worker, worker must be online).
+    - `admin-thirdparty.test.js` - `admin.thirdparty`: private, link-local and IPv4-in-IPv6 addresses are refused (on add, on update, and again at connect time), status/uptime/degraded rules, against a local HTTP server.
 
   - The security- and data-integrity-sensitive logic has its own suites, all
     DB-free, using the in-memory fakes in `helpers/fakes.js` (a Redis stand-in,
