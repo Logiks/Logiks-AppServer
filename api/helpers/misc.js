@@ -268,6 +268,37 @@ global._replace = function(text, data, strict = true, format = (v) => v) {
   });
 }
 
+// SQL variant of _replace, used by QUERY. Differences:
+//  - %key% is never substituted, because % is the SQL LIKE wildcard
+//  - values are not formatted here: the caller passes data already made SQL-safe (QUERY wraps it in sqlSafeData,
+//    which escapes strings at any depth, so values found through a JSON path are escaped as well)
+// One pass over the text, so a substituted value is never scanned again for more variables.
+// Syntaxes: ${key}, {{key}}, #key#  (a key starting with "$" is a JSON path)
+global._replaceForQuery = function(text, data, strict = true) {
+  if (text === null || text === undefined) return text;
+  if (typeof text !== "string") return text;
+
+  if(data==null) data = {};
+
+  const isBlank = (v) => v === undefined || v === null || v === "";
+
+  return text.replace(/\$\{([^}]+)\}|\{\{([^}]+)\}\}|#([^#]+)#/g, (match, k1, k2, k3) => {
+      const key = k1 ?? k2 ?? k3;
+
+      let value;
+      if(key.substr(0,1)=="$") {//for json path
+          value = JSONPath({path: key.substr(2), json: data});
+          if(Array.isArray(value)) value = value.join(",");
+      } else {
+          value = isBlank(data[key]) ? data.data?.[key] : data[key];
+      }
+
+      // 0 and false are real values; only missing/empty ones fall back to the unknown-key rule
+      if(isBlank(value)) return strict ? "" : match;
+      return value;
+  });
+}
+
 global.convertToValidatorRules = function(schema, mode="edit") {
   const rules = {};
 

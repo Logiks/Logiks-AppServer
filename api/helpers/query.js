@@ -42,7 +42,7 @@ module.exports = {
         const rawData = sqlSafeData(metaInfo, buildingQuery ? escapeSQLValue : escapeLiteral);
         // console.log("updateWhereFromEnv", whereObj, typeof whereObj);
         if(typeof whereObj == "string") {
-            return _replace(whereObj, rawData);
+            return _replaceForQuery(whereObj, rawData);
         } else if(Array.isArray(whereObj)) {
             _.each(whereObj, function(arrObj,k) {
                 _.each(arrObj, function(v, k1) {
@@ -50,12 +50,12 @@ module.exports = {
                     try {
                         if(v.toUpperCase()=="RAW") {
                             delete whereObj[k][k1];
-                            whereObj[k][_replace(k1, rawData)] = "RAW";
+                            whereObj[k][_replaceForQuery(k1, rawData)] = "RAW";
                         } else if(typeof v == "string") {
-                            whereObj[k][k1] = _replace(v, metaInfo);
+                            whereObj[k][k1] = _replaceForQuery(v, metaInfo);
                         } else if(typeof v == "object") {
                             try {
-                                const v1 = JSON.parse(_replace(JSON.stringify(v), metaInfo));
+                                const v1 = JSON.parse(_replaceForQuery(JSON.stringify(v), metaInfo));
                                 if(v1!=null) whereObj[k][k1] = v1;
                             } catch(e1) {}
                         }
@@ -70,12 +70,12 @@ module.exports = {
                 try {
                     if(typeof v == "string" && v.toUpperCase()=="RAW") {
                         delete whereObj[k];
-                        whereObj[_replace(k, rawData)] = "RAW";
+                        whereObj[_replaceForQuery(k, rawData)] = "RAW";
                     } else if(typeof v == "string") {
-                        whereObj[k] = _replace(v, metaInfo);
+                        whereObj[k] = _replaceForQuery(v, metaInfo);
                     } else if(typeof v == "object") {
                         try {
-                            const v1 = JSON.parse(_replace(JSON.stringify(v), metaInfo));
+                            const v1 = JSON.parse(_replaceForQuery(JSON.stringify(v), metaInfo));
                             if(v1!=null) whereObj[k] = v1;
                         } catch(e1) {}
                     }
@@ -177,6 +177,11 @@ module.exports = {
 
     // Process a SQL string directly. JSON query strings continue to use parseQuery's
     // JSON DSL; this method is for SQL supplied verbatim.
+    // - ${key}, {{key}} and #key# placeholders are replaced with SQL-escaped values (%key% is left alone: it is the LIKE wildcard)
+    // - the request filter is added to the statement's own WHERE (existing condition kept in brackets, so an OR in it
+    //   cannot widen the result), placed before any GROUP BY / HAVING / ORDER BY / LIMIT / FOR UPDATE
+    // - only one statement is accepted. A filter is only applied to SELECT / WITH / UPDATE / DELETE, and not to
+    //   UNION / INTERSECT / EXCEPT (it is unclear which part it belongs to): those return false
     // @author - Vasudev
     parseSQLQuery: async function(sql, filter = {}, metaInfo = {}) {
         if(typeof sql !== "string" || sql.trim().length === 0) {
@@ -184,22 +189,34 @@ module.exports = {
             return false;
         }
 
-        var processedSQL = sql.trim();
-
-        // Substitute placeholders with SQL-safe values. This covers ${key},
-        // {{key}}, #key#, and %key% syntax supported by _replace.
         const rawData = sqlSafeData(metaInfo, escapeLiteral);
-        processedSQL = _replace(processedSQL, rawData, true, true);
+        var processedSQL = _replaceForQuery(sql.trim(), rawData, true);
+
+        const scan = scanSQL(processedSQL);
+        if(!scan) {
+            console.error("Invalid SQL Query: unterminated quote, comment or bracket");
+            return false;
+        }
+        // One trailing ; is dropped. Anything after a ; would be a second statement
+        if(scan.semicolons.length > 1 || (scan.semicolons.length == 1 && scan.semicolons[0] != scan.lastIndex)) {
+            console.error("Invalid SQL Query: only one statement is allowed");
+            return false;
+        }
+        if(scan.semicolons.length == 1) {
+            processedSQL = processedSQL.substring(0, scan.semicolons[0]).trimEnd();
+            scan.tokens = scan.tokens.filter(t => t.end <= processedSQL.length);
+        }
 
         // Request filters can also be applied to a raw SQL statement.
         if(filter && typeof filter === "object" && !Array.isArray(filter)) {
             filter = _.cloneDeep(filter);
             filter = QUERY.updateWhereFromEnv(filter, metaInfo, true);
 
-            const sqlWhere = processSQLWhere(filter, "`");
+            // Escaped quotes are placeholders while a where is built; raw SQL has no collapse step after it, so restore them here
+            const sqlWhere = restoreEscapedQuotes(processSQLWhere(filter, "`"));
             if(sqlWhere.length > 0) {
-                const hasWhere = /\bWHERE\b/i.test(processedSQL);
-                processedSQL += (hasWhere ? " AND " : " WHERE ") + sqlWhere;
+                processedSQL = addFilterToSQL(processedSQL, scan.tokens, sqlWhere);
+                if(processedSQL === false) return false;
             }
         }
 
@@ -220,6 +237,12 @@ module.exports = {
             try {
                 sqlObj = JSON.parse(sqlObj);
             } catch(e) {
+                // A string which is not JSON is run as raw SQL only when it starts like a SQL statement.
+                // Broken JSON (or any other text) is an error, as before.
+                if(!looksLikeSQL(sqlObj)) {
+                    console.error("Invalid JSON Query String", e);
+                    return false;
+                }
                 return QUERY.parseSQLQuery(sqlObj, filter, metaInfo);
             }
         }
@@ -245,7 +268,7 @@ module.exports = {
         else {
             columnsStr = processTilde(sqlObj.column);
         }
-        if(columnsStr.length>2) columnsStr = _replace(columnsStr, metaInfo);
+        if(columnsStr.length>2) columnsStr = _replaceForQuery(columnsStr, metaInfo);
 
         if (sqlObj.limit) {
             limit = sqlObj.limit;
@@ -409,7 +432,7 @@ module.exports = {
 
         sql = restoreEscapedQuotes(sql);
 
-        // console.log("SQLOBJECT", sqlObj, sql);
+        //console.log("SQLOBJECT", sqlObj, sql);
 
         return sql;
     }
@@ -771,6 +794,78 @@ function cleanSQL (str) {
     return str;
 };
 
+// Statements that parseQuery accepts as raw SQL when the string is not JSON
+function looksLikeSQL (str) {
+    return /^\s*(\(\s*)*(select|with|insert|update|delete|replace|call|show|describe|explain)\b/i.test(str);
+};
+
+// Walks a SQL string, skipping quoted text ('..', "..", `..`) and comments (-- .., # .., /* .. */).
+// Returns the words found outside brackets (with their positions) and the ; found outside brackets,
+// or null when a quote, comment or bracket is not closed.
+function scanSQL (sql) {
+    const tokens = [], semicolons = [];
+    let depth = 0, i = 0;
+    const n = sql.length;
+    while(i < n) {
+        const c = sql[i], c2 = sql[i + 1];
+        if(c === "'" || c === '"' || c === "`") {
+            i++;
+            while(i < n) {
+                if(sql[i] === "\\" && c !== "`") { i += 2; continue; }
+                if(sql[i] === c) {
+                    if(sql[i + 1] === c) { i += 2; continue; }   // doubled quote
+                    break;
+                }
+                i++;
+            }
+            if(i >= n) return null;
+            i++;
+        } else if((c === "-" && c2 === "-" && /\s/.test(sql[i + 2] || " ")) || c === "#") {
+            while(i < n && sql[i] !== "\n") i++;
+        } else if(c === "/" && c2 === "*") {
+            const end = sql.indexOf("*/", i + 2);
+            if(end < 0) return null;
+            i = end + 2;
+        } else if(c === "(") { depth++; i++; }
+        else if(c === ")") { depth--; i++; if(depth < 0) return null; }
+        else if(c === ";") { if(depth === 0) semicolons.push(i); i++; }
+        else if(/[A-Za-z_]/.test(c)) {
+            let j = i;
+            while(j < n && /[A-Za-z0-9_$]/.test(sql[j])) j++;
+            if(depth === 0) tokens.push({word: sql.substring(i, j).toUpperCase(), start: i, end: j});
+            i = j;
+        } else i++;
+    }
+    if(depth !== 0) return null;
+    return {tokens, semicolons, lastIndex: n - 1};
+};
+
+// Adds a condition to a single SQL statement, see parseSQLQuery. Returns false when it cannot be done safely.
+function addFilterToSQL (sql, tokens, condition) {
+    const first = tokens.length > 0 ? tokens[0].word : "";
+    if(!["SELECT", "WITH", "UPDATE", "DELETE"].includes(first)) {
+        console.error("Filters can only be applied to SELECT, WITH, UPDATE or DELETE statements");
+        return false;
+    }
+    if(tokens.some(t => ["UNION", "INTERSECT", "EXCEPT"].includes(t.word))) {
+        console.error("Filters cannot be applied to UNION, INTERSECT or EXCEPT statements");
+        return false;
+    }
+
+    // Words which end the WHERE part of the statement
+    const enders = ["GROUP", "HAVING", "WINDOW", "ORDER", "LIMIT", "OFFSET", "FOR", "LOCK", "INTO"];
+    const where = tokens.find(t => t.word === "WHERE");
+    const from = where ? where.end : 0;
+    const ender = tokens.find(t => t.start >= from && enders.includes(t.word));
+    const endIdx = ender ? ender.start : sql.length;
+
+    // New lines, so a -- or # comment at the end of a part cannot swallow what is added after it
+    if(where) {
+        return sql.substring(0, where.end) + " (" + sql.substring(where.end, endIdx).trim() + "\n) AND (" + condition + ")\n" + sql.substring(endIdx);
+    }
+    return sql.substring(0, endIdx) + "\nWHERE (" + condition + ")\n" + sql.substring(endIdx);
+};
+
 // Request params are part of metaInfo, and RAW where-clauses are SQL text, so substituted string values
 // have their quotes/backslashes neutralised (stored clauses should still quote or cast what they embed).
 function sqlSafeData (data, escape = escapeLiteral) {
@@ -778,8 +873,10 @@ function sqlSafeData (data, escape = escapeLiteral) {
     return new Proxy(data, {
         get: (target, key) => {
             const v = target[key];
-            if(Array.isArray(v)) return v.map(a => typeof a === "string" ? escape(a) : a);
-            return typeof v === "string" ? escape(v) : v;
+            if(typeof v === "string") return escape(v);
+            // Nested objects/arrays are wrapped too, so values reached through a JSON path (${$.a.b}) are escaped as well
+            if(v !== null && typeof v === "object" && !(v instanceof Date)) return sqlSafeData(v, escape);
+            return v;
         }
     });
 };

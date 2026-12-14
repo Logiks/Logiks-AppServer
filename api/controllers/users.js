@@ -360,7 +360,7 @@ module.exports = {
             "userid": userid,
             "mfa_type": mfaType || CONFIG.mfa.mfa_default_type || "totp",
             "mfa_code": ENCRYPTER.protect(randomBase32Secret()), //Stored encrypted. You can also use any random string generator or OTP generator library
-            "mfa_expires": moment().add(1, 'year').format("Y-M-D HH:mm:ss"),
+            "mfa_expires": moment().add(1, 'year').format("YYYY-MM-DD HH:mm:ss"),
             "mfa_xtras_1": "email", //mfa_xtras_1 can be used to store the preferred delivery method like email, sms, whatsapp etc.
             "mfa_xtras_2": "", //mfa_xtras_2 can be used to store the destination address like email id or mobile number
             "mfa_xtras_3": "",
@@ -381,7 +381,7 @@ module.exports = {
         switch(mfainfo.mfa_type) {
             case "totp":
                 var expires_in = Math.max(totpPeriod(), 60); // Store OTP in cache for at least a minute
-                var mfa_expires = moment().add(expires_in, 'seconds').format("Y-M-D HH:mm:ss");
+                var mfa_expires = moment().add(expires_in, 'seconds').format("YYYY-MM-DD HH:mm:ss");
                 const mfa_code = mfainfo.mfa_code; //This is the secret key stored in the database for the user, eg. "JBSWY3DPEHPK3PXP"
                 const newOTP = await TOTP.generate(mfa_code, {
                         digits: CONFIG.mfa.mfa_length || 6,
@@ -399,7 +399,7 @@ module.exports = {
 
             case "otp":
                 var expires_in = 300; // Store OTP in cache with 5 minutes TTL
-                var mfa_expires = moment().add(expires_in, 'seconds').format("Y-M-D HH:mm:ss");
+                var mfa_expires = moment().add(expires_in, 'seconds').format("YYYY-MM-DD HH:mm:ss");
                 var otpCode = randomDigits(CONFIG.mfa.mfa_length || 6);
                 _CACHE.storeDataEx(otpKey, { otp: otpCode, deviceType, user: userInfo, remoteIP, mfainfo }, expires_in); // Store OTP in cache with expires_in seconds TTL
 

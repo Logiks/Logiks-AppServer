@@ -93,25 +93,13 @@ module.exports = {
 
         // Caller headers cannot carry credentials; provider auth is applied last
         const callerHeaders = _.omitBy(headers, (v, k) => PROTECTED_HEADERS.includes(String(k).toLowerCase()));
-        if(serverInfo.authorization) serverInfo.authorization = serverInfo.authorization.toLowerCase();
+        const authHeader = buildProviderAuthHeader(serverInfo);
         const options = {
             url: finalURL,
             method: method,
             headers: {
                 ...await MISC._replaceObj(callerHeaders),
-                ...(serverInfo.authorization_key
-                    ? {
-                        Authorization: `${
-                            serverInfo.authorization === 'apikey'
-                                ? 'Bearer'
-                                : serverInfo.authorization === 'bearer'
-                                    ? 'Bearer'
-                                    : serverInfo.authorization === 'basic'
-                                        ? 'Basic'
-                                        : ''
-                        } ${serverInfo.authorization_key}`,
-                    }
-                    : {}),
+                ...authHeader,
             },
             data: {},
             timeout: optionParams.timeout_ms || optionParams.timeout || 30000
@@ -224,6 +212,19 @@ module.exports = {
             method: "POST",
         }), {body: payload}, {meta:{user:{guid}}});
     }
+}
+
+// Authorization header for a provider. apikey and bearer send "Bearer <key>", basic sends "Basic <key>".
+// No key, or a type that is not known, sends no header (never a bare " <key>").
+function buildProviderAuthHeader(serverInfo) {
+    const key = serverInfo && serverInfo.authorization_key;
+    if(!key) return {};
+    const scheme = {apikey: "Bearer", bearer: "Bearer", basic: "Basic"}[String(serverInfo.authorization || "").toLowerCase()];
+    if(!scheme) {
+        console.warn("Provider authorization type not supported, no Authorization header sent:", serverInfo.authorization);
+        return {};
+    }
+    return {Authorization: `${scheme} ${key}`};
 }
 
 function sanitizeHeaders(headers = {}) {

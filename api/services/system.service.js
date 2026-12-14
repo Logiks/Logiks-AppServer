@@ -300,7 +300,8 @@ module.exports = {
 							};
 						}
 						// const data = await global[cmd[0].toUpperCase()][cmd[1]](...params, ctx);
-						const data = await callWithCtx(global[cmd[0].toUpperCase()], cmd[1], params, ctx);
+						const callCtx = await resolveCallerIdentity(ctx, global[cmd[0].toUpperCase()], cmd[1], params);
+						const data = await callWithCtx(global[cmd[0].toUpperCase()], cmd[1], params, callCtx);
 
 						// console.log(cmd, params);
 						return {
@@ -344,7 +345,8 @@ module.exports = {
 							};
 						}
 						// const data = await global[cmd[0].toUpperCase()][cmd[1]](...params, ctx);
-						const data = await callWithCtx(global[cmd[0].toUpperCase()], cmd[1], params, ctx);
+						const callCtx = await resolveCallerIdentity(ctx, global[cmd[0].toUpperCase()], cmd[1], params);
+						const data = await callWithCtx(global[cmd[0].toUpperCase()], cmd[1], params, callCtx);
 
 						// console.log(cmd, params);
 						return {
@@ -488,16 +490,13 @@ async function loadPluginAttributes(pluginId) {
 
 }
 
+// @author - vasudeo
 // Place ctx at the position the method declares for it, instead of right after whatever the caller sent
 function callWithCtx(target, method, params, ctx) {
 	const fn = target[method];
 	const args = Array.isArray(params) ? [...params] : [];
 
-	// Parameter list text, e.g. "apiCode, payload = {}, providerCode = false, ctx"
-	const src = Function.prototype.toString.call(fn);
-	const sig = src.match(/^[^(]*\(([^)]*)\)/)?.[1] || "";
-	const names = sig.split(",").map(p => p.split("=")[0].replace(/[.\s]/g, "")).filter(Boolean);
-	const ctxIndex = names.indexOf("ctx");
+	const ctxIndex = getCtxIndex(fn);
 
 	if (ctxIndex >= 0) {
 		while (args.length < ctxIndex) args.push(undefined);   // pad so defaults apply
@@ -507,4 +506,103 @@ function callWithCtx(target, method, params, ctx) {
 
 	// Method doesn't declare ctx: don't pass it
 	return fn.apply(target, args);
+}
+
+
+// Builds the user, sessionId and tenantInfo that authenticate() sets for a verified Bearer token.
+// keep in sync with authenticate() in server.js
+async function buildUserFromVerifiedToken(payload, token) {
+	const user = {
+		id: payload.id,
+		userId: payload.userId,
+		sessionId: payload.sessionId,
+		username: payload.username,
+		privilege: payload.privilege,
+		tenantId: payload.tenantId ? payload.tenantId : payload.guid,
+		roles: payload.roles || [],
+		scopes: payload.scopes || [],
+		secure_hash: await ENCRYPTER.generateHash(token),
+		deviceId: payload?.deviceId || "-",
+		deviceType: payload?.deviceType || "web"
+	};
+	if (!user.guid) user.guid = user.tenantId;
+	const tenantInfo = await TENANT.getTenantInfo(user.tenantId);
+	return { user, sessionId: user.sessionId, tenantInfo };
+}
+
+// Index of the "ctx" parameter in fn's declared parameter list, or -1 when not declared
+function getCtxIndex(fn) {
+	// Parameter list text, e.g. "apiCode, payload = {}, providerCode = false, ctx"
+	const src = Function.prototype.toString.call(fn);
+	const sig = src.match(/^[^(]*\(([^)]*)\)/)?.[1] || "";
+	const names = sig.split(",").map(p => p.split("=")[0].replace(/[.\s]/g, "")).filter(Boolean);
+	return names.indexOf("ctx");
+}
+
+
+// Builds the ctx that is passed to a helper/controller. It is a per-call object derived from the RPC ctx with its own
+// meta, so ctx.call/ctx.emit keep working and the shared RPC ctx and its meta are never modified.
+// A user is attached only when the token found at params[ctxIndex].meta.accessTokenRaw is verified by auth.verifyAccessToken.
+async function resolveCallerIdentity(ctx, target, method, params) {
+	let callCtx = ctx;
+	let meta = ctx.meta;
+	const ownCopy = () => {
+		if (callCtx === ctx) {
+			callCtx = Object.create(ctx);
+			meta = { ...(ctx.meta || {}) };
+			callCtx.meta = meta;
+		}
+	};
+
+	// A remote caller cannot claim an identity through meta
+	// ctx.nodeID is the broker's own id for a local call and the sender's id for a request from another node
+	const isRemote = !!ctx.nodeID && ctx.nodeID !== (ctx.broker && ctx.broker.nodeID);
+	if (isRemote && ctx.meta && ["user", "sessionId", "tenantInfo"].some(k => k in ctx.meta)) {
+		ownCopy();
+		delete meta.user;
+		delete meta.sessionId;
+		delete meta.tenantInfo;
+	}
+
+	// Direct gateway user request: keep the gateway's identity, params is end-user data
+	if (meta && meta.user) return callCtx;
+
+	const ctxIndex = getCtxIndex(target[method]);
+	if (ctxIndex < 0) return callCtx;
+
+	// The caller puts a ctx-like object (with meta.accessTokenRaw) at the ctx slot of params. callWithCtx
+	// overwrites that slot afterwards, so the token is read here first.
+	const arg = Array.isArray(params) ? params[ctxIndex] : undefined;
+	const token = (arg !== null && typeof arg === "object") ? arg.meta?.accessTokenRaw : undefined;
+	if (typeof token !== "string" || token.length === 0) return callCtx;
+
+	let payload;
+	try {
+		payload = await ctx.call("auth.verifyAccessToken", { token, returnAppId: true });
+		//console.log("payload: ", payload)
+	} catch (e) {
+		payload = null;
+	}
+	if (!payload) {
+		throw new LogiksError("Invalid or expired token", 401, "INVALID_TOKEN");
+	}
+
+	const built = await buildUserFromVerifiedToken(payload, token);
+	ownCopy();
+	meta.user = built.user;
+	meta.sessionId = built.sessionId;
+	meta.tenantInfo = built.tenantInfo;
+	meta.accessTokenRaw = token;
+
+	// The app comes only from the verified token. If it cannot be resolved, appInfo stays unset and the call continues.
+	if (payload.appId) {
+		try {
+			const appInfo = await BASEAPP.getAppInfo(payload.appId);
+			if (appInfo) meta.appInfo = appInfo;
+		} catch (e) {
+			// leave appInfo unset
+		}
+	}
+
+	return callCtx;
 }
