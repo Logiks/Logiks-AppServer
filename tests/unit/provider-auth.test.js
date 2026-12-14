@@ -24,13 +24,32 @@ const sentHeaders = async (info, callerHeaders = {}) => {
 
 describe("PROVIDERS.send Authorization header", () => {
 	test.each([
-		["apikey", "Bearer k1"],
 		["bearer", "Bearer k1"],
 		["basic", "Basic k1"],
-		["APIKEY", "Bearer k1"],
 		["Basic", "Basic k1"]
 	])("type %s sends %s", async (type, expected) => {
 		expect((await sentHeaders({ authorization: type, authorization_key: "k1" })).Authorization).toBe(expected);
+	});
+
+	test.each(["apikey", "APIKEY"])("type %s sends X-API-Key, not Authorization", async (type) => {
+		const h = await sentHeaders({ authorization: type, authorization_key: "k1" });
+		expect(h["X-API-Key"]).toBe("k1");
+		expect(h).not.toHaveProperty("Authorization");
+	});
+
+	test("an Authorization set on the provider row overrides the auth type", async () => {
+		const h = await sentHeaders({ authorization: "bearer", authorization_key: "k1", headers: JSON.stringify({ authorization: "Custom abc", "X-Extra": "1" }) });
+		expect(h.authorization).toBe("Custom abc");
+		expect(h).not.toHaveProperty("Authorization");
+		expect(h["X-Extra"]).toBe("1");
+	});
+
+	test("GET sends no body, POST keeps an empty one", async () => {
+		await sentHeaders({});
+		expect(mockAxios.mock.calls[0][0]).not.toHaveProperty("data");
+		provider = { server_url: "https://p.example" };
+		await PROVIDERS.send("g1", "code", "/x", null, {}, "POST");
+		expect(mockAxios.mock.calls[1][0].data).toEqual({});
 	});
 
 	test("an unknown type sends no header, never a bare key", async () => {

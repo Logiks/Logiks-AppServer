@@ -94,16 +94,20 @@ module.exports = {
         // Caller headers cannot carry credentials; provider auth is applied last
         const callerHeaders = _.omitBy(headers, (v, k) => PROTECTED_HEADERS.includes(String(k).toLowerCase()));
         const authHeader = buildProviderAuthHeader(serverInfo);
+        // Headers set on the provider row are the admin's explicit choice and win over the auth-type header
+        const rowHeaders = parseProviderHeaders(serverInfo.headers);
         const options = {
             url: finalURL,
             method: method,
             headers: {
                 ...await MISC._replaceObj(callerHeaders),
-                ...authHeader,
+                ...withoutSameHeaders(authHeader, rowHeaders),
+                ...rowHeaders,
             },
-            data: {},
             timeout: optionParams.timeout_ms || optionParams.timeout || 30000
         };
+        // Body-less methods get no body at all (an empty {} would still be sent as JSON); other methods keep an empty JSON body
+        if(!["GET", "HEAD", "OPTIONS"].includes(method)) options.data = {};
 
         if(payload) {
             if (method === 'GET') {
@@ -114,10 +118,12 @@ module.exports = {
         }
 
         //Update the server table for last run
-        _DB.db_updateQ("appdb", "sys_providers", {
+        Promise.resolve(_DB.db_updateQ("appdb", "sys_providers", {
                 "last_run": _DB.db_now(),
             }, {
                 provider_code: providerCode
+            })).catch(e => {
+                console.error("PROVIDERS last_run update failed", e.message);
             });
 
         const logOptions = {
@@ -214,17 +220,37 @@ module.exports = {
     }
 }
 
-// Authorization header for a provider. apikey and bearer send "Bearer <key>", basic sends "Basic <key>".
-// No key, or a type that is not known, sends no header (never a bare " <key>").
+// Auth headers for a provider. apikey sends the key as "X-API-Key: <key>", bearer sends "Authorization: Bearer <key>",
+// basic sends "Authorization: Basic <key>". No key, or a type that is not known, sends nothing (never a bare " <key>").
 function buildProviderAuthHeader(serverInfo) {
     const key = serverInfo && serverInfo.authorization_key;
     if(!key) return {};
-    const scheme = {apikey: "Bearer", bearer: "Bearer", basic: "Basic"}[String(serverInfo.authorization || "").toLowerCase()];
+    const type = String(serverInfo.authorization || "").toLowerCase();
+    if(type === "apikey") return {"X-API-Key": key};
+    const scheme = {bearer: "Bearer", basic: "Basic"}[type];
     if(!scheme) {
-        console.warn("Provider authorization type not supported, no Authorization header sent:", serverInfo.authorization);
+        console.warn("Provider authorization type not supported, no auth header sent:", serverInfo.authorization);
         return {};
     }
     return {Authorization: `${scheme} ${key}`};
+}
+
+// Headers configured on the provider row (JSON text or object). Bad JSON is ignored.
+function parseProviderHeaders(raw) {
+    if(!raw) return {};
+    try {
+        const h = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+    } catch(e) {
+        console.warn("Provider headers are not valid JSON, ignored");
+        return {};
+    }
+}
+
+// authHeader minus any header the provider row also sets (case-insensitive), so one name is never sent twice
+function withoutSameHeaders(authHeader, rowHeaders) {
+    const taken = Object.keys(rowHeaders).map(k => k.toLowerCase());
+    return _.omitBy(authHeader, (v, k) => taken.includes(k.toLowerCase()));
 }
 
 function sanitizeHeaders(headers = {}) {
