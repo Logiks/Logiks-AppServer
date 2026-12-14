@@ -93,12 +93,25 @@ module.exports = {
 
         // Caller headers cannot carry credentials; provider auth is applied last
         const callerHeaders = _.omitBy(headers, (v, k) => PROTECTED_HEADERS.includes(String(k).toLowerCase()));
+        if(serverInfo.authorization) serverInfo.authorization = serverInfo.authorization.toLowerCase();
         const options = {
             url: finalURL,
             method: method,
             headers: {
                 ...await MISC._replaceObj(callerHeaders),
-                ...(serverInfo.authorization === 'apikey' && serverInfo.authorization_key ? {'Authorization': `Bearer ${serverInfo.authorization_key}`} : {}),
+                ...(serverInfo.authorization_key
+                    ? {
+                        Authorization: `${
+                            serverInfo.authorization === 'apikey'
+                                ? 'Bearer'
+                                : serverInfo.authorization === 'bearer'
+                                    ? 'Bearer'
+                                    : serverInfo.authorization === 'basic'
+                                        ? 'Basic'
+                                        : ''
+                        } ${serverInfo.authorization_key}`,
+                    }
+                    : {}),
             },
             data: {},
             timeout: optionParams.timeout_ms || optionParams.timeout || 30000
