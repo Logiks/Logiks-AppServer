@@ -25,6 +25,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const SAFEPATH = require("../../helpers/admin/safepath");
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_VERSIONS = 20;

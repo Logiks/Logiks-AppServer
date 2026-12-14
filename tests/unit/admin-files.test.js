@@ -8,7 +8,7 @@ const path = require("path");
 const { startCluster, as, errorOf } = require("./helpers/adminCluster");
 
 describe("SAFEPATH.resolve", () => {
-	const SAFEPATH = require("../../api/helpers/safepath");
+	const SAFEPATH = require("../../api/helpers/admin/safepath");
 	const base = fs.mkdtempSync(path.join(require("os").tmpdir(), "safepath-"));
 	fs.mkdirSync(path.join(base, "real"));
 	fs.symlinkSync("/etc", path.join(base, "link"));

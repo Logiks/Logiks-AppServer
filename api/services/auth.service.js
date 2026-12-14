@@ -796,6 +796,9 @@ module.exports = {
 					}
 				}
 
+				// Open event streams were authorised at connect time; end them now
+				if (ctx.meta?.user?.userId) ctx.broadcast("sse.disconnectUser", { userId: ctx.meta.user.userId, reason: "logout" });
+
 				return { success: true };
 			}
 		},
@@ -860,6 +863,8 @@ module.exports = {
 				}
 
 				await authRedis.del(refreshSetKey);
+
+				ctx.broadcast("sse.disconnectUser", { userId: user.userId, reason: "logout" });
 
 				return {
 					success: true,

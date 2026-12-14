@@ -11,6 +11,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const SAFEPATH = require("../../helpers/admin/safepath");
 
 const LOG_DIR = path.resolve(process.cwd(), "logs");
 const MAX_LINES = 1000;

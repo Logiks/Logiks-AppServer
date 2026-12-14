@@ -8,11 +8,15 @@ const { EventEmitter } = require("events");
 
 // The tickets live in Redis; a map stands in for it
 const tickets = new Map();
+const counters = new Map();
+global.LogiksError = global.LogiksError || class extends Error { constructor(m, c, t) { super(m); this.code = c; this.type = t; } };
 global._CACHE = {
 	...global._CACHE,
 	getRedisInstance: () => ({
 		on: () => {},
 		set: async (key, value) => { tickets.set(key, value); },
+		incr: async (key) => { const n = (counters.get(key) || 0) + 1; counters.set(key, n); return n; },
+		expire: async () => 1,
 		getdel: async (key) => { const value = tickets.get(key); tickets.delete(key); return value ?? null; }
 	})
 };
@@ -42,7 +46,7 @@ const connect = async (eventId, userId, ticket = newTicket(eventId, userId)) => 
 	return { req, res, done };
 };
 
-const service = { sendEvent: sse.methods.sendEvent };
+const service = { sendEvent: sse.methods.sendEvent, sendToUser: sse.methods.sendToUser };
 
 describe("SSE streams", () => {
 	beforeEach(() => jest.spyOn(console, "log").mockImplementation(() => {}));
@@ -115,5 +119,51 @@ describe("SSE streams", () => {
 		expect(out.split("\n").filter(l => l.startsWith("data: forged"))).toHaveLength(0);
 		a.req.emit("close");
 		await a.done;
+	});
+
+	test("sendToUser reaches only that user's streams", async () => {
+		const a = await connect("u1", "alice");
+		const b = await connect("u2", "bob");
+		expect(service.sendToUser("alice", "note", { n: 1 })).toBe(1);
+		expect(a.res.written.join("")).toContain("event: note");
+		expect(b.res.written.join("")).not.toContain("event: note");
+	});
+
+	test("disconnectUser ends that user's streams only", async () => {
+		const a = await connect("d1", "alice");
+		const b = await connect("d2", "bob");
+		sse.events["sse.disconnectUser"].call({}, { params: { userId: "alice", reason: "logout" } });
+		expect(a.res.end).toHaveBeenCalled();
+		expect(a.res.written.join("")).toContain("logout");
+		expect(b.res.end).not.toHaveBeenCalled();
+		expect(service.sendEvent("d1", "x", {})).toBe(false);
+	});
+
+	test("a stream is closed once its lifetime is over", async () => {
+		jest.useFakeTimers({ doNotFake: ["setImmediate", "nextTick"] });
+		try {
+			const a = await connect("l1", "alice");
+			jest.advanceTimersByTime(31 * 60 * 1000);
+			expect(a.res.written.join("")).toContain("event: expired");
+			expect(a.res.end).toHaveBeenCalled();
+			await a.done;
+			expect(service.sendEvent("l1", "x", {})).toBe(false);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	test("a client that does not read is dropped", async () => {
+		const a = await connect("b1", "alice");
+		a.res.writableLength = 10 * 1024 * 1024;
+		a.res.destroy = jest.fn();
+		expect(service.sendEvent("b1", "x", {})).toBe(false);
+		expect(a.res.destroy).toHaveBeenCalled();
+	});
+
+	test("ticket requests are rate limited per user", async () => {
+		const ctx = { meta: { user: { userId: "carol" } } };
+		for (let i = 0; i < 20; i++) await sse.actions.ticket.handler.call({}, ctx);
+		await expect(sse.actions.ticket.handler.call({}, ctx)).rejects.toMatchObject({ type: "TOO_MANY_TICKETS" });
 	});
 });

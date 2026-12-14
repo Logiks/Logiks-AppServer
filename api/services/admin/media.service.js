@@ -15,6 +15,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const SAFEPATH = require("../../helpers/admin/safepath");
 const mime = require("mime-types");
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;

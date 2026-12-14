@@ -8,7 +8,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const GITOPS = require("../../api/lib/gitops");
+const GITOPS = require("../../api/lib/admin/gitops");
 
 const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, encoding: "utf8", stdio: "pipe" }).trim();
 

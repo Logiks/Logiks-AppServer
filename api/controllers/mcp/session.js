@@ -74,13 +74,20 @@ async function touchSession(id) {
     return (await redis().expire(key(id), IDLE_TTL_SEC)) === 1;
 }
 
-function attachStream(id, res) {
+//Open notification streams a user holds on this process
+function countStreams(owner) {
+    let n = 0;
+    for(const s of LOCAL_STREAMS.values()) if(s.owner === owner) n++;
+    return n;
+}
+
+function attachStream(id, res, owner) {
     const existing = LOCAL_STREAMS.get(id);
     if(existing && existing.res !== res) {
         try { existing.res.end(); } catch (e) {}
     }
 
-    LOCAL_STREAMS.set(id, { res, lastSeen: Date.now() });
+    LOCAL_STREAMS.set(id, { res, lastSeen: Date.now(), owner });
 
     res.on("close", () => {
         const current = LOCAL_STREAMS.get(id);
@@ -131,6 +138,7 @@ module.exports = {
     getSession,
     touchSession,
     attachStream,
+    countStreams,
     sendEvent,
     closeSession
 };

@@ -31,13 +31,15 @@ const issueAs = async (who) => {
 };
 const issue = () => issueAs(user);
 const verify = (token) => authService.actions.verifyAccessToken.handler.call({}, { ...ctxFor(), params: { token } });
+const broadcast = jest.fn();
 const logoutAll = (accessToken) => authService.actions.logoutAll.handler.call({}, {
 	...ctxFor(),
+	broadcast,
 	meta: { ...ctxFor().meta, user: { id: 7, userId: "alice", tenantId: "t1" }, accessTokenRaw: accessToken },
 	params: {}
 });
 
-beforeEach(() => { redis.data.clear(); redis.sets.clear(); });
+beforeEach(() => { redis.data.clear(); redis.sets.clear(); broadcast.mockClear(); });
 
 describe("access token verification", () => {
 	test("a freshly issued token verifies and carries the numeric id", async () => {
@@ -129,5 +131,10 @@ describe("S2S / TL token use limits", () => {
 
 	test("an unknown token is refused", async () => {
 		await expect(verifyS2S("nope")).rejects.toThrow(/Invalid S2S token/);
+	});
+
+	test("open event streams of the user are ended", async () => {
+		await logoutAll();
+		expect(broadcast).toHaveBeenCalledWith("sse.disconnectUser", { userId: "alice", reason: "logout" });
 	});
 });

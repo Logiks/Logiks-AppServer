@@ -1,5 +1,5 @@
 // Safe file paths for the admin file services (admin.files, admin.apps, admin.media).
-// Loaded with the other helpers, so it is available everywhere as SAFEPATH.
+// Lives in helpers/admin, so it is not a global: the admin services require it explicitly.
 
 "use strict";
 

@@ -19,7 +19,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
 
-const GITOPS = require("../../lib/gitops");
+const GITOPS = require("../../lib/admin/gitops");
 
 const ROOT = process.cwd();
 const STATE_FILE = path.join(ROOT, "temp", "update-state.json");

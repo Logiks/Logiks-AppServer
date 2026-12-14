@@ -16,6 +16,10 @@ const SESSION = require("./session.js");
 const REGISTRY = require("./registry.js");
 
 const SESSION_HEADER = "mcp-session-id";
+const MCP_CFG = (typeof CONFIG !== "undefined" && CONFIG && CONFIG.mcp) || {};
+const MAX_STREAMS_PER_USER = MCP_CFG.max_streams_per_user || 5;
+const MAX_STREAM_LIFETIME_MS = (MCP_CFG.max_stream_minutes || 30) * 60 * 1000;
+const MAX_BUFFERED_BYTES = 1024 * 1024;
 
 module.exports = {
     handleRequest: async function (req, res) {
@@ -80,24 +84,41 @@ async function handleStream(req, res) {
         return PROTOCOL.writeJson(res, 400, { error: "Missing or unknown Mcp-Session-Id header" });
     }
 
+    // One user cannot hold unlimited streams by opening many sessions (reopening the same session is fine)
+    const owner = session.user.userId;
+    if (!session.sseRes && SESSION.countStreams(owner) >= MAX_STREAMS_PER_USER) {
+        return PROTOCOL.writeJson(res, 429, { error: "Too many open streams" });
+    }
+
     res.writeHead(200, {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
         "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
         "Mcp-Session-Id": session.id
     });
 
-    SESSION.attachStream(session.id, res);
+    SESSION.attachStream(session.id, res, owner);
 
     const keepAlive = setInterval(() => {
         try {
+            if (res.writableLength > MAX_BUFFERED_BYTES) return res.destroy();
             res.write(": ping\n\n");
         } catch (e) {
             clearInterval(keepAlive);
         }
     }, 25000);
 
-    req.on("close", () => clearInterval(keepAlive));
+    // The login is only checked when the stream opens; ending it after a while makes the client reconnect
+    // (and so be checked again)
+    const lifetime = setTimeout(() => { try { res.end(); } catch (e) {} }, MAX_STREAM_LIFETIME_MS);
+    keepAlive.unref?.();
+    lifetime.unref?.();
+
+    req.on("close", () => {
+        clearInterval(keepAlive);
+        clearTimeout(lifetime);
+    });
 }
 
 async function handlePost(req, res) {

@@ -25,7 +25,7 @@ function setGlobals(root) {
 	cache.extendKey = async key => cache.redis.expire(key);
 	global._CACHE = cache;
 	global._WORKERS = require("../../../api/helpers/_workers");
-	global.SAFEPATH = require("../../../api/helpers/safepath");
+	global.SAFEPATH = require("../../../api/helpers/admin/safepath");
 	global.UPLOADS = require("../../../api/controllers/uploads");
 	global.BASEAPP = { listApplications: () => global.__apps || [], saveApplication: e => { global.__apps = [...(global.__apps || []).filter(a => a.appid !== e.appid), e]; }, removeApplication: id => { const n = (global.__apps || []).length; global.__apps = (global.__apps || []).filter(a => a.appid !== id); return global.__apps.length < n; }, getAppInfo: async id => (global.__apps || []).find(a => a.appid === id) || false };
 	// lgks_domains as a list
