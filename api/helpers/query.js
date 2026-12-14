@@ -175,6 +175,37 @@ module.exports = {
         return queryObj;
     },
 
+    // Process a SQL string directly. JSON query strings continue to use parseQuery's
+    // JSON DSL; this method is for SQL supplied verbatim.
+    // @author - Vasudev
+    parseSQLQuery: async function(sql, filter = {}, metaInfo = {}) {
+        if(typeof sql !== "string" || sql.trim().length === 0) {
+            console.error("No SQL Query Found");
+            return false;
+        }
+
+        var processedSQL = sql.trim();
+
+        // Substitute placeholders with SQL-safe values. This covers ${key},
+        // {{key}}, #key#, and %key% syntax supported by _replace.
+        const rawData = sqlSafeData(metaInfo, escapeLiteral);
+        processedSQL = _replace(processedSQL, rawData, true, true);
+
+        // Request filters can also be applied to a raw SQL statement.
+        if(filter && typeof filter === "object" && !Array.isArray(filter)) {
+            filter = _.cloneDeep(filter);
+            filter = QUERY.updateWhereFromEnv(filter, metaInfo, true);
+
+            const sqlWhere = processSQLWhere(filter, "`");
+            if(sqlWhere.length > 0) {
+                const hasWhere = /\bWHERE\b/i.test(processedSQL);
+                processedSQL += (hasWhere ? " AND " : " WHERE ") + sqlWhere;
+            }
+        }
+
+        return cleanSQL(processedSQL);
+    },
+
     parseQuery : async function(sqlObj, filter = {}, metaInfo = {}) {
         if(sqlObj==null) {
             console.error("No JSON Query Found");
@@ -189,8 +220,7 @@ module.exports = {
             try {
                 sqlObj = JSON.parse(sqlObj);
             } catch(e) {
-                console.error("Invalid JSON Query String", e);
-                return false;
+                return QUERY.parseSQLQuery(sqlObj, filter, metaInfo);
             }
         }
 
