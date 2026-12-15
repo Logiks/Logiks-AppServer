@@ -75,7 +75,7 @@ module.exports = {
       if(lvl==2) {
         
         console[m] = (...msgObj) => {
-          ORIGINAL_CONSOLE[m](...msgObj,"X");
+          ORIGINAL_CONSOLE[m](...msgObj,msgObj.length, "Y");
         };
         continue;
       }
