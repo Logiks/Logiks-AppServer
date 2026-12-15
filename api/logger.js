@@ -6,6 +6,9 @@
 const winston = require("winston");
 const DailyRotateFile = require("winston-daily-rotate-file");
 
+const LEVELS = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
+const LOG_MAX = LEVELS[process.env.CONSOLE_LOG_LEVEL || (process.env.NODE_ENV === "production" ? "warn" : "info")] ?? 2;
+
 module.exports = {
   LOGGERS: {},
 
@@ -64,6 +67,10 @@ module.exports = {
 
   initializeLoggers: function () {
     const that = this;
+
+    for (const [m, lvl] of Object.entries(LEVELS)) {
+      if (lvl > LOG_MAX) console[m] = () => {};
+    }
 
     _.each(CONFIG.logger, function (logParams, logKey) {
       const transports = [];

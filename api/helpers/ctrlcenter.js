@@ -25,7 +25,8 @@ module.exports = {
             "module": [["*", ctx?.meta?.appInfo?.appid], "IN"],
             "var_nature": "frontend"
         }, {});
-        if(!data1 || !data1?.results || data1.results.length<=0) data1 = data1.results;
+        if(!data1.results) return {};
+        data1 = data1.results;
         
         var feature_flags = {};
         for (let index = 0; index < data1.length; index++) {
