@@ -11,10 +11,30 @@ const os = require("os");
 const crypto = require("crypto");
 const session = require("express-session");
 
-//Single log knob (error|warn|info|debug); the Moleculer file logger follows it unless SYSTEM_LOGGER_LEVEL is set
+//Two log knobs. CORE_LOGGER_LEVEL: the app's own logs. SYSTEM_LOGGER_LEVEL: Moleculer's internals (transit, registry, broker,
+//gateway route lists...), which are very chatty at debug/info. System defaults to warn, or to CORE if that is quieter.
 const LOG_LEVEL = LOGGER.LEVEL;
+const LOG_RANK = { error: 0, warn: 1, info: 2, debug: 3 };
+const SYSTEM_LOG_LEVEL = (function () {
+	const raw = String(process.env.SYSTEM_LOGGER_LEVEL || "").trim().toLowerCase();
+	if (LOG_RANK[raw] !== undefined) return raw;
+	return LOG_RANK[LOG_LEVEL] < LOG_RANK.warn ? LOG_LEVEL : "warn";
+})();
+//Moleculer matches the first pattern that fits the module name; everything else is app code
+const MOLECULER_LOG_LEVELS = (function () {
+	const levels = {};
+	["TRANSIT", "TRANSPORTER", "REGISTRY", "DISCOVERER", "BROKER", "CIRCUIT-BREAKER", "CACHER", "SERIALIZER", "VALIDATOR", "TRACER", "METRICS", "STORE"]
+		.forEach(mod => { levels[mod] = SYSTEM_LOG_LEVEL; });
+	//The API gateway service (moleculer-web) prints its whole route list at info
+	const gw = `${process.env.SERVER_ID}_MAIN`;
+	levels[gw] = SYSTEM_LOG_LEVEL;
+	levels[gw.toUpperCase()] = SYSTEM_LOG_LEVEL;
+	levels["**"] = LOG_LEVEL;
+	return levels;
+})();
 const { RedisStore } = require("connect-redis");
 const DailyRotateFile = require("winston-daily-rotate-file");
+const { FilteredConsoleLogger, FilteredWinstonLogger } = require("./helpers/moleculerLogFilter");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
 
@@ -58,10 +78,35 @@ global.LogiksError = LogiksError;
 
 let MAINBROKER = null;
 
-// Tokens that can travel in a query string are blanked before a URL is written to logs or events
-const SECRET_QUERY_RE = /([?&](?:api_key|tkn|s2stkn|token|access_token|ticket|auth|retoken)=)[^&]*/gi;
+// Tokens that can travel in a query string are blanked before a URL is written to logs or events (see MISC.redactUrl)
 function redactUrl(url) {
-	return String(url || "").replace(SECRET_QUERY_RE, "$1[redacted]");
+	return MISC.redactUrl(url);
+}
+
+// CONFIG.log_requests: prints every incoming request (method, url, query, headers, body) via log_system, for debugging.
+// In production (isProd) credentials never reach the log: secret-looking headers and body keys are blanked and token query params are
+// redacted. In every other mode the request is logged as received, so debugging sees the real values. Big bodies are always cut.
+const LOG_REQ_MAX = 2000;
+function logIncomingRequest(req, route) {
+	if (!CONFIG.log_requests) return;
+	try {
+		const clean = isProd ? (v => MISC.redact(v)) : (v => v);
+		const cleanUrl = isProd ? redactUrl : (u => String(u || ""));
+		let body = req.body;
+		if (body === undefined) body = req.headers && req.headers["content-length"] > 0 ? "(not parsed - streamed route)" : undefined;
+		else body = clean(body);
+		let bodyText = body === undefined ? undefined : (typeof body === "string" ? body : JSON.stringify(body));
+		if (bodyText && bodyText.length > LOG_REQ_MAX) bodyText = bodyText.slice(0, LOG_REQ_MAX) + `...(+${bodyText.length - LOG_REQ_MAX} chars)`;
+		log_system("REQUEST", req.method, cleanUrl(req.originalUrl || req.url), {
+			ip: req.socket && req.socket.remoteAddress,
+			route: route && route.path,
+			query: clean(req.query),
+			headers: clean(req.headers),
+			body: bodyText
+		});
+	} catch (err) {
+		console.warn("log_requests failed:", err.message);
+	}
 }
 
 // -------------------------
@@ -246,12 +291,10 @@ module.exports = {
 				maxCallLevel: 20,
 
 				logger: [
-					{
-						type: "Console",
-						options: {
-							level: LOG_LEVEL,
-						}
-					},
+					new FilteredConsoleLogger({
+						level: MOLECULER_LOG_LEVELS,
+						showLifecycle: SYSTEM_LOG_LEVEL === "debug",
+					}),
 					// {
 					// 	type: "File",
 					// 	options: {
@@ -273,11 +316,10 @@ module.exports = {
 					// 		interval: 1 * 1000
 					// 	}
 					// },
-					{
-						type: "Winston",
-						options: {
-							// Logging level
-							level: process.env.SYSTEM_LOGGER_LEVEL || LOG_LEVEL,
+					new FilteredWinstonLogger({
+							// Logging level (per module, see MOLECULER_LOG_LEVELS)
+							level: MOLECULER_LOG_LEVELS,
+							showLifecycle: SYSTEM_LOG_LEVEL === "debug",
 
 							winston: {
 								// More settings: https://github.com/winstonjs/winston#creating-your-own-logger
@@ -286,7 +328,7 @@ module.exports = {
 									//new winston.transports.File({ filename: `${ROOT_PATH}/logs/moleculer.log` })
 									new DailyRotateFile({
 										filename: `${ROOT_PATH}/logs/moleculer.log`.replace(".log", "-%DATE%.log"),
-										level: process.env.SYSTEM_LOGGER_LEVEL || LOG_LEVEL,
+										level: LOG_LEVEL,//the per-module levels above do the real filtering
 										datePattern: "YYYY-MM-DD",
 										zippedArchive: true,
 										maxSize: "10m",
@@ -294,10 +336,9 @@ module.exports = {
 									})
 								]
 							}
-						}
-					},
+					}),
 				],
-				logLevel: LOG_LEVEL,//info, debug, trace, error, warn
+				logLevel: MOLECULER_LOG_LEVELS,//info, debug, trace, error, warn
 			});
 
 			const FABRIC_LOGIN_REQUIRED = CONFIG?.fabric?.login_required !== false;
@@ -472,6 +513,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -573,6 +615,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -686,6 +729,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -761,6 +805,7 @@ module.exports = {
 							},
 							
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -883,6 +928,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -1017,6 +1063,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -1180,6 +1227,7 @@ module.exports = {
 							},
 
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,
@@ -1351,6 +1399,7 @@ module.exports = {
 							},
 							
 							onBeforeCall: async function (ctx, route, req, res) {
+								logIncomingRequest(req, route);
 								ctx.meta.$http = {
 									headers: req.headers,
 									query: req.query,

@@ -182,7 +182,7 @@ The full vocabulary from [env_sample](../env_sample):
 | `CLUSTER_TOKEN` | no | — | Shared secret in broker metadata for cluster joining |
 | `CLUSTER_CACHE` | no | `false` | If `true`, enable Redis cacher |
 | `CLUSTER_CACHE_TTL` | no | `60` | Cacher TTL in seconds |
-| `CORE_LOGGER_LEVEL` | no | `warn` | The single log setting (`error`/`warn`/`info`/`debug`): console, core logger and Moleculer file logs. Startup always shows at least `info`; `log_boot()` lines always show. `SYSTEM_LOGGER_LEVEL` optionally overrides the file log only |
+| `CORE_LOGGER_LEVEL` | no | `warn` | The single log setting (`error`/`warn`/`info`/`debug`): console, core logger and Moleculer file logs. Startup always shows at least `info`; `log_boot()` lines always show. `SYSTEM_LOGGER_LEVEL` is the level for Moleculer's own internals (transit, registry, broker, gateway route list); default `warn`, or `CORE_LOGGER_LEVEL` if that is quieter |
 | `SERVER_BOOT_LOG` | no | `true` | Set to `false` to mute the startup/lifecycle lines printed via `log_boot()` |
 | _(debug helper)_ | — | — | `log_system(...)` prints regardless of `CORE_LOGGER_LEVEL` and `SERVER_BOOT_LOG`, tagged with the caller's `file:line`. For temporary debug sessions only; remove before committing |
 | `TRANSPORTER` | yes | — | Main transporter URL (`redis://`, `nats://`, `mqtt://`, `tcp://`) |

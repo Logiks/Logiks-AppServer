@@ -111,7 +111,7 @@ class DuckDBDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, params);
+			log_system("SQL", sql, params);
 		}
 
 		try {
@@ -154,7 +154,7 @@ class DuckDBDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql && table.indexOf("lgks_") < 0) {
-			console.debug("SQL", sql, whereParams);
+			log_system("SQL", sql, whereParams);
 		}
 
 		try {
@@ -184,7 +184,7 @@ class DuckDBDriver extends DBDriver {
 			const sql = "INSERT INTO " + table + " (" + cols.join(",") + ") VALUES (" + placeholders.join(",") + ")";
 
 			if (CONFIG.log_sql) {
-				console.debug("SQL", sql, params);
+				log_system("SQL", sql, params);
 			}
 
 			const con = await this._ready();
@@ -221,7 +221,7 @@ class DuckDBDriver extends DBDriver {
 			const sql = "INSERT INTO " + table + " (" + cols.concat(["id"]).join(",") + ") VALUES " + rowsSql.join(",");
 
 			if (CONFIG.log_sql) {
-				console.debug("SQL", sql, params);
+				log_system("SQL", sql, params);
 			}
 
 			const con = await this._ready();
@@ -265,7 +265,7 @@ class DuckDBDriver extends DBDriver {
 		sql += " WHERE " + sqlWhere.join(" AND ");
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, params);
+			log_system("SQL", sql, params);
 		}
 
 		try {
@@ -284,7 +284,7 @@ class DuckDBDriver extends DBDriver {
 		const sql = "DELETE FROM " + table + " WHERE " + sqlWhere.join(" AND ");
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, params);
+			log_system("SQL", sql, params);
 		}
 
 		try {

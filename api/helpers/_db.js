@@ -83,7 +83,7 @@ module.exports = {
 		}
 
 		if(CONFIG.log_sql) {
-			console.debug("SQL", sql, params);
+			log_system("SQL", sql, params);
 		}
 		const queryType = sql.toLowerCase().split(" ")[0];
 		var table = false;

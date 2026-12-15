@@ -110,7 +110,7 @@ class MySQLDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql);
+			log_system("SQL", sql);
 		}
 
 		if (hasTopLevelComma(table) || table.toLowerCase().indexOf("join")>0) {
@@ -155,7 +155,7 @@ class MySQLDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql && table.indexOf("lgks_") < 0) {
-			console.debug("SQL", sql, whereParams);
+			log_system("SQL", sql, whereParams);
 		}
 
 		if (hasTopLevelComma(table) || table.toLowerCase().indexOf("join")>0) {
@@ -187,7 +187,7 @@ class MySQLDriver extends DBDriver {
 		const sql = "INSERT INTO " + table + " (" + cols.join(",") + ") VALUES (" + quest.join(",") + ")";
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, vals);
+			log_system("SQL", sql, vals);
 		}
 
 		return await new Promise((resolve) => {
@@ -208,7 +208,7 @@ class MySQLDriver extends DBDriver {
 		const sql = "INSERT INTO " + table + " (" + cols.join(",") + ") VALUES ?";
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, dataArr);
+			log_system("SQL", sql, dataArr);
 		}
 
 		return await new Promise((resolve) => {
@@ -249,7 +249,7 @@ class MySQLDriver extends DBDriver {
 		}
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql, vals);
+			log_system("SQL", sql, vals);
 		}
 
 		return await new Promise((resolve) => {
@@ -269,7 +269,7 @@ class MySQLDriver extends DBDriver {
 		const sql = "DELETE FROM " + table + " WHERE " + sqlWhere.join(" AND ");
 
 		if (CONFIG.log_sql) {
-			console.debug("SQL", sql);
+			log_system("SQL", sql);
 		}
 
 		return await new Promise((resolve) => {

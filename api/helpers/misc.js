@@ -5,6 +5,18 @@ const { JSONPath } = require('jsonpath-plus');
 const sha1 = require('sha1');
 const { v4: uuidv4 } = require('uuid');
 
+// Redaction defaults (used by MISC.redact / MISC.redactUrl). Key names that hold credentials, and query-string params that carry tokens.
+const REDACT_KEYS = /authorization|cookie|password|passwd|secret|token|api[-_]?key|credential|private|signature|otp|pin$/i;
+const REDACT_URL_PARAMS = ["api_key", "tkn", "s2stkn", "token", "access_token", "ticket", "auth", "retoken"];
+const REDACT_MASK = "[redacted]";
+
+//A RegExp is used as is; an array of names matches case-insensitively and exactly
+function nameMatcher(spec) {
+  if (spec instanceof RegExp) return (name) => { spec.lastIndex = 0; return spec.test(name); };
+  const names = new Set((Array.isArray(spec) ? spec : [spec]).map(n => String(n).toLowerCase()));
+  return (name) => names.has(String(name).toLowerCase());
+}
+
 module.exports = {
 
   initialize: function() {
@@ -195,6 +207,55 @@ module.exports = {
 
     const c = 2 * Math.asin(Math.sqrt(a));
     return R * c;
+  },
+
+  // Returns a copy of `value` with the values of secret-looking keys replaced by a mask; the input is never changed.
+  // Works on any JSON-like data (objects, arrays, nested), for logs, events, audit rows, API responses etc.
+  //   options.keys      RegExp | string[]  keys to mask; replaces the defaults (password, token, secret, authorization, cookie, api key...)
+  //   options.extraKeys RegExp | string[]  keys to mask in addition to `keys`
+  //   options.mask      replacement text (default "[redacted]")
+  //   options.maxDepth  nesting kept (default 5, deeper becomes "[depth limit]")
+  //   options.maxItems  array items kept (default 20; Infinity keeps all)
+  redact: function(value, options = {}) {
+    const opts = options || {};
+    const isSecret = nameMatcher(opts.keys || REDACT_KEYS);
+    const isExtra = opts.extraKeys ? nameMatcher(opts.extraKeys) : () => false;
+    const mask = opts.mask !== undefined ? opts.mask : REDACT_MASK;
+    const maxDepth = opts.maxDepth !== undefined ? opts.maxDepth : 5;
+    const maxItems = opts.maxItems !== undefined ? opts.maxItems : 20;
+    const seen = new WeakSet();
+
+    const walk = (v, depth) => {
+      if (v == null || typeof v !== "object") return v;
+      if (v instanceof Date) return v;
+      if (typeof Buffer !== "undefined" && Buffer.isBuffer(v)) return `[buffer ${v.length} bytes]`;
+      if (v instanceof Error) return { name: v.name, message: v.message };
+      if (seen.has(v)) return "[circular]";
+      if (depth > maxDepth) return "[depth limit]";
+      seen.add(v);
+      let out;
+      if (Array.isArray(v)) {
+        out = v.slice(0, maxItems).map(item => walk(item, depth + 1));
+        if (v.length > maxItems) out.push(`...(+${v.length - maxItems} more)`);
+      } else {
+        out = {};
+        for (const [k, item] of Object.entries(v)) {
+          out[k] = (isSecret(k) || isExtra(k)) ? mask : walk(item, depth + 1);
+        }
+      }
+      seen.delete(v);
+      return out;
+    };
+    return walk(value, 0);
+  },
+
+  // Blanks the value of token-carrying query-string params in a URL or query string (default: api_key, tkn, token, access_token, auth...).
+  //   options.params  RegExp | string[]  params to blank, replaces the defaults;  options.mask  replacement text
+  redactUrl: function(url, options = {}) {
+    const opts = options || {};
+    const isSecret = nameMatcher(opts.params || REDACT_URL_PARAMS);
+    const mask = opts.mask !== undefined ? opts.mask : REDACT_MASK;
+    return String(url || "").replace(/([?&])([^=&#]+)=([^&#]*)/g, (all, sep, name, val) => isSecret(name) ? `${sep}${name}=${mask}` : all);
   },
 
   _replaceObj: async function(jsonObj, ctx, strict = false) {

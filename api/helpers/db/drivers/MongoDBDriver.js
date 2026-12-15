@@ -91,7 +91,7 @@ class MongoDBDriver extends DBDriver {
 			const sort = parseOrderBy(orderBy);
 
 			if (CONFIG.log_sql) {
-				console.debug("MONGO findOne", table, filter, projection, sort);
+				log_system("MONGO findOne", table, filter, projection, sort);
 			}
 
 			let cursor = db.collection(table).find(filter, { projection }).limit(1);
@@ -119,7 +119,7 @@ class MongoDBDriver extends DBDriver {
 			const projection = buildProjection(columns);
 
 			if (CONFIG.log_sql && table.indexOf("lgks_") < 0) {
-				console.debug("MONGO select", table, filter, projection);
+				log_system("MONGO select", table, filter, projection);
 			}
 
 			const rows = await db.collection(table).find(filter, { projection }).toArray();
@@ -136,7 +136,7 @@ class MongoDBDriver extends DBDriver {
 			const doc = Object.assign({}, data, { id });
 
 			if (CONFIG.log_sql) {
-				console.debug("MONGO insertOne", table, doc);
+				log_system("MONGO insertOne", table, doc);
 			}
 
 			await db.collection(table).insertOne(doc);
@@ -161,7 +161,7 @@ class MongoDBDriver extends DBDriver {
 			}
 
 			if (CONFIG.log_sql) {
-				console.debug("MONGO insertBatch", table, docs);
+				log_system("MONGO insertBatch", table, docs);
 			}
 
 			const result = await db.collection(table).insertMany(docs);
@@ -196,7 +196,7 @@ class MongoDBDriver extends DBDriver {
 			}
 
 			if (CONFIG.log_sql) {
-				console.debug("MONGO update", table, filter, updateDoc);
+				log_system("MONGO update", table, filter, updateDoc);
 			}
 
 			const result = await db.collection(table).updateMany(filter, updateDoc);
@@ -212,7 +212,7 @@ class MongoDBDriver extends DBDriver {
 			const filter = buildMongoFilter(where);
 
 			if (CONFIG.log_sql) {
-				console.debug("MONGO delete", table, filter);
+				log_system("MONGO delete", table, filter);
 			}
 
 			const result = await db.collection(table).deleteMany(filter);
