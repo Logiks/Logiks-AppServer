@@ -20,8 +20,8 @@ const LOG_LEVEL = (function () {
   return level;
 })();
 const LOG_MAX = LEVELS[LOG_LEVEL];
-//Startup always shows at least info (init lines, migrations summary); a more verbose LOG_LEVEL also applies to boot
-const BOOT_MAX = Math.max(LEVELS.info, LOG_MAX);
+//Startup follows CORE_LOGGER_LEVEL exactly (error = only errors). The "... Initialized" lines use log_boot, which always prints.
+const BOOT_MAX = LOG_MAX;
 
 //Real console methods, captured before any silencing so boot logs and LOGGER.log_console keep working
 var ORIGINAL_CONSOLE = {};

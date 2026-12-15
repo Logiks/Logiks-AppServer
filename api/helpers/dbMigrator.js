@@ -339,7 +339,7 @@ async function logMigration(dbkey, fileName, sql, status, details = {}, appid = 
             "edited_by": "system",
         });
     } catch (err) {
-        console.warn(`Unable to write log_migration for ${dbkey} - ${err.message}`, "yellow", 3);
+        console.warn(`Unable to write log_migration for ${dbkey} - ${err.message}`);
     }
 }
 
@@ -352,9 +352,9 @@ function migrationDetails(schemaData, result) {
 
 // What the migration did not do, or did by inference, is printed rather than left silent
 function reportMigrationNotes(dbkey, schemaData, result, level) {
-    for (const note of (schemaData.skipped || [])) console.info(`[${dbkey}] Skipped: ${note}`, "yellow", level);
-    for (const note of (schemaData.inferred || [])) console.info(`[${dbkey}] Index rebuilt from its name: ${note}`, "yellow", level);
-    for (const note of (result?.warnings || [])) console.info(`[${dbkey}] ${note}`, "yellow", level);
+    for (const note of (schemaData.skipped || [])) console.info(`[${dbkey}] Skipped: ${note}`);
+    for (const note of (schemaData.inferred || [])) console.info(`[${dbkey}] Index rebuilt from its name: ${note}`);
+    for (const note of (result?.warnings || [])) console.info(`[${dbkey}] ${note}`);
 }
 
 const q = (name) => "`" + String(name).replace(/`/g, "") + "`";
