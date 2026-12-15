@@ -7,16 +7,17 @@ const winston = require("winston");
 const DailyRotateFile = require("winston-daily-rotate-file");
 
 const LEVELS = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
-const LOG_MAX = LEVELS[process.env.SERVER_CONSOLE_LOG_LEVEL || (process.env.NODE_ENV === "production" ? "warn" : "info")] ?? 2;
-//Console level while bootstrapping (before silenceConsole). Default info; set SERVER_BOOT_CONSOLE_LEVEL=debug to see boot-time debug (e.g. migrations)
-const BOOT_MAX = LEVELS[process.env.SERVER_BOOT_CONSOLE_LEVEL || "info"] ?? 2;
+//Single knob: CORE_LOGGER_LEVEL (error|warn|info|debug, default warn). Core logger and Moleculer file logs follow it.
+const LOG_LEVEL = process.env.CORE_LOGGER_LEVEL || "warn";
+const LOG_MAX = LEVELS[LOG_LEVEL] ?? 1;
+//Startup always shows at least info (init lines, migrations summary); a more verbose LOG_LEVEL also applies to boot
+const BOOT_MAX = Math.max(LEVELS.info, LOG_MAX);
 
 //Real console methods, captured before any silencing so boot logs and LOGGER.console keep working
 var ORIGINAL_CONSOLE = {};
 for (const m of Object.keys(LEVELS)) ORIGINAL_CONSOLE[m] = console[m].bind(console);
 
-//Always-visible channel for important lifecycle lines (startup, init, critical state).
-//Ignores SERVER_CONSOLE_LOG_LEVEL; set SERVER_BOOT_LOG=false to mute it too.
+//Always-visible channel for important lifecycle lines (startup, init, critical state); ignores CORE_LOGGER_LEVEL; set SERVER_BOOT_LOG=false to mute it.
 global.log_boot = function(...args) {
     if (process.env.SERVER_BOOT_LOG === "false") return;
     ORIGINAL_CONSOLE.log(...args);
@@ -32,7 +33,7 @@ module.exports = {
 
     transports.push(
         new winston.transports.Console({
-          level: process.env.CORE_LOGGER_LEVEL || "info",
+          level: LOG_LEVEL,
           format: winston.format.combine(
             winston.format.colorize(),
             winston.format.timestamp(),
@@ -67,7 +68,7 @@ module.exports = {
     ORIGINAL_CONSOLE['log']("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
   },
 
-  //Applies SERVER_CONSOLE_LOG_LEVEL to console.*; call once bootstrap is complete so startup output stays visible.
+  //Applies CORE_LOGGER_LEVEL to console.*; call once bootstrap is complete so startup output stays visible.
   silenceConsole: function () {
     this.applyConsoleLevel(LOG_MAX);
   },

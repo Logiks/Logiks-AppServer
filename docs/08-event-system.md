@@ -214,7 +214,7 @@ Not natively supported. MicroApp events do not carry priority. If you need prior
 
 Built-in observability for events:
 
-- MicroApp logs each event emission and delivery at `debug` level (visible if `SERVER_CONSOLE_LOG_LEVEL=debug`).
+- MicroApp logs each event emission and delivery at `debug` level (visible if `CORE_LOGGER_LEVEL=debug`).
 - The broker's `metrics: true` setting exports event throughput and error rates per topic.
 - Subscribing a wildcard handler in a dev/staging microapp gives you a live tap on every event.
 

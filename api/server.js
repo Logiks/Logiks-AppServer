@@ -10,6 +10,9 @@ const fs = require("fs");
 const os = require("os");
 const crypto = require("crypto");
 const session = require("express-session");
+
+//Single log knob (error|warn|info|debug); the Moleculer file logger follows it unless SYSTEM_LOGGER_LEVEL is set
+const LOG_LEVEL = process.env.CORE_LOGGER_LEVEL || "warn";
 const { RedisStore } = require("connect-redis");
 const DailyRotateFile = require("winston-daily-rotate-file");
 const cookieParser = require("cookie-parser");
@@ -248,7 +251,7 @@ module.exports = {
 					{
 						type: "Console",
 						options: {
-							level: process.env.SERVER_CONSOLE_LOG_LEVEL || (isProd ? "error" : "debug"),
+							level: LOG_LEVEL,
 						}
 					},
 					// {
@@ -276,7 +279,7 @@ module.exports = {
 						type: "Winston",
 						options: {
 							// Logging level
-							level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "error" : "debug"),
+							level: process.env.SYSTEM_LOGGER_LEVEL || LOG_LEVEL,
 
 							winston: {
 								// More settings: https://github.com/winstonjs/winston#creating-your-own-logger
@@ -285,7 +288,7 @@ module.exports = {
 									//new winston.transports.File({ filename: `${ROOT_PATH}/logs/moleculer.log` })
 									new DailyRotateFile({
 										filename: `${ROOT_PATH}/logs/moleculer.log`.replace(".log", "-%DATE%.log"),
-										level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "error" : "debug"),
+										level: process.env.SYSTEM_LOGGER_LEVEL || LOG_LEVEL,
 										datePattern: "YYYY-MM-DD",
 										zippedArchive: true,
 										maxSize: "10m",
@@ -296,7 +299,7 @@ module.exports = {
 						}
 					},
 				],
-				logLevel: process.env.SERVER_CONSOLE_LOG_LEVEL || (isProd ? "error" : "debug"),//info, debug, trace, error, warn
+				logLevel: LOG_LEVEL,//info, debug, trace, error, warn
 			});
 
 			const FABRIC_LOGIN_REQUIRED = CONFIG?.fabric?.login_required !== false;

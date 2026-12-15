@@ -151,8 +151,7 @@ services:
       CONFIG_FILE: ./config.json
 
       # ---- Logging ----
-      CORE_LOGGER_LEVEL: ${CORE_LOGGER_LEVEL:-error}
-      SERVER_CONSOLE_LOG_LEVEL: ${SERVER_CONSOLE_LOG_LEVEL:-info}
+      CORE_LOGGER_LEVEL: ${CORE_LOGGER_LEVEL:-warn}
     volumes:
       # Per-deployment config — edit your local copy to point dbmysql.appdb / logdb
       # at host=mysql, dbmysql.*.user=logiks, dbmysql.*.password=${MYSQL_PASSWORD},

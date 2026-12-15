@@ -182,8 +182,8 @@ The full vocabulary from [env_sample](../env_sample):
 | `CLUSTER_TOKEN` | no | — | Shared secret in broker metadata for cluster joining |
 | `CLUSTER_CACHE` | no | `false` | If `true`, enable Redis cacher |
 | `CLUSTER_CACHE_TTL` | no | `60` | Cacher TTL in seconds |
-| `CORE_LOGGER_LEVEL` | no | `error` | Pre-init logger level |
-| `SERVER_CONSOLE_LOG_LEVEL` | no | `debug` (dev) / `error` (prod) | Broker console log level |
+| `CORE_LOGGER_LEVEL` | no | `warn` | The single log setting (`error`/`warn`/`info`/`debug`): console, core logger and Moleculer file logs. Startup always shows at least `info`; `log_boot()` lines always show. `SYSTEM_LOGGER_LEVEL` optionally overrides the file log only |
+| `SERVER_BOOT_LOG` | no | `true` | Set to `false` to mute the startup/lifecycle lines printed via `log_boot()` |
 | `TRANSPORTER` | yes | — | Main transporter URL (`redis://`, `nats://`, `mqtt://`, `tcp://`) |
 | `NAMESPACE` | no | `default` | Main namespace (cluster isolation) |
 | `CONFIG_TYPE` | no | — | `LOCAL` or `REMOTE` |

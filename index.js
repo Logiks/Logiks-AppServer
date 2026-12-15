@@ -108,7 +108,7 @@ async function main() {
 
         log_boot("\n\x1b[32m%s\x1b[0m\n", `AppServer Started @ `+moment().format()+` and can be accessed on ${process.env.HOST}:${process.env.PORT}/`);
         
-        //Bootstrap finished: from here on console.* obeys SERVER_CONSOLE_LOG_LEVEL
+        //Bootstrap finished: from here on console.* obeys CORE_LOGGER_LEVEL
         LOGGER.silenceConsole();
     }, 2000);
 }

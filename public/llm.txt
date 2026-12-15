@@ -135,7 +135,7 @@ Full detail: `Microapps-AppServer/docs/09-ai-layer.md`.
 
 ### 3.10 Key environment variables (AppServer)
 
-`NODE_ENV`, `SERVER_ID`, `PORT`, `HOST`, `TRANSPORTER`, `TRANSPORTER_SERIALIZER` (`json`, `Notepack`, `msgpack`), `NAMESPACE` (default `default`), `CLUSTER_TOKEN`, `ENC_SALT` (never change for an existing DB, it is part of password hashes), `SESSION_SECRET`, `CONFIG_TYPE`/`CONFIG_FILE`, `CLUSTER_CACHE`, `CLUSTER_CACHE_TTL`, `RATE_LIMIT_*`, `REQUEST_TIMEOUT_MS`, `RETRY_COUNT`, `BULKHEAD_*`, `LB_STRATEGY`, `METRICS_ENABLED`, `MIGRATION_MODE`, `SERVER_CONSOLE_LOG_LEVEL`, `MOLECULER_FILE_LOG_LEVEL`. `config.json` holds the rest: `cors`, `noauth`, `ipwhitelisting`, `authjwt`, `mail`, `request_whitelist` (which helpers/controllers user-originated calls may reach), `token_access`, `fabric`, `mfa`, `aicore`.
+`NODE_ENV`, `SERVER_ID`, `PORT`, `HOST`, `TRANSPORTER`, `TRANSPORTER_SERIALIZER` (`json`, `Notepack`, `msgpack`), `NAMESPACE` (default `default`), `CLUSTER_TOKEN`, `ENC_SALT` (never change for an existing DB, it is part of password hashes), `SESSION_SECRET`, `CONFIG_TYPE`/`CONFIG_FILE`, `CLUSTER_CACHE`, `CLUSTER_CACHE_TTL`, `RATE_LIMIT_*`, `REQUEST_TIMEOUT_MS`, `RETRY_COUNT`, `BULKHEAD_*`, `LB_STRATEGY`, `METRICS_ENABLED`, `MIGRATION_MODE`, `CORE_LOGGER_LEVEL`, `SYSTEM_LOGGER_LEVEL`. `config.json` holds the rest: `cors`, `noauth`, `ipwhitelisting`, `authjwt`, `mail`, `request_whitelist` (which helpers/controllers user-originated calls may reach), `token_access`, `fabric`, `mfa`, `aicore`.
 
 ## 4. Worker
 

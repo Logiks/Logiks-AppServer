@@ -10,12 +10,10 @@ ENC_SALT=REPLACE_ME_random_hex
 CLUSTER_TOKEN=REPLACE_ME_random_hex
 CLUSTER_CACHE=true
 CLUSTER_CACHE_TTL=60
-CORE_LOGGER_LEVEL=error
-SERVER_CONSOLE_LOG_LEVEL=error
-# Set to false to also mute startup/lifecycle lines printed via log_boot
+# error|warn|info|debug - the one log setting (console, core and file logs)
+CORE_LOGGER_LEVEL=warn
+# Set to false to mute the startup/lifecycle lines printed via log_boot
 SERVER_BOOT_LOG=true
-# Console level during startup only (default info); use debug to see migration details
-SERVER_BOOT_CONSOLE_LEVEL=info
 TRANSPARENT_LOGGER=true
 TRANSPORTER_SERIALIZER=Notepack
 TRANSPORTER=redis://127.0.0.1:6379
@@ -43,7 +41,6 @@ REQUEST_TIMEOUT_MS=15000
 RETRY_COUNT=2
 LB_STRATEGY=CpuUsage
 METRICS_ENABLED=false
-MOLECULER_FILE_LOG_LEVEL=warn
 
 # Update this gateway's own code from its git repository (needs PM2, Docker or Kubernetes to start it again)
 ENABLE_APP_UPDATE=true
