@@ -1237,6 +1237,12 @@ module.exports = {
 		 * Issue access + refresh token pair & manage Redis indices.
 		 */
 		async issueTokensForUser(user, ip, deviceType = "web", ctx) {
+			//A user record with no id would give a session called "undefined:<time>:web" and a token no request can use
+			if(!user || user.id == null || user.userId == null) {
+				console.error("issueTokensForUser refused an incomplete user record:", { hasUser: !!user, id: user?.id, userId: user?.userId });
+				throw new LogiksError("User record is incomplete, please log in again", 401, "INVALID_USER_RECORD");
+			}
+
 			const sessionId = `${user?.id}:${Date.now()}:${deviceType}`;
 
 			const accessJti = `acc:${sessionId}`;

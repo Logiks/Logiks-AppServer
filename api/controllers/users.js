@@ -166,7 +166,9 @@ module.exports = {
                 where, {});
             if(!userInfo || !userInfo?.results || userInfo.results.length<=0) return false;
 
-            userInfo = userInfo.results[0];
+            //A JOIN comes back from the driver with table-prefixed keys ("lgks_users.id"), but everything below, and every caller,
+            //reads plain keys. Later columns win, as in a plain SELECT, so lgks_users.* overrides the group columns before it.
+            userInfo = USERS.flattenJoinedRow(userInfo.results[0]);
 
             try {
                 if(userInfo.roles.substr(0,1)=="{") userInfo.roles = JSON.parse(userInfo.roles);
@@ -203,6 +205,15 @@ module.exports = {
 
             return userInfo;
         }
+    },
+
+    //{"lgks_users.id": 1, "lgks_users_group.id": 2} -> {id: 2}... later keys win, like duplicate column names in a plain SELECT
+    flattenJoinedRow: function(row) {
+        const flat = {};
+        for (const [key, value] of Object.entries(row || {})) {
+            flat[key.slice(key.lastIndexOf(".") + 1)] = value;
+        }
+        return flat;
     },
 
     //Data scopes of a user as {scopeid: value}, from lgks_scopes (global and the user's tenant)

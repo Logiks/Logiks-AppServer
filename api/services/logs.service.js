@@ -32,6 +32,13 @@ module.exports = {
             EVENTTAP.record(ctx.params.rows);
         },
 
+        //A worker node pushing a line to this node's console: broker.broadcast("logs.console", { kind: "system", text: "...", where: "file:12" })
+        "logs.console"(ctx) {
+            const p = ctx.params || {};
+            if (typeof p.text !== "string") return;
+            LOGGER.printFromWorker(String(ctx.nodeID || p.source || "node").slice(0, 80), p.kind === "boot" ? "boot" : "system", p.text, p.where);
+        },
+
         async "logs.audit"(ctx) {
             const payload = ctx.params;
             // log_info("LOGS_AUDIT", payload);

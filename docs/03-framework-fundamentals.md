@@ -185,6 +185,7 @@ The full vocabulary from [env_sample](../env_sample):
 | `CORE_LOGGER_LEVEL` | no | `warn` | The single log setting (`error`/`warn`/`info`/`debug`): console, core logger and Moleculer file logs. Startup follows the same level; only `log_boot()` lines always show. `SYSTEM_LOGGER_LEVEL` is the level for Moleculer's own internals (transit, registry, broker, gateway route list); default `warn`, or `CORE_LOGGER_LEVEL` if that is quieter |
 | `SERVER_BOOT_LOG` | no | `true` | Set to `false` to mute the startup/lifecycle lines printed via `log_boot()` |
 | _(debug helper)_ | — | — | `log_system(...)` prints regardless of `CORE_LOGGER_LEVEL` and `SERVER_BOOT_LOG`, tagged with the caller's `file:line`. For temporary debug sessions only; remove before committing |
+| _(worker logging)_ | — | — | In a worker (thread or forked process) `log_system(...)` and `log_boot(...)` are sent to the main process and printed there as `[SYSTEM <worker> file:line] ...` (`api/helpers/workerLog.js`). A separate worker node can broadcast the event `logs.console` with `{ kind, text, where }` for the same result |
 | `TRANSPORTER` | yes | — | Main transporter URL (`redis://`, `nats://`, `mqtt://`, `tcp://`) |
 | `NAMESPACE` | no | `default` | Main namespace (cluster isolation) |
 | `CONFIG_TYPE` | no | — | `LOCAL` or `REMOTE` |

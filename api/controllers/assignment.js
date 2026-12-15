@@ -61,7 +61,7 @@ module.exports = {
             "lgks_assignments_policies.is_published": "true",
             "lgks_assignments_policies.effective_from<=NOW()": "RAW",
             "lgks_assignments.id=lgks_assignments_policies.assignments_id": "RAW",
-        },{}, "ORDER BY lgks_assignments_policies.priority DESC");
+        },{}, "ORDER BY lgks_assignments_policies.priority DESC", null, true);//flatten: the rows below are read by plain column name (the earlier table wins a clash, so id/guid are the assignment's)
 
         if(!result) return {"status": "failure", "message": "No assignment found for the given guid and taskCode"};
 

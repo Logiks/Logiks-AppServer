@@ -27,7 +27,7 @@ const TYPES = {
 };
 
 async function read(sql, values) {
-	const result = await _DB.db_query("logdb", sql, values);
+	const result = await _DB.db_query("logdb", sql, values, { flat: true });
 	if (!result || result.status === "error") throw new LogiksError("The audit log could not be read", 500, "AUDIT_NOT_READ");
 	return result.results;
 }

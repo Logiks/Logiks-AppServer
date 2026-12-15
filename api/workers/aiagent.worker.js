@@ -27,6 +27,9 @@ const path = require("path");
 bootstrap();
 
 function bootstrap() {
+    //log_system / log_boot / log_throttled in this worker print on the main console (api/helpers/workerLog.js)
+    require(path.resolve(__dirname, "../helpers/workerLog")).install(send, "aiagent");
+
     global._ENV = { SERVICES: [], HELPERS: [], CONTROLLERS: [], CONTROLLERS_PUBLIC: [] };
     global._ = require("lodash");
     global.fs = require("fs");
@@ -39,7 +42,8 @@ function bootstrap() {
     require("dotenv").config({ quiet: true });
 
     const packageConfig = require(path.join(global.ROOT_PATH, "package.json"));
-    const tempConfig = process.env.CONFIG_TYPE === "LOCAL" ? require(process.env.CONFIG_FILE) : {};
+    //CONFIG_FILE is relative to the project root (as in index.js), not to this folder
+    const tempConfig = process.env.CONFIG_TYPE === "LOCAL" ? require(path.resolve(global.ROOT_PATH, process.env.CONFIG_FILE)) : {};
     const systemConfig = require(path.join(global.ROOT_PATH, "system.json"));
     global.CONFIG = _.extend({}, tempConfig, systemConfig, packageConfig, {
         SERVER_ID: process.env.SERVER_ID,

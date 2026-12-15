@@ -75,7 +75,9 @@ module.exports = {
 	//Standard raw-SQL passthrough. The SQL text is written for whichever
 	//dialect dbkey's driver runs (MySQL/PGSQL/MSSQL) - it is not translated
 	//across engines. Not supported against a MongoDB dbkey.
-	db_query : async function(dbkey, sql, params) {
+	//Raw SQL passthrough. For a SELECT on a named table the MySQL driver returns table-prefixed keys ("log_audit.id", ".n" for a
+	//computed column); the query engine relies on that. Pass { flat: true } to get plain column names instead.
+	db_query : async function(dbkey, sql, params, options = {}) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
@@ -114,7 +116,7 @@ module.exports = {
 
 		const IS_SELECT = (sql.toLowerCase().trim().indexOf("select")===0)?true:false;
 
-		const { error, rows } = await driver.rawQuery(sql, params, table);
+		const { error, rows } = await driver.rawQuery(sql, params, options && options.flat ? false : table);
 
 		if(error) {
 			if(CONFIG.log_sql) console.log(error);

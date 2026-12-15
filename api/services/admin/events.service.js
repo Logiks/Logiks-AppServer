@@ -103,7 +103,7 @@ function like(text) {
 }
 
 async function read(sql, values) {
-	const result = await _DB.db_query("logdb", sql, values);
+	const result = await _DB.db_query("logdb", sql, values, { flat: true });
 	if (!result || result.status === "error") throw new LogiksError("Events could not be read", 500, "EVENTS_NOT_READ");
 
 	return result.results;

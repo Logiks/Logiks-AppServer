@@ -16,6 +16,7 @@
  * */
 
 const { Worker: ThreadWorker } = require("worker_threads");
+const WORKERLOG = require("./workerLog");
 const { fork: ProcessWorker } = require("child_process");
 
 const WORKER_MODE = process.env.WORKER_MODE || "threads";  // "threads" | "process"
@@ -63,6 +64,9 @@ module.exports = {
 
         // MESSAGE HANDLER
         worker.on("message", (msg) => {
+            //Log lines pushed by the worker (log_system etc.) go to the console and are not job results
+            if (WORKERLOG.handle(workerName, msg)) return;
+
             const meta = workerMeta.get(workerName);
             meta.runningJobs = Math.max(0, meta.runningJobs - 1);
             meta.processedJobs++;

@@ -52,6 +52,16 @@ global.log_throttled = function(kind, ...args) {
 
 module.exports = {
   LEVEL: LOG_LEVEL,
+
+  //A line pushed to the main console by a worker (thread, forked process or another cluster node). kind: "system" | "boot".
+  //Like log_system / log_boot it ignores CORE_LOGGER_LEVEL. Colour codes and other control characters are dropped, so a worker cannot move the terminal.
+  printFromWorker: function (source, kind, text, where) {
+    if (kind === "boot" && process.env.SERVER_BOOT_LOG === "false") return;
+    const clean = String(text == null ? "" : text).slice(0, 8000).replace(/\x1b\[[0-9;]*m/g, "").replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+    const tag = `[${kind === "boot" ? "BOOT" : "SYSTEM"} ${source}${where ? " " + String(where).slice(0, 200) : ""}]`;
+    ORIGINAL_CONSOLE.log(kind === "boot" ? "\x1b[36m%s\x1b[0m" : "\x1b[35m%s\x1b[0m", tag, clean);
+  },
+
   LOGGERS: {},
 
   preinitialze: function () {
