@@ -57,23 +57,23 @@ module.exports = {
     //This does migrations and other tasks
     postInitalization: async function() {
         //Migration Testing and Running if required
-        console.debug("Checking if DB Migration is Required");
+        console.info("Checking if DB Migration is Required");
         
         switch(process.env.MIGRATION_MODE) {
             case "IMPORT":
-                console.debug("Running Migration - Importing");
+                console.info("Running Migration - Importing");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.startMigration(dbkey);
                 }
                 break;
             case "EXPORT":
-                console.debug("Running Migration - Exporting");
+                console.info("Running Migration - Exporting");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.saveMigrationScript(dbkey);
                 }
                 break;
             default:
-                console.debug("Running Migration - Mode Not Supported", "grey");
+                console.info("Running Migration - Mode Not Supported", "grey");
         }
 
         AUTOJOBS.startJobs();
