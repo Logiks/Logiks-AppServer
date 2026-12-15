@@ -6,7 +6,7 @@ const LIST = {};
 module.exports = {
 
     initialize : async function() {
-        console.log("\x1b[36m%s\x1b[0m", `\nSingleton Manager Initialized`);
+        log_boot("\x1b[36m%s\x1b[0m", `\nSingleton Manager Initialized`);
         return true;
     },
 

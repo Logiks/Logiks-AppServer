@@ -2121,6 +2121,329 @@
       }
     ]
   },
+  "log_frontend_user": {
+    "columns": {
+      "id": {
+        "type": "bigint",
+        "nullable": false,
+        "default": null,
+        "primary": true,
+        "extra": "auto_increment"
+      },
+      "guid": {
+        "type": "varchar(50)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "appid": {
+        "type": "varchar(50)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "session_id": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "fingerprint": {
+        "type": "varchar(64)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "error_type": {
+        "type": "varchar(100)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "error_message": {
+        "type": "varchar(1000)",
+        "nullable": false,
+        "default": "",
+        "primary": false,
+        "extra": ""
+      },
+      "stack_trace": {
+        "type": "longtext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "source_file": {
+        "type": "varchar(500)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "line_no": {
+        "type": "int",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "col_no": {
+        "type": "int",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "handled": {
+        "type": "enum('true','false')",
+        "nullable": true,
+        "default": "false",
+        "primary": false,
+        "extra": ""
+      },
+      "severity": {
+        "type": "enum('fatal','error','warning','info')",
+        "nullable": true,
+        "default": "error",
+        "primary": false,
+        "extra": ""
+      },
+      "error_code": {
+        "type": "varchar(100)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "component": {
+        "type": "varchar(255)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "breadcrumbs": {
+        "type": "longtext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "app_version": {
+        "type": "varchar(50)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "environment": {
+        "type": "varchar(20)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "page_url": {
+        "type": "tinytext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "route": {
+        "type": "varchar(255)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "referrer": {
+        "type": "tinytext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "user_agent": {
+        "type": "varchar(255)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "browser": {
+        "type": "varchar(50)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "os": {
+        "type": "varchar(50)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "device_type": {
+        "type": "varchar(30)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "viewport": {
+        "type": "varchar(20)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "ip_address": {
+        "type": "varchar(45)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "country": {
+        "type": "varchar(2)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "trace_id": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "request_id": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "client_ts": {
+        "type": "datetime",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "blocked": {
+        "type": "enum('false','true')",
+        "nullable": true,
+        "default": "false",
+        "primary": false,
+        "extra": ""
+      },
+      "created_by": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "created_on": {
+        "type": "datetime",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "edited_by": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "edited_on": {
+        "type": "datetime",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      }
+    },
+    "indexes": [
+      "PRIMARY",
+      "idx_lef_app_fp_time",
+      "idx_lef_app_time",
+      "idx_lef_session",
+      "idx_lef_version",
+      "idx_lef_severity"
+    ],
+    "keys": [
+      {
+        "name": "PRIMARY",
+        "primary": true,
+        "unique": true,
+        "type": "BTREE",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_lef_app_fp_time",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "appid",
+          "fingerprint",
+          "created_on"
+        ]
+      },
+      {
+        "name": "idx_lef_app_time",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "appid",
+          "created_on"
+        ]
+      },
+      {
+        "name": "idx_lef_session",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "session_id"
+        ]
+      },
+      {
+        "name": "idx_lef_version",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "app_version"
+        ]
+      },
+      {
+        "name": "idx_lef_severity",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "severity"
+        ]
+      }
+    ]
+  },
   "log_integrations": {
     "columns": {
       "id": {

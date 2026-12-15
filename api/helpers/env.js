@@ -18,7 +18,7 @@ module.exports = {
     initialize : async function() {
         await this.loadEnvironment();
 
-        console.log("\x1b[36m%s\x1b[0m","Environment Variables Loaded");
+        log_boot("\x1b[36m%s\x1b[0m","Environment Variables Loaded");
     },
     
     reloadEnvironment: async function() {

@@ -36,7 +36,7 @@ class MSSQLDriver extends DBDriver {
 		});
 
 		this.DBCON.on("error", (err) => {
-			console.log("\x1b[31m%s\x1b[0m", `MSSQL Pool Error - ${this.DBKEY}: ${err.message}`);
+			console.warn("\x1b[31m%s\x1b[0m", `MSSQL Pool Error - ${this.DBKEY}: ${err.message}`);
 		});
 
 		//mssql's pool must finish connect() before request() will work - unlike
@@ -45,11 +45,11 @@ class MSSQLDriver extends DBDriver {
 		//care about the timing.
 		this.readyPromise = this.DBCON.connect()
 			.then(() => {
-				console.log("\x1b[36m%s\x1b[0m", "MSSQL Initialized - " + this.DBKEY);
+				log_boot("\x1b[36m%s\x1b[0m", "MSSQL Initialized - " + this.DBKEY);
 				return true;
 			})
 			.catch((err) => {
-				console.log("\x1b[31m%s\x1b[0m", `MSSQL Connection Failed - ${this.DBKEY}: ${err.message}`);
+				console.warn("\x1b[31m%s\x1b[0m", `MSSQL Connection Failed - ${this.DBKEY}: ${err.message}`);
 				return false;
 			});
 

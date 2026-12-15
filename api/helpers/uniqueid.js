@@ -209,7 +209,7 @@ global.nonSecureUniqueID = nonSecureUniqueID;
 module.exports = {
 
     initialize: function() {
-      console.log("\x1b[36m%s\x1b[0m","UniqueID Generation Initialized");
+      log_boot("\x1b[36m%s\x1b[0m","UniqueID Generation Initialized");
     },
 
     generate: uniqueid,

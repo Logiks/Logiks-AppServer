@@ -42,7 +42,7 @@ module.exports = {
 	initialize : function() {
 		DBMANAGER.initialize();
 
-		console.log("\x1b[36m%s\x1b[0m", "Database Engine Intialized");
+		log_boot("\x1b[36m%s\x1b[0m", "Database Engine Intialized");
 	},
 
 	//Dbkeys this app actually has a registered driver for - not every microapp
@@ -78,7 +78,7 @@ module.exports = {
 	db_query : async function(dbkey, sql, params) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 
@@ -163,7 +163,7 @@ module.exports = {
 	db_findOne : async function(dbkey, table, columns, where, orderBy = "id DESC", flatObj = false) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 
@@ -208,7 +208,7 @@ module.exports = {
 	db_selectQ : async function(dbkey, table, columns, where, whereParams, additionalQueryParams, joins, flattenColumn = false) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 		if(!table) return false;
@@ -322,7 +322,7 @@ module.exports = {
 	db_insertQ1 : async function(dbkey, table, data) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 
@@ -371,7 +371,7 @@ module.exports = {
 	db_insert_batchQ : async function(dbkey, table, data) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 
@@ -438,7 +438,7 @@ module.exports = {
 	db_updateQ : async function(dbkey, table, data, where) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 
@@ -505,7 +505,7 @@ module.exports = {
 	db_deleteQ : async function(dbkey, table, where) {
 		const driver = DBMANAGER.getDriver(dbkey);
 		if(driver==null) {
-			console.log("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
 		}
 

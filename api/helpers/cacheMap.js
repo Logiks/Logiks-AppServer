@@ -5,7 +5,7 @@
 module.exports = {
 
     initialize : function(callback) {
-        console.log("\x1b[36m%s\x1b[0m","CacheMap Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","CacheMap Initialized");
     },
 
     get: async function(mapKey, dataKey, defaultValue = false, ctx) {

@@ -16,7 +16,7 @@ async function callEngine(engines, sessId, messages, tools, userInfo, params, re
 
     for (const engine of engines) {
         if (await isBreakerOpen(engine.key)) {
-            console.log("\x1b[33m%s\x1b[0m", `AICore: skipping engine '${engine.key}' - circuit breaker open`);
+            console.warn("\x1b[33m%s\x1b[0m", `AICore: skipping engine '${engine.key}' - circuit breaker open`);
             continue;
         }
 
@@ -83,7 +83,7 @@ async function recordFailure(engineKey, breakerConfig) {
     if (state.failures >= failureThreshold) {
         state.openUntil = Date.now() + cooldownMs;
         state.failures = 0;
-        console.log("\x1b[31m%s\x1b[0m", `AICore: circuit breaker OPEN for engine '${engineKey}' for ${cooldownMs}ms`);
+        console.warn("\x1b[31m%s\x1b[0m", `AICore: circuit breaker OPEN for engine '${engineKey}' for ${cooldownMs}ms`);
     }
 
     await _CACHE.storeDataEx(key, state, Math.ceil(cooldownMs / 1000) + 60);

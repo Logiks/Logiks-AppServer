@@ -182,7 +182,7 @@ module.exports = {
 async function exec(dbkey, work, collection) {
 	const driver = DBMANAGER.getDriver(dbkey);
 	if (driver == null) {
-		console.log("\x1b[31m%s\x1b[0m", `DATABASE Not Connected for ${dbkey}`);
+		console.warn("\x1b[31m%s\x1b[0m", `DATABASE Not Connected for ${dbkey}`);
 		return false;
 	}
 	if (typeof driver.supportsDocuments != "function" || !driver.supportsDocuments()) {

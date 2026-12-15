@@ -18,7 +18,7 @@ const { Engine } = require('json-rules-engine')
 module.exports = {
 
 	initialize : function() {
-		console.log("\x1b[36m%s\x1b[0m","Logiks Rule Engine Initialized");
+		log_boot("\x1b[36m%s\x1b[0m","Logiks Rule Engine Initialized");
 	},
 
     listRules: async function(filter) {

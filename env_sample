@@ -12,6 +12,10 @@ CLUSTER_CACHE=true
 CLUSTER_CACHE_TTL=60
 CORE_LOGGER_LEVEL=error
 SERVER_CONSOLE_LOG_LEVEL=error
+# Set to false to also mute startup/lifecycle lines printed via log_boot
+SERVER_BOOT_LOG=true
+# Console level during startup only (default info); use debug to see migration details
+SERVER_BOOT_CONSOLE_LEVEL=info
 TRANSPARENT_LOGGER=true
 TRANSPORTER_SERIALIZER=Notepack
 TRANSPORTER=redis://127.0.0.1:6379

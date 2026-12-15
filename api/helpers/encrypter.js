@@ -38,7 +38,7 @@ module.exports = {
             throw new Error("ENC_SALT must be set outside development");
         }
 
-        console.log("\x1b[36m%s\x1b[0m","Encryption Engine Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Encryption Engine Initialized");
     },
 
     encrypt : async function(text, encryptionKey) {

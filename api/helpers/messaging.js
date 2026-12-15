@@ -17,7 +17,7 @@ module.exports = {
 
         MESSAGING.loadDrivers();
 
-        console.log("\x1b[36m%s\x1b[0m","Message and Notification System Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Message and Notification System Initialized");
     },
 
     loadDrivers: async function() {

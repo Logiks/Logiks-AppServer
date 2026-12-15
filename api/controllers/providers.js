@@ -28,7 +28,7 @@ const MAX_LOG_PAYLOAD = 64 * 1024;
 module.exports = {
 
     initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","Remote Server Management Controller Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Remote Server Management Controller Initialized");
 
         //Health check endpoints to check health of assocciated servers
 

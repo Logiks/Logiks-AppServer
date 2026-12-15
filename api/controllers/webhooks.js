@@ -34,7 +34,7 @@ function safeEqual(a, b) {
 module.exports = {
 
     initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","Webhook System Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Webhook System Initialized");
     },
 
     receiveRequest: async function(endpoint, ctx) {
@@ -49,7 +49,7 @@ module.exports = {
             });
         if(!webhookData || !webhookData.results || webhookData.results.length == 0) {
             // Nothing is stored for unknown endpoints, so random URLs cannot grow the log table
-            console.log("\x1b[31m%s\x1b[0m","WEBHOOK NOT FOUND OR BLOCKED", endpoint);
+            console.warn("\x1b[31m%s\x1b[0m","WEBHOOK NOT FOUND OR BLOCKED", endpoint);
 
             return {
                 "status": "error",
@@ -102,7 +102,7 @@ module.exports = {
         if(webhookInfo.authkey && webhookInfo.authkey != "") {
             const reqAuthKey = ctx.meta.headers["x-webhook-auth"] || ctx.query.auth || ctx.params.auth || "";
             if(!safeEqual(reqAuthKey, webhookInfo.authkey)) {
-                console.log("\x1b[31m%s\x1b[0m","WEBHOOK AUTH FAILED", endpoint);
+                console.warn("\x1b[31m%s\x1b[0m","WEBHOOK AUTH FAILED", endpoint);
 
                 _DB.db_updateQ("logdb", "log_webhooks", {
                     guid: webhookInfo.guid,
@@ -126,7 +126,7 @@ module.exports = {
         }
         var vStatus = VALIDATIONS.validateRule(ctx.params, webhookRules);
         if (!vStatus.status) {
-            console.log("\x1b[31m%s\x1b[0m","WEBHOOK VALIDATION FAILED", endpoint, vStatus.errors);
+            console.warn("\x1b[31m%s\x1b[0m","WEBHOOK VALIDATION FAILED", endpoint, vStatus.errors);
 
             _DB.db_updateQ("logdb", "log_webhooks", {
                 guid: webhookInfo.guid,
@@ -166,7 +166,7 @@ module.exports = {
                 
                 return response;
             } catch(err) {
-                console.log("\x1b[31m%s\x1b[0m","WEBHOOK FUNCTION EXECUTION FAILED", endpoint, err);
+                console.warn("\x1b[31m%s\x1b[0m","WEBHOOK FUNCTION EXECUTION FAILED", endpoint, err);
 
                 _DB.db_updateQ("logdb", "log_webhooks", {
                     guid: webhookInfo.guid,
@@ -185,7 +185,7 @@ module.exports = {
                 }
             }
         } else {
-            console.log("\x1b[31m%s\x1b[0m","WEBHOOK FUNCTION NOT DEFINED", endpoint);
+            console.warn("\x1b[31m%s\x1b[0m","WEBHOOK FUNCTION NOT DEFINED", endpoint);
 
             _DB.db_updateQ("logdb", "log_webhooks", {
                 guid: webhookInfo.guid,

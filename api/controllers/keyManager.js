@@ -13,7 +13,7 @@ const KEY_ALGOS = ["sha1", "sha256", "sha512", "md5"];
 module.exports = {
 
     initialize: function() {
-        console.log("\x1b[36m%s\x1b[0m","KeyManager Engine Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","KeyManager Engine Initialized");
     },
 
     getKey: async function(keyId, guid = "-") {

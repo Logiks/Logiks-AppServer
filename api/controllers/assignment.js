@@ -45,7 +45,7 @@ const OPERATORS = new Set(['==', '!=', '>', '>=', '<', '<=', 'contains', 'in', '
 module.exports = {
 
     initialize: function() {
-        console.log("\x1b[36m%s\x1b[0m","Policy Based Assignment Engine Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Policy Based Assignment Engine Initialized");
         return true;
     },
 

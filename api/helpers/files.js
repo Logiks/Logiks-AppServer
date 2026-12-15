@@ -57,7 +57,7 @@ function readFile(filePath) {
 module.exports = {
 
     initialize : function(callback) {
-        console.log("\x1b[36m%s\x1b[0m","HOOKS Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","HOOKS Initialized");
     },
 
     searchFile: async function(guid, searchTerm) {

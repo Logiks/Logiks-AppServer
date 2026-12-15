@@ -9,7 +9,7 @@ const LANGUAGE_HASH = {};
 module.exports = {
 
     initialize : async function() {
-        console.log("\x1b[36m%s\x1b[0m","Lingualizer Intialiased");
+        log_boot("\x1b[36m%s\x1b[0m","Lingualizer Intialiased");
     },
 
     loadedLanguages: function() {

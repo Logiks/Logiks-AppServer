@@ -74,7 +74,7 @@ class BullMQDriver extends QueueDriver {
             this.connection.once("error", reject);
         });
 
-        console.log("\x1b[36m%s\x1b[0m", `[Logiks Queue] BullMQ using ${source} Redis, prefix '${this.config.prefix}'`);
+        log_boot("\x1b[36m%s\x1b[0m", `[Logiks Queue] BullMQ using ${source} Redis, prefix '${this.config.prefix}'`);
         return this;
     }
 

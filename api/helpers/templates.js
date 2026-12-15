@@ -23,7 +23,7 @@ const MAX_TEMPLATE_CACHE = 500;
 module.exports = {
 
 	initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","Template Engine Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Template Engine Initialized");
     },
 
     listEngines: function() {

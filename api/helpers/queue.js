@@ -69,7 +69,7 @@ module.exports = {
         });
         await QUEUE.connect();
         //await queue.disconnect();
-        console.log("\x1b[36m%s\x1b[0m",`QUEUE Controller Initialized - ${driver}`);
+        log_boot("\x1b[36m%s\x1b[0m",`QUEUE Controller Initialized - ${driver}`);
     },
 
     registerQueue: function(taskKey) {

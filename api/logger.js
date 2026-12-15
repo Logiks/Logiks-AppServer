@@ -8,8 +8,19 @@ const DailyRotateFile = require("winston-daily-rotate-file");
 
 const LEVELS = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
 const LOG_MAX = LEVELS[process.env.SERVER_CONSOLE_LOG_LEVEL || (process.env.NODE_ENV === "production" ? "warn" : "info")] ?? 2;
+//Console level while bootstrapping (before silenceConsole). Default info; set SERVER_BOOT_CONSOLE_LEVEL=debug to see boot-time debug (e.g. migrations)
+const BOOT_MAX = LEVELS[process.env.SERVER_BOOT_CONSOLE_LEVEL || "info"] ?? 2;
 
+//Real console methods, captured before any silencing so boot logs and LOGGER.console keep working
 var ORIGINAL_CONSOLE = {};
+for (const m of Object.keys(LEVELS)) ORIGINAL_CONSOLE[m] = console[m].bind(console);
+
+//Always-visible channel for important lifecycle lines (startup, init, critical state).
+//Ignores SERVER_CONSOLE_LOG_LEVEL; set SERVER_BOOT_LOG=false to mute it too.
+global.log_boot = function(...args) {
+    if (process.env.SERVER_BOOT_LOG === "false") return;
+    ORIGINAL_CONSOLE.log(...args);
+};
 
 module.exports = {
   LOGGERS: {},
@@ -51,14 +62,21 @@ module.exports = {
 
     global._LOGGER = this.LOGGERS["core"];
 
-    for (const [m, lvl] of Object.entries(LEVELS)) {
-      ORIGINAL_CONSOLE[m] = console[m];
-      if (lvl > LOG_MAX) {
-        console[m] = () => {};
-      }
-    }
+    this.applyConsoleLevel(BOOT_MAX);
 
     ORIGINAL_CONSOLE['log']("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
+  },
+
+  //Applies SERVER_CONSOLE_LOG_LEVEL to console.*; call once bootstrap is complete so startup output stays visible.
+  silenceConsole: function () {
+    this.applyConsoleLevel(LOG_MAX);
+  },
+
+  //Restores console.* methods within `max` and no-ops the rest
+  applyConsoleLevel: function (max) {
+    for (const [m, lvl] of Object.entries(LEVELS)) {
+      console[m] = lvl > max ? () => {} : ORIGINAL_CONSOLE[m];
+    }
   },
 
   logKeys: function () {
@@ -186,7 +204,7 @@ module.exports = {
         ...logObj,
       });
     } else {
-      console.log("\x1b[31m%s\x1b[0m", `LOGGER KEY MISSING - ${logKey}`);
+      console.warn("\x1b[31m%s\x1b[0m", `LOGGER KEY MISSING - ${logKey}`);
     }
   },
 };

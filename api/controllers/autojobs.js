@@ -81,7 +81,7 @@ module.exports = {
         const allJobs = await getAllJobs();
         _.each(allJobs, function(conf, k) {
             if(conf.schedule==null) {
-                console.log("\x1b[31m%s\x1b[0m","\nAutoJobs Schedule Not Found or Not Supported - Skipping Job:", conf.name);
+                console.warn("\x1b[31m%s\x1b[0m","\nAutoJobs Schedule Not Found or Not Supported - Skipping Job:", conf.name);
                 return;
             }
             try {

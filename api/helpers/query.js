@@ -27,7 +27,7 @@ module.exports = {
         //     }
         // });
 
-        console.log("\x1b[36m%s\x1b[0m","Query Engine Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Query Engine Initialized");
     },
 
     // A "RAW" value makes the key be used verbatim as SQL, which is only acceptable for server-built clauses.

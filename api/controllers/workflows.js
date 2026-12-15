@@ -16,7 +16,7 @@ const isSet = (v) => v !== null && v !== undefined && v !== '' && v !== NOT_SET;
 module.exports = {
 
     initialize: function() {
-        console.log("\x1b[36m%s\x1b[0m","Workflow Controller Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Workflow Controller Initialized");
         return true;
     },
 

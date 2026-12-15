@@ -17,7 +17,7 @@ function createEngines(engineConfigs = []) {
     for (const entry of engineConfigs) {
         const driverPath = DRIVERS[entry.driver];
         if (!driverPath) {
-            console.log("\x1b[31m%s\x1b[0m", `AICore: unknown engine driver '${entry.driver}' for engine '${entry.key}' - skipping`);
+            console.warn("\x1b[31m%s\x1b[0m", `AICore: unknown engine driver '${entry.driver}' for engine '${entry.key}' - skipping`);
             continue;
         }
 

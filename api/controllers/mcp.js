@@ -14,7 +14,7 @@ module.exports = {
         REGISTRY.registerSystemTools();
         await REGISTRY.loadPluginTools();
 
-        console.log("\x1b[36m%s\x1b[0m", "MCP Server Initialized");
+        log_boot("\x1b[36m%s\x1b[0m", "MCP Server Initialized");
 
         //Reached via a direct route alias (api/server.js -> mcp/handler.js),
         //not the system.controllers dispatcher, so no need to return true.

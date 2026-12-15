@@ -46,11 +46,11 @@ class MySQLDriver extends DBDriver {
 
 		this.DBCON.getConnection((err, connection) => {
 			if (err || connection == null) {
-				console.log("\x1b[31m%s\x1b[0m", `MYSQL Connection Failed - ${this.DBKEY}: ${err && err.message}`);
+				console.warn("\x1b[31m%s\x1b[0m", `MYSQL Connection Failed - ${this.DBKEY}: ${err && err.message}`);
 				return;
 			}
 			connection.release();
-			console.log("\x1b[36m%s\x1b[0m", "MYSQL Initialized - " + this.DBKEY);
+			log_boot("\x1b[36m%s\x1b[0m", "MYSQL Initialized - " + this.DBKEY);
 		});
 
 		return true;

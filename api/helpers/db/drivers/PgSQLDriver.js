@@ -34,16 +34,16 @@ class PgSQLDriver extends DBDriver {
 		//Surface pool-level errors (eg. an idle client dropped by the server)
 		//instead of letting them crash the process as an uncaughtException.
 		this.DBCON.on("error", (err) => {
-			console.log("\x1b[31m%s\x1b[0m", `PGSQL Pool Error - ${this.DBKEY}: ${err.message}`);
+			console.warn("\x1b[31m%s\x1b[0m", `PGSQL Pool Error - ${this.DBKEY}: ${err.message}`);
 		});
 
 		this.DBCON.connect((err, client, release) => {
 			if (err) {
-				console.log("\x1b[31m%s\x1b[0m", `PGSQL Connection Failed - ${this.DBKEY}: ${err.message}`);
+				console.warn("\x1b[31m%s\x1b[0m", `PGSQL Connection Failed - ${this.DBKEY}: ${err.message}`);
 				return;
 			}
 			release();
-			console.log("\x1b[36m%s\x1b[0m", "PGSQL Initialized - " + this.DBKEY);
+			log_boot("\x1b[36m%s\x1b[0m", "PGSQL Initialized - " + this.DBKEY);
 		});
 
 		return true;

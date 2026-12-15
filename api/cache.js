@@ -29,7 +29,7 @@ module.exports = {
             await sleep(500);
         }
 
-        console.log("\x1b[36m%s\x1b[0m","CACHE Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","CACHE Initialized");
 
         const nodeID = process.env.SERVER_ID || os.hostname();
 		CACHESTORE_MAP_KEY = `CACHESTORE:${nodeID}`;
@@ -44,7 +44,7 @@ module.exports = {
 			}, CACHESTORE_SAVE_PERIOD);//Auto Save
 		}
 
-        console.log("\x1b[36m%s\x1b[0m","CacheStore Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","CacheStore Initialized");
     },
 
     //All Redis functions

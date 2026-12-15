@@ -35,7 +35,7 @@ const PROTECTED_HEADERS = ['authorization', 'cookie', 'set-cookie', 'x-api-key']
 module.exports = {
 
     initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","APIBox System Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","APIBox System Initialized");
 
         return true;
     },

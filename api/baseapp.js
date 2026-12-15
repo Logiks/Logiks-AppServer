@@ -51,29 +51,29 @@ module.exports = {
 
         applicationData = JSON.parse(fs.readFileSync("misc/applications.json", "utf8"));
 
-        console.log("\x1b[36m%s\x1b[0m",`Bootstrapping Completed with ${applicationData.length} Loaded Applications`);
+        log_boot("\x1b[36m%s\x1b[0m",`Bootstrapping Completed with ${applicationData.length} Loaded Applications`);
     },
 
     //This does migrations and other tasks
     postInitalization: async function() {
         //Migration Testing and Running if required
-        console.log("\x1b[36m%s\x1b[0m",`Checking if DB Migration is Required`);
+        console.debug("Checking if DB Migration is Required");
         
         switch(process.env.MIGRATION_MODE) {
             case "IMPORT":
-                console.info("Running Migration - Importing");
+                console.debug("Running Migration - Importing");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.startMigration(dbkey);
                 }
                 break;
             case "EXPORT":
-                console.info("Running Migration - Exporting");
+                console.debug("Running Migration - Exporting");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.saveMigrationScript(dbkey);
                 }
                 break;
             default:
-                console.info("Running Migration - Mode Not Supported", "grey");
+                console.debug("Running Migration - Mode Not Supported", "grey");
         }
 
         AUTOJOBS.startJobs();
@@ -82,7 +82,7 @@ module.exports = {
 
         DATAMODELS.initializeCompleted();
 
-        console.log("\x1b[36m%s\x1b[0m",`Post Initalization Completed`);
+        log_boot("\x1b[36m%s\x1b[0m",`Post Initalization Completed`);
     },
 
     //All applications of applications.json (a copy, so the caller cannot change it)

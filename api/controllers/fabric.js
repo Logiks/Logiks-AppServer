@@ -26,7 +26,7 @@
 module.exports = {
 
     initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","Fabric - Ingrained Proxy Controller Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","Fabric - Ingrained Proxy Controller Initialized");
 
         //Health check endpoints to check health of assocciated servers
 

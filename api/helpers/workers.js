@@ -32,7 +32,7 @@ module.exports = {
     initialize : function() {
         setupGracefulShutdown();
 
-        console.log("\x1b[36m%s\x1b[0m", `Worker Manager Initialized  [Mode: ${WORKER_MODE}], MaxConcurrency=${MAX_CONCURRENCY_PER_WORKER}, AutoRespawn=${AUTO_RESPAWN}`);// With-"+Object.keys(ACTIVE_JOBS).length+" Active Jobs
+        log_boot("\x1b[36m%s\x1b[0m", `Worker Manager Initialized  [Mode: ${WORKER_MODE}], MaxConcurrency=${MAX_CONCURRENCY_PER_WORKER}, AutoRespawn=${AUTO_RESPAWN}`);// With-"+Object.keys(ACTIVE_JOBS).length+" Active Jobs
     },
 
     // ------------------------

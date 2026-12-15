@@ -9,7 +9,7 @@ var RBAC_CACHE = {};
 module.exports = {
 
     initialize : function() {
-        console.log("\x1b[36m%s\x1b[0m","RBAC scopes, policies and access Initialized");
+        log_boot("\x1b[36m%s\x1b[0m","RBAC scopes, policies and access Initialized");
         return true;
     },
 

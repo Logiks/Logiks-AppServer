@@ -55,7 +55,7 @@ class DynamoDBDriver extends DBDriver {
 
 		client.send(new ListTablesCommand({}))
 			.then(() => console.log("\x1b[36m%s\x1b[0m", "DYNAMODB Initialized - " + this.DBKEY))
-			.catch((err) => console.log("\x1b[31m%s\x1b[0m", `DYNAMODB Connection Failed - ${this.DBKEY}: ${err.message}`));
+			.catch((err) => console.warn("\x1b[31m%s\x1b[0m", `DYNAMODB Connection Failed - ${this.DBKEY}: ${err.message}`));
 
 		return true;
 	}

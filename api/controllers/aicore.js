@@ -26,7 +26,7 @@ module.exports = {
 
     initialize: function() {
         if(!(CONFIG.aicore && CONFIG.aicore.enabled)) {
-            console.log("\x1b[31m%s\x1b[0m","AICore Disabled");
+            console.warn("\x1b[31m%s\x1b[0m","AICore Disabled");
             return true;
         }
 
@@ -44,9 +44,9 @@ module.exports = {
         BASICS.configure(ENGINES, RESILIENCE_CONFIG);
 
         if(ENGINES.length === 0) {
-            console.log("\x1b[31m%s\x1b[0m","AICore Enabled but no supported engines configured");
+            console.warn("\x1b[31m%s\x1b[0m","AICore Enabled but no supported engines configured");
         } else {
-            console.log("\x1b[36m%s\x1b[0m", `AICore Initialized - engines: ${ENGINES.map(e => e.key).join(", ")}`);
+            log_boot("\x1b[36m%s\x1b[0m", `AICore Initialized - engines: ${ENGINES.map(e => e.key).join(", ")}`);
         }
 
         return true;

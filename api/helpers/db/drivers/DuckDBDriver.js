@@ -34,11 +34,11 @@ class DuckDBDriver extends DBDriver {
 			.then(async (connection) => {
 				this.DBCON = connection;
 				await connection.run("CREATE TABLE IF NOT EXISTS _counters (table_name VARCHAR PRIMARY KEY, seq INTEGER)");
-				console.log("\x1b[36m%s\x1b[0m", "DUCKDB Initialized - " + this.DBKEY);
+				log_boot("\x1b[36m%s\x1b[0m", "DUCKDB Initialized - " + this.DBKEY);
 				return true;
 			})
 			.catch((err) => {
-				console.log("\x1b[31m%s\x1b[0m", `DUCKDB Connection Failed - ${this.DBKEY}: ${err.message}`);
+				console.warn("\x1b[31m%s\x1b[0m", `DUCKDB Connection Failed - ${this.DBKEY}: ${err.message}`);
 				return false;
 			});
 
