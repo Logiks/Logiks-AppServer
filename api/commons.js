@@ -24,28 +24,28 @@ global.printObj = function(msg, clr, intent) {
 
   switch(clr.toLowerCase()) {
       case "grey":
-          LOGGER.console("\x1b[30m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[30m%s\x1b[0m",`${msg}`);
           break;
       case "red":
-          LOGGER.console("\x1b[31m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[31m%s\x1b[0m",`${msg}`);
           break;
       case "green":
-          LOGGER.console("\x1b[32m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[32m%s\x1b[0m",`${msg}`);
           break;
       case "yellow":
-          LOGGER.console("\x1b[33m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[33m%s\x1b[0m",`${msg}`);
           break;
       case "blue":
-          LOGGER.console("\x1b[34m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[34m%s\x1b[0m",`${msg}`);
           break;
       case "pink":
-          LOGGER.console("\x1b[35m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[35m%s\x1b[0m",`${msg}`);
           break;
       case "sky":
-          LOGGER.console("\x1b[36m%s\x1b[0m",`${msg}`);
+          LOGGER.log_console("\x1b[36m%s\x1b[0m",`${msg}`);
           break;
       default:
-          LOGGER.console(msg);
+          LOGGER.log_console(msg);
   }
 }
 

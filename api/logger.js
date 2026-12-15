@@ -13,7 +13,7 @@ const LOG_MAX = LEVELS[LOG_LEVEL] ?? 1;
 //Startup always shows at least info (init lines, migrations summary); a more verbose LOG_LEVEL also applies to boot
 const BOOT_MAX = Math.max(LEVELS.info, LOG_MAX);
 
-//Real console methods, captured before any silencing so boot logs and LOGGER.console keep working
+//Real console methods, captured before any silencing so boot logs and LOGGER.log_console keep working
 var ORIGINAL_CONSOLE = {};
 for (const m of Object.keys(LEVELS)) ORIGINAL_CONSOLE[m] = console[m].bind(console);
 
@@ -93,7 +93,7 @@ module.exports = {
     this.LOGGERS[logKey] = loggerInstance;
   },
 
-  console: function (logLevel, ...args) {
+  log_console: function (logLevel, ...args) {
     if (logLevel == null) logLevel = "info";
     else logLevel = logLevel.toLowerCase();
     
