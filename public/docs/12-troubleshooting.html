@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12. Troubleshooting &amp; FAQ · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="12-troubleshooting--faq">12. Troubleshooting &amp; FAQ</h1>
+<blockquote>
+<p>For app developers and platform engineers. Symptoms grouped by area, with the cause and the fix.</p>
+</blockquote>
+<hr>
+<h2 id="121-cluster--workers">12.1 Cluster &amp; Workers</h2>
+<p><strong>A Worker starts but never appears in the cluster.</strong>
+The usual cause is a mismatch with the Gateway. A Worker only joins when its <code>TRANSPORTER</code> URL and <code>NAMESPACE</code> match the AppServer&#39;s, and registration only succeeds when <code>CLUSTER_TOKEN</code> matches. On a token mismatch the AppServer logs <code>CLUSTER_TOKEN_ERROR</code> and does not add the node to its registry (<code>system.registerWorker</code> in <a href="../api/services/system.service.js">api/services/system.service.js</a>). The node still shares the transporter, so keep the transporter private. Check those three values on both sides first.</p>
+<p><strong>A Worker was up, then vanished from the registry.</strong>
+Heartbeats stopped. A node that misses heartbeats is dropped after <code>heartbeatTimeout</code> (30s). Look for a crash, an event-loop block, or a transporter disconnect on that Worker.</p>
+<p><strong>An action call fails with <code>SERVICE_NOT_AVAILABLE</code>.</strong>
+No node currently exposes that service. Either the Worker hosting it isn&#39;t connected, or the plugin that defines it didn&#39;t load (see 11.2). Confirm with the cluster&#39;s node/service list.</p>
+<p><strong>A global like <code>_DB</code> or <code>RBAC</code> is <code>undefined</code> inside plugin code.</strong>
+On a Worker, AppServer helpers/controllers are reachable as proxies once the Worker has connected; before that they aren&#39;t available. Make sure you&#39;re calling them after the Worker has joined. For a global that only lives on the AppServer node, reach it with <code>_helper(...)</code> / <code>_controller(...)</code>. A controller is only callable cross-node if its <code>initialize()</code> returns <code>true</code> (<a href="03-framework-fundamentals.html#34-controllers--helpers-reference">§3.4</a>).</p>
+<p><strong><code>admin.nodes.restart</code> says <code>RESTART_NOT_AVAILABLE</code>, or the node does not come back.</strong>
+Every node needs PM2, Docker (a restart policy) or Kubernetes to start it again after it exits, and a Worker refuses to restart without one. For a rolling restart, <code>admin.nodes.restartStatus</code> shows which node did not come back within 90s.</p>
+<p><strong>Admin file actions answer <code>FILE_EDIT_DISABLED</code>.</strong>
+Writing is off until <code>ENABLE_FILE_EDIT=true</code> is set in the <code>.env</code> of that gateway or Worker, and the process is restarted.</p>
+<p><strong>I saved a file but the page still shows the old one.</strong>
+The gateway you asked changed its own copy, and told all gateways to forget what they cached. Other gateway <em>servers</em> have their own <code>misc/</code> folder, so repeat the change there with <code>nodeId</code>, or deploy through git. The browser may also still hold the old file.</p>
+<hr>
+<h2 id="122-plugins">12.2 Plugins</h2>
+<p><strong>A plugin folder is ignored on Worker start.</strong>
+The loader skips a folder when:</p>
+<ul>
+<li>it has no <code>logiks.json</code>, or the JSON is malformed — the Worker logs <code>Plugin not loaded &lt;name&gt; due to missing config</code> (or <code>due to corrupt config</code>);</li>
+<li>its name starts with <code>.</code>, <code>z_</code>, <code>x_</code>, or <code>temp_</code> (these prefixes are intentionally skipped).</li>
+</ul>
+<p>Add a valid <code>logiks.json</code> at the folder root and rename the folder if it uses a skipped prefix.</p>
+<p><strong>A route returns 404 even though the plugin loaded.</strong>
+Routes only exist when <code>routes.json</code> has <code>&quot;enabled&quot;: true</code> and the path is listed under <code>routes</code>. The public URL is <code>/api/services/&lt;plugin&gt;&lt;path&gt;</code>, and the path is normalised (slashes become underscores in the action name, <code>:params</code> are kept in the REST path). Check you&#39;re calling <code>/api/services/&lt;plugin&gt;/...</code>, not <code>/api/&lt;plugin&gt;/...</code>.</p>
+<p><strong>An <code>api.js</code> function isn&#39;t reachable from another plugin.</strong>
+Every <code>api.js</code> export is registered as a non-HTTP action <code>&lt;plugin&gt;.&lt;fn&gt;</code>. Call it with <code>_call(&quot;&lt;plugin&gt;.&lt;fn&gt;&quot;, params)</code>. If it&#39;s missing, the plugin didn&#39;t load (see above) or the function name differs from what you&#39;re calling.</p>
+<p><strong>A plugin&#39;s npm dependency isn&#39;t found.</strong>
+Dependency install only runs when <code>ENABLE_PLUGINS_INSTALL_DEPS=true</code> on the Worker; otherwise the Worker logs that dependency loading is disabled. Set it, or pre-install into <code>plugins/package.json</code>.</p>
+<hr>
+<h2 id="123-requests-auth--rate-limits">12.3 Requests, Auth &amp; Rate Limits</h2>
+<p><strong>Requests to a domain get 401 <code>INVALID_REQUEST</code>.</strong>
+The Gateway couldn&#39;t resolve the host to an application, or the row is blocked. Domains map through the <code>lgks_domains</code> table (<code>BASEAPP.getAppForDomain</code>); add or unblock the <code>domain_host</code> row.</p>
+<p><strong>A valid user gets 403 on an action.</strong>
+Authorization checks the action&#39;s <code>meta.scopes</code> against the user&#39;s scopes after tenant expansion: <code>billing:read</code> on an action matches <code>&lt;tenantId&gt;:billing:read</code>, <code>*:billing:read</code>, the wildcard variants, or the bare scope (<a href="../api/server.js">api/server.js</a>). Confirm the user actually carries a matching scope for their tenant. Anything named <code>admin.*</code> additionally needs an admin role or <code>root</code>/<code>devroot</code>/<code>admin</code> privilege.</p>
+<p><strong>429 with a <code>Retry-After</code> header.</strong>
+Distributed rate limiting on <code>/api</code> tripped. The window is <code>RATE_LIMIT_WINDOW_MS</code> (default 60s) and the cap is <code>RATE_LIMIT_MAX</code> (default 300) per identifier. Raise the limits or spread the calls. Login and <code>/api/public</code> use a separate, tighter per-node limiter (10/min).</p>
+<p><strong>Auth works in one Gateway replica but not another.</strong>
+Sessions and rate-limit counters live in Redis so any replica can serve any request. If behaviour differs by replica, the replicas aren&#39;t pointed at the same Redis.</p>
+<hr>
+<h2 id="124-data--migrations">12.4 Data &amp; Migrations</h2>
+<p><strong>Tables don&#39;t exist on first run.</strong>
+Schema is applied by the migrator, not at boot by default. On the AppServer, run with <code>MIGRATION_MODE=IMPORT</code> once and wait for <code>Post Initalization Completed</code>. On a Worker, per-plugin schema runs when <code>ENABLE_DBMIGRATION=true</code>, applying each plugin&#39;s newest <code>dbschema/schema_*.json</code> (<a href="04-microapps.html#47-per-plugin-db-migration">§4.7</a>).</p>
+<p><strong>A frontend log call “succeeds” but no row appears.</strong>
+<code>_DBLOGGER._log</code> returns <code>false</code> (no error thrown) when the target table doesn&#39;t exist or the log id isn&#39;t allow-listed. The shipped allowlist also has a prefix quirk worth knowing about. See <a href="11-audit-logs.html#115-frontend-logs--the-_dblogger-helper">§11.5</a> for the exact conditions and the fix.</p>
+<p><strong>Two MySQL connections — which is which.</strong>
+<code>appdb</code> holds operational data; <code>logdb</code> holds audit/activity/error logs. They&#39;re configured separately and can have different retention.</p>
+<hr>
+<h2 id="125-events">12.5 Events</h2>
+<p><strong>A subscriber never fires.</strong>
+Two common causes:</p>
+<ul>
+<li>Delivery mode. <code>ctx.emit</code> gives the event to one instance per group; <code>ctx.broadcast</code> gives it to every instance on every node. If you scaled the subscriber and expected all copies to react, use <code>broadcast</code> (<a href="08-event-system.html">§8.1</a>).</li>
+<li>The subscriber was down when the event fired. The default transporters don&#39;t persist events, so a missed event is gone. For at-least-once delivery, use a durable transporter or persist the payload and replay it.</li>
+</ul>
+<p><strong>An event handler throws and the event disappears.</strong>
+There&#39;s no dead-letter queue. A throwing handler logs and the event is dropped. Make handlers defensive, and idempotent — the same event can arrive more than once.</p>
+<hr>
+<h2 id="126-ai-aicore">12.6 AI (AICore)</h2>
+<p><strong><code>AICORE.sendMessage</code>/<code>runAgent</code> errors with &quot;unknown agent&quot; or &quot;unknown persona&quot;.</strong>
+Both are DB-backed (<code>sys_ai_agents</code>/<code>sys_ai_personas</code>) and must be created first via <code>AICORE.agents.upsert</code>/<code>AICORE.personas.upsert</code> or <code>POST /ai/agents/:agentCode</code> / <code>POST /ai/personas/:personaCode</code> — there&#39;s no implicit default. See <a href="09-ai-layer.html">§9 AI Layer</a> and <a href="../misc/examples/aicore-usage.js">misc/examples/aicore-usage.js</a>.</p>
+<p><strong><code>AICORE.sendMessage</code> resolves to &quot;No agent resolved for this request&quot;.</strong>
+With no <code>moduleId</code>, it falls back to intent detection (<a href="../api/controllers/aicore/intentDetector.js">intentDetector.js</a>) against <code>CONFIG.aicore.intentAgentMap</code>, then <code>CONFIG.aicore.defaultAgent</code>. Set one of those, or call <code>AICORE.runAgent(agentCode, ...)</code> directly with an explicit agent.</p>
+<p><strong>A persona&#39;s <code>knowledge_search</code> tool (or forced RAG context) never returns anything.</strong>
+Expected today — <a href="../api/controllers/knowledge.js">api/controllers/knowledge.js</a>&#39;s <code>search()</code>/<code>extract()</code> are stubs. RAG delivery (<code>rag.js</code>) is fully wired; the retrieval backend behind it isn&#39;t built yet. See <a href="09-ai-layer.html#94-ai-pipelines">§9.4</a>.</p>
+<p><strong>LogiksAI engine calls fail or return an unexpected shape.</strong>
+Its request/response mapping (<a href="../api/controllers/aicore/engines/logiksai.js">engines/logiksai.js</a>) is written against a best-effort field layout, not yet confirmed against LogiksAI&#39;s real API. Claude and OpenAI are fully implemented and the more reliable engines to point a persona at today.</p>
+<p><strong>Qdrant isn&#39;t reachable in Docker.</strong>
+It only starts under the <code>ai</code> compose profile: <code>docker compose --profile ai up -d</code> (<a href="02-getting-started.html#docker-compose">§2.1</a>).</p>
+<hr>
+<h2 id="127-docker">12.7 Docker</h2>
+<p><strong>The AppServer container restarts or never reports healthy.</strong>
+It depends on MySQL and Redis being healthy first, then runs its own healthcheck against <code>/api/public/public/ping</code>. If it loops, check the DB/Redis containers and that <code>config.json</code> is present — it&#39;s mounted at runtime, not baked into the image (<a href="../Dockerfile">Dockerfile</a>).</p>
+<p><strong>Config changes don&#39;t take effect.</strong>
+<code>config.json</code>, <code>.env</code>, and <code>system.json</code> are read at boot; change them and restart the container (or <code>pm2 reload</code> on a host). Vendors, rules, and RBAC policies reload at runtime; the rest does not (<a href="03-framework-fundamentals.html#32-configuration-system">§3.2</a>).</p>
+<hr>
+<h2 id="faq">FAQ</h2>
+<p><strong>Where do I see what endpoints exist?</strong> The <code>developers.swagger</code> service derives a live OpenAPI document from the action catalogue (<a href="06-core-services-and-apis.html#64-api-reference-swagger">§6.4</a>).</p>
+<p><strong>How do I share logic between plugins?</strong> Call the other plugin&#39;s action with <code>_call(&quot;&lt;plugin&gt;.&lt;fn&gt;&quot;, params)</code>. For UI, reuse a component by its <code>&lt;plugin&gt;.&lt;component&gt;</code> name (<a href="04-microapps.html#45-cluster-wide-reuse">§4.5</a>).</p>
+<p><strong>Do I need an <code>applications.json</code> entry for a plugin?</strong> No. A plugin is a folder with <code>logiks.json</code> in a Worker&#39;s <code>plugins/</code>. <code>applications.json</code> configures front-end applications (branding, theme, domain), which is a separate concern (<a href="04-microapps.html#41-what-a-microapp-is">§4.1</a>).</p>
+<p><strong>How do I run something on a schedule?</strong> Use <code>AUTOJOBS</code> (leader-elected via a Redis lock so it runs once across the cluster).</p>
+<p><strong>How do I add a platform-wide helper?</strong> Drop a file in <a href="../api/helpers/">api/helpers/</a> (or <a href="../api/controllers/">api/controllers/</a> for something callable cross-node, returning <code>true</code> from <code>initialize()</code>), then restart (<a href="03-framework-fundamentals.html#34-controllers--helpers-reference">§3.4</a>).</p>
+<hr>
+<blockquote>
+<p>Back to the <a href="00-index.html">Documentation Index</a>.</p>
+</blockquote>
+<h2 id="startup-refused-secrets">Startup refused: secrets</h2>
+<p>Outside <code>NODE_ENV=development</code> the server stops at startup if any of these is missing, too short, or still a sample value: <code>authjwt.secret</code> and <code>SALT_KEY</code> (in <code>config.json</code>), and <code>CLUSTER_TOKEN</code>, <code>SESSION_SECRET</code> and <code>ENC_SALT</code> (in <code>.env</code>). The message names each one. Generate a value with:</p>
+<pre><code>node -e &quot;console.log(require(&#39;crypto&#39;).randomBytes(32).toString(&#39;hex&#39;))&quot;
+</code></pre>
+<p><code>ENC_SALT</code> is part of every stored password hash, so set it once and keep it for the life of the database.</p>
+<p>Only <code>NODE_ENV=development</code> turns on the developer tools (<code>query.*</code>, <code>dbops.save</code>, <code>auth.generateToken</code>, the swagger and routes pages) and downgrades these checks to warnings. Any other value, including <code>test</code> or a typo, is treated as a real deployment.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="11-audit-logs.html"><span>← Previous</span><strong>11. Audit &amp; Logs</strong></a><a class="pn next" href="13-template-engine.html"><span>Next →</span><strong>13. Template Engine</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#121-cluster--workers">12.1 Cluster &amp; Workers</a></li><li class="lvl2"><a href="#122-plugins">12.2 Plugins</a></li><li class="lvl2"><a href="#123-requests-auth--rate-limits">12.3 Requests, Auth &amp; Rate Limits</a></li><li class="lvl2"><a href="#124-data--migrations">12.4 Data &amp; Migrations</a></li><li class="lvl2"><a href="#125-events">12.5 Events</a></li><li class="lvl2"><a href="#126-ai-aicore">12.6 AI (AICore)</a></li><li class="lvl2"><a href="#127-docker">12.7 Docker</a></li><li class="lvl2"><a href="#faq">FAQ</a></li><li class="lvl2"><a href="#startup-refused-secrets">Startup refused: secrets</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

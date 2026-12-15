@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="framework-building-blocks--reports-forms-dashboards--automation">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</h1>
+<blockquote>
+<p>This is the <strong>reference</strong> the 6-week plan (<a href="1-training-plan.html">1-training-plan.md</a>) builds on. Phases 2–6 teach reports, forms, workflow/automation, and advanced UI; this chapter documents the actual definition syntax for each.</p>
+<p>Everything here is grounded in real plugin definitions in the Worker repo — primarily the <code>docs</code> and <code>profile</code> plugins under <code>Microapps-Worker-NodeJS/plugins/</code>. The full catalogue of field types, formatters, and filter types is defined by the <strong>frontend runtime</strong> (outside this repo); the tables below list what is in active use in those plugins. When you hit a type not listed here, check an existing plugin definition for a working example.</p>
+</blockquote>
+<hr>
+<h2 id="61-where-building-blocks-live">6.1 Where building blocks live</h2>
+<p>Reports, forms, dashboards and menus are <strong>JSON definition files inside a plugin folder</strong>. They are not code — the runtime renders them. They are fetched on demand through the plugin&#39;s auto-generated <code>source</code> action (see <a href="../04-microapps.html#42-anatomy-of-a-plugin-folder">§4.2/§4.4</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Building block</th>
+<th>Folder</th>
+<th>Rendered as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reports</td>
+<td><code>plugins/&lt;id&gt;/reports/&lt;name&gt;.json</code></td>
+<td>A searchable/sortable data grid</td>
+</tr>
+<tr>
+<td>Forms</td>
+<td><code>plugins/&lt;id&gt;/forms/&lt;name&gt;.json</code></td>
+<td>A create/edit form + InfoView (detail)</td>
+</tr>
+<tr>
+<td>Dashboards</td>
+<td><code>plugins/&lt;id&gt;/dashboards/&lt;name&gt;.json</code></td>
+<td>A grid of chart/widget cards</td>
+</tr>
+<tr>
+<td>Menus</td>
+<td><code>plugins/&lt;id&gt;/menus/&lt;name&gt;.json</code></td>
+<td>Navigation (also see <code>logiks.json</code> <code>navigation</code>)</td>
+</tr>
+<tr>
+<td>Components</td>
+<td><code>plugins/&lt;id&gt;/component/&lt;name&gt;</code></td>
+<td>Reusable UI fragments referenced by <code>comps</code></td>
+</tr>
+</tbody></table>
+<p>A report row typically links to a form&#39;s <strong>InfoView</strong>; a form <strong>saves</strong> to a table and fires hooks; a dashboard <strong>aggregates</strong> the same tables. They share one convention: a <code>source</code> block backed by SQL, and <strong>session placeholders</strong> for the current user/tenant.</p>
+<h3 id="session-placeholders">Session placeholders</h3>
+<p>Any definition value may embed these; the runtime substitutes them per request:</p>
+<table>
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>Resolves to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>#SESS_USER_ID#</code></td>
+<td>Current user id</td>
+</tr>
+<tr>
+<td><code>#SESS_GUID#</code></td>
+<td>Current tenant/user guid</td>
+</tr>
+<tr>
+<td><code>#SESS_GROUP_NAME#</code></td>
+<td>User&#39;s group</td>
+</tr>
+<tr>
+<td><code>#SESS_PRIVILEGE_ID#</code></td>
+<td>User&#39;s privilege id</td>
+</tr>
+<tr>
+<td><code>#ADMIN_PRIVILEGE_RANGE#</code></td>
+<td>Privilege threshold for admin-level access</td>
+</tr>
+<tr>
+<td><code>#REFID#</code></td>
+<td>The reference id of the current record</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="62-reports">6.2 Reports</h2>
+<p>A report is a data grid over a SQL source. Example: <a href="../../../Microapps-Worker-NodeJS/plugins/docs/reports/main.json"><code>plugins/docs/reports/main.json</code></a>.</p>
+<h3 id="anatomy">Anatomy</h3>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;1.0&quot;,
+  &quot;title&quot;: &quot;Documents&quot;,
+  &quot;category&quot;: &quot;DOCMAN&quot;,
+  &quot;privilege&quot;: &quot;*&quot;,
+  &quot;policy&quot;: &quot;docs.main.open&quot;,
+  &quot;blocked&quot;: false,
+  &quot;rowlink&quot;: false,
+  &quot;rowsPerPage&quot;: 20,
+  &quot;showExtraColumn&quot;: false,
+  &quot;custombar&quot;: false,
+  &quot;source&quot;:  { /* SQL data source */ },
+  &quot;buttons&quot;: { /* row / toolbar actions */ },
+  &quot;datagrid&quot;:{ /* column definitions */ }
+}
+</code></pre>
+<h3 id="source--the-data"><code>source</code> — the data</h3>
+<pre><code class="language-json">&quot;source&quot;: {
+  &quot;type&quot;: &quot;sql&quot;,
+  &quot;table&quot;: &quot;docs_tbl,profiletbl&quot;,
+  &quot;cols&quot;: &quot;docs_tbl.id,docs_tbl.title,(concat(docs_tbl.docyear,&#39;-&#39;,docs_tbl.docyear+1)) as docyear,profiletbl.full_name&quot;,
+  &quot;where&quot;: {
+    &quot;docs_tbl.profile_id=profiletbl.id&quot;: &quot;RAW&quot;,
+    &quot;(DATE(docs_tbl.expires) &lt; CURDATE())&quot;: &quot;RAW&quot;
+  },
+  &quot;limit&quot;: 10
+}
+</code></pre>
+<ul>
+<li><code>table</code> — comma-joined tables; join conditions go in <code>where</code> as <code>&quot;&lt;condition&gt;&quot;: &quot;RAW&quot;</code> (RAW = inject verbatim, no escaping).</li>
+<li><code>cols</code> — explicit column list; supports SQL expressions and <code>as</code> aliases.</li>
+<li><code>where</code> — a map of condition → mode; <code>&quot;RAW&quot;</code> injects the key as-is. Embed session placeholders here to tenant-scope the report.</li>
+</ul>
+<h3 id="datagrid--the-columns"><code>datagrid</code> — the columns</h3>
+<p>Each key is a column; the value configures display, search, sort, formatting, filtering, and access:</p>
+<pre><code class="language-json">&quot;docs_tbl.category&quot;: {
+  &quot;label&quot;: &quot;Category&quot;,
+  &quot;sortable&quot;: true,
+  &quot;searchable&quot;: true,
+  &quot;hidden&quot;: false,
+  &quot;groupable&quot;: false,
+  &quot;formatter&quot;: &quot;pretty&quot;,
+  &quot;policy&quot;: &quot;docs.main.show_category&quot;,
+  &quot;style&quot;: &quot;width:50px;&quot;,
+  &quot;filter&quot;: {
+    &quot;type&quot;: &quot;dataSelectorFromUniques&quot;,
+    &quot;nofilter&quot;: &quot;--&quot;,
+    &quot;table&quot;: &quot;docs_tbl&quot;,
+    &quot;columns&quot;: &quot;category,category&quot;
+  }
+}
+</code></pre>
+<p>A column can also be <strong>computed by a method</strong> instead of a DB column:</p>
+<pre><code class="language-json">&quot;docs_tbl.doclink&quot;: { &quot;label&quot;: &quot;Doc Link&quot;, &quot;type&quot;: &quot;method&quot;, &quot;method&quot;: &quot;getDocLink&quot; }
+</code></pre>
+<p><strong>Column formatters</strong> (observed in use):</p>
+<table>
+<thead>
+<tr>
+<th>Formatter</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>text</code></td>
+<td>Plain text (default)</td>
+</tr>
+<tr>
+<td><code>pretty</code></td>
+<td>Human-friendly rendering of coded values</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Date formatting</td>
+</tr>
+<tr>
+<td><code>year</code></td>
+<td>Year-only</td>
+</tr>
+<tr>
+<td><code>uppercase</code></td>
+<td>Upper-cased text</td>
+</tr>
+</tbody></table>
+<p><strong>Filter types</strong> (the <code>filter.type</code> on a column):</p>
+<table>
+<thead>
+<tr>
+<th>Filter type</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dataSelectorFromUniques</code></td>
+<td>Dropdown of distinct values from a <code>table</code>/<code>columns</code></td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Date / date-range picker</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>Static option list</td>
+</tr>
+<tr>
+<td><code>sql</code> / <code>LEFT</code></td>
+<td>Filter driven by a SQL fragment / left-match</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>Custom method supplies the filter options</td>
+</tr>
+</tbody></table>
+<h3 id="buttons--row--toolbar-actions"><code>buttons</code> — row &amp; toolbar actions</h3>
+<pre><code class="language-json">&quot;buttons&quot;: {
+  &quot;infoview@docs.document/{hashid}&quot;: {
+    &quot;icon&quot;: &quot;fa fa-eye&quot;, &quot;class&quot;: &quot;branch&quot;, &quot;label&quot;: &quot;View Documents&quot;
+  }
+}
+</code></pre>
+<p>The key is an <strong>action route</strong>: <code>infoview@&lt;plugin&gt;.&lt;form&gt;/{hashid}</code> opens the InfoView of the named form for the row (<code>{hashid}</code> is the row&#39;s hashed id). This is how a report row drills into a form&#39;s detail view.</p>
+<hr>
+<h2 id="63-forms">6.3 Forms</h2>
+<p>A form defines a create/edit screen, its data source, lifecycle hooks, and its InfoView (read-only detail). Example: <a href="../../../Microapps-Worker-NodeJS/plugins/profile/forms/business.json"><code>plugins/profile/forms/business.json</code></a>.</p>
+<h3 id="anatomy-1">Anatomy</h3>
+<pre><code class="language-json">{
+  &quot;hooks&quot;:    { /* lifecycle hooks — see §6.5 */ },
+  &quot;forcefill&quot;:{ /* server-forced values */ },
+  &quot;source&quot;:   { /* table binding */ },
+  &quot;script&quot;:   &quot;profile&quot;,            // optional client-side script bundle (plugin id)
+  &quot;gotolink&quot;: &quot;infoview/profile.addressbook/{hashid}?&quot;,
+  &quot;fields&quot;:   { /* editable fields */ },
+  &quot;infoview&quot;: { /* detail view layout (tabs/panels) */ }
+}
+</code></pre>
+<h3 id="source--table-binding"><code>source</code> — table binding</h3>
+<pre><code class="language-json">&quot;source&quot;: {
+  &quot;type&quot;: &quot;sql&quot;,
+  &quot;table&quot;: &quot;profiletbl_business&quot;,
+  &quot;where&quot;: [&quot;profile_id&quot;],
+  &quot;refcol&quot;: &quot;profile_id&quot;,      // FK column on this table
+  &quot;refmaster&quot;: &quot;profiletbl&quot;,   // parent/master table
+  &quot;precreate&quot;: true            // auto-create the row if missing
+}
+</code></pre>
+<p><code>refcol</code>/<code>refmaster</code> model a master-detail relationship (this form&#39;s row hangs off a parent record); <code>precreate: true</code> creates the detail row on first open.</p>
+<h3 id="fields--the-inputs"><code>fields</code> — the inputs</h3>
+<p>Each key is a column; the value configures the input:</p>
+<pre><code class="language-json">&quot;biz_currency&quot;: {
+  &quot;label&quot;: &quot;Biz Currency&quot;,
+  &quot;group&quot;: &quot;Info&quot;,
+  &quot;type&quot;: &quot;dataSelector&quot;,
+  &quot;groupid&quot;: &quot;biz_currency&quot;,
+  &quot;no-option&quot;: &quot;Select Biz Currency&quot;,
+  &quot;required&quot;: true
+}
+</code></pre>
+<p><strong>Field types</strong> (observed in use):</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Input</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>text</code></td>
+<td>Single-line text</td>
+</tr>
+<tr>
+<td><code>textarea</code></td>
+<td>Multi-line text</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>Email (validated)</td>
+</tr>
+<tr>
+<td><code>phone</code></td>
+<td>Phone number</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>URL</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>Numeric</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Date picker</td>
+</tr>
+<tr>
+<td><code>tags</code> / <code>tag</code></td>
+<td>Tag/multi-token input</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>Static dropdown</td>
+</tr>
+<tr>
+<td><code>dataSelector</code></td>
+<td>Dropdown from a named option group — set <code>groupid</code></td>
+</tr>
+<tr>
+<td><code>dataSelectorFromTable</code></td>
+<td>Dropdown sourced from a DB table (see below)</td>
+</tr>
+<tr>
+<td><code>dataMethod</code></td>
+<td>Dropdown sourced from a controller method (see below)</td>
+</tr>
+<tr>
+<td><code>module</code> / <code>widget</code></td>
+<td>Embedded module/widget (<code>src</code> names it)</td>
+</tr>
+</tbody></table>
+<p><strong>Common field attributes:</strong> <code>label</code>, <code>group</code> (groups fields into sections), <code>required</code>, <code>hidden</code>, <code>no-option</code> (placeholder for selectors), <code>multiple</code>, <code>default</code>, <code>search</code> (searchable dropdown).</p>
+<h3 id="dynamic--dependent-dropdowns">Dynamic &amp; dependent dropdowns</h3>
+<p>Three ways to populate a selector, in increasing dynamism:</p>
+<pre><code class="language-json">// 1. From a named option group (managed via the datalists module, §10)
+{ &quot;type&quot;: &quot;dataSelector&quot;, &quot;groupid&quot;: &quot;biz_type&quot; }
+
+// 2. From a database table (searchable, filterable)
+{
+  &quot;type&quot;: &quot;dataSelectorFromTable&quot;,
+  &quot;table&quot;: &quot;profiletbl&quot;,
+  &quot;columns&quot;: &quot;full_name as title,id as value&quot;,
+  &quot;where&quot;: { &quot;blocked&quot;: &quot;false&quot; },
+  &quot;search&quot;: true,
+  &quot;no-option&quot;: &quot;Select Business&quot;
+}
+
+// 3. From a controller method (fully custom)
+{ &quot;type&quot;: &quot;dataMethod&quot;, &quot;method&quot;: { &quot;name&quot;: &quot;getCountrySelector&quot;, &quot;valuefield&quot;: &quot;default&quot; } }
+</code></pre>
+<p><code>columns</code> always projects to <code>title</code> (shown) and <code>value</code> (stored). For dependent chains (e.g. Contractor → Site), the child selector&#39;s <code>where</code>/method references the parent field&#39;s value so it reloads when the parent changes.</p>
+<h3 id="forcefill--server-forced-values"><code>forcefill</code> — server-forced values</h3>
+<pre><code class="language-json">&quot;forcefill&quot;: {
+  &quot;guid&quot;: &quot;#SESS_GUID#&quot;,
+  &quot;groupuid&quot;: &quot;#SESS_GROUP_NAME#&quot;,
+  &quot;privilegeid&quot;: &quot;#SESS_PRIVILEGE_ID#&quot;
+}
+</code></pre>
+<p>These columns are set from the <strong>session on save regardless of what the client sends</strong> — the enforcement point for tenant/owner stamping. Never trust the browser for these (see <a href="3-design-principles.html">§3 #8 Security</a>).</p>
+<h3 id="infoview--the-detail-view">InfoView — the detail view</h3>
+<p>The <code>infoview</code> block lays out the read-only record view as <strong>groups/panels</strong> (the basis of tabs and embedded sub-reports):</p>
+<pre><code class="language-json">&quot;infoview&quot;: {
+  &quot;script&quot;: &quot;profile&quot;,
+  &quot;groups&quot;: {
+    &quot;business&quot;: { &quot;label&quot;: &quot;Business&quot;, &quot;type&quot;: &quot;module&quot;, &quot;src&quot;: &quot;infoviewTable&quot;, &quot;vmode&quot;: &quot;view&quot; }
+  }
+}
+</code></pre>
+<p>Each group can embed another module (<code>type: &quot;module&quot;</code>, <code>src: …</code>) — this is how a record&#39;s detail screen shows related reports/forms as tabs.</p>
+<hr>
+<h2 id="64-dashboards--charts">6.4 Dashboards &amp; Charts</h2>
+<p>A dashboard is a grid of <strong>cards</strong>, each card a chart or widget over a SQL aggregate. Example: <a href="../../../Microapps-Worker-NodeJS/plugins/profile/dashboards/main.json"><code>plugins/profile/dashboards/main.json</code></a>.</p>
+<pre><code class="language-json">{
+  &quot;policy&quot;: &quot;my_dashboard.editorInvoice.access&quot;,
+  &quot;class_container&quot;: &quot;container-fluid&quot;,
+  &quot;cards&quot;: {
+    &quot;card1&quot;: {
+      &quot;policy&quot;: &quot;my_dashboard.editorInvoice.access&quot;,
+      &quot;title&quot;: &quot;Invoices Status&quot;,
+      &quot;config&quot;: { &quot;type&quot;: &quot;pie&quot;, &quot;chart_data&quot;: &quot;actual&quot; },
+      &quot;source&quot;: {
+        &quot;type&quot;: &quot;sql&quot;,
+        &quot;table&quot;: &quot;invoices_tbl&quot;,
+        &quot;cols&quot;: &quot;invoices_tbl.status as title,count(*) as value&quot;,
+        &quot;where&quot;: { &quot;invoices_tbl.created_by=&#39;#SESS_USER_ID#&#39; OR #SESS_PRIVILEGE_ID# &lt;= #ADMIN_PRIVILEGE_RANGE#&quot;: &quot;RAW&quot; },
+        &quot;groupby&quot;: &quot;title&quot;,
+        &quot;orderby&quot;: &quot;title desc&quot;
+      },
+      &quot;width&quot;: 3
+    },
+    &quot;card4&quot;: { &quot;title&quot;: &quot;Item Chart&quot;, &quot;config&quot;: { &quot;type&quot;: &quot;comps&quot; }, &quot;comps&quot;: &quot;editorInvoice.items_wise_chart&quot;, &quot;width&quot;: 12 }
+  }
+}
+</code></pre>
+<ul>
+<li><code>config.type</code> — chart kind (<code>pie</code>, <code>line</code>, …) or <code>comps</code> for a custom component.</li>
+<li><code>config.chart_data</code> — <code>actual</code> or <code>actual_no_percent</code> (how values are rendered).</li>
+<li><code>source.cols</code> — project to <code>title</code> (label) and <code>value</code> (metric); use <code>dataset_title</code> for multi-series. <code>groupby</code>/<code>orderby</code> drive the aggregation.</li>
+<li><code>width</code> — Bootstrap-style grid columns out of 12.</li>
+<li><code>comps</code> — <code>&quot;&lt;plugin&gt;.&lt;component&gt;&quot;</code> renders a custom component instead of a built-in chart.</li>
+<li><code>policy</code> at dashboard and card level gates visibility.</li>
+</ul>
+<hr>
+<h2 id="65-hooks--workflow-automation">6.5 Hooks &amp; Workflow Automation</h2>
+<h3 id="form-lifecycle-hooks">Form lifecycle hooks</h3>
+<p>A form runs hooks at three points (<a href="../../../Microapps-Worker-NodeJS/plugins/docs/forms/main.json"><code>docs/forms/main.json</code></a>):</p>
+<pre><code class="language-json">&quot;hooks&quot;: {
+  &quot;preload&quot;:    { &quot;helpers&quot;: [&quot;countries&quot;] },
+  &quot;presubmit&quot;:  { &quot;modules&quot;: [&quot;bizrules&quot;] },
+  &quot;postsubmit&quot;: { &quot;modules&quot;: [&quot;bizflow&quot;, &quot;bizlogger&quot;] }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>When</th>
+<th>Typical module</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>preload</code></td>
+<td>Before the form renders</td>
+<td><code>helpers</code> that supply option data (e.g. <code>countries</code>)</td>
+</tr>
+<tr>
+<td><code>presubmit</code></td>
+<td>Before the row is saved</td>
+<td><code>bizrules</code> — business-rule validation (reject/transform)</td>
+</tr>
+<tr>
+<td><code>postsubmit</code></td>
+<td>After the row is saved</td>
+<td><code>bizflow</code> — workflow transitions; <code>bizlogger</code> — activity/audit logging</td>
+</tr>
+</tbody></table>
+<p><code>bizrules</code> / <code>bizflow</code> / <code>bizlogger</code> are the standard hook modules: <strong>validate → persist → react</strong>. This is the framework&#39;s &quot;react to events, not hardwired code&quot; model (<a href="3-design-principles.html">§3 #4</a>).</p>
+<h3 id="the-_hooks-helper-code-level-hooks">The <code>_hooks</code> helper (code-level hooks)</h3>
+<p>For server-side code, <a href="../../api/helpers/_hooks.js">_hooks.js</a> is a simple registry:</p>
+<pre><code class="language-javascript">HOOKS.register(&quot;docs.aftersave&quot;, (data) =&gt; { /* … */ });   // subscribe
+HOOKS.invoke(&quot;docs.aftersave&quot;, payload);                    // fire all callbacks
+HOOKS.hook_categories();                                    // list registered keys
+</code></pre>
+<h3 id="automation-backings-what-these-hooks-call-into">Automation backings (what these hooks call into)</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backing</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Notifications / messaging</td>
+<td><a href="../../api/helpers/messaging.js">messaging.js</a> — <code>MESSAGING.sendTopic</code> / <code>sendMessage</code> / <code>sendEmail</code> / <code>sendAPI</code></td>
+<td>Driver-based (email, API); <code>dbops</code> emits <code>messaging.dispatch</code> on data changes to route topic messages</td>
+</tr>
+<tr>
+<td>Inbound webhooks</td>
+<td><a href="../../api/controllers/webhooks.js">webhooks.js</a> — <code>WEBHOOKS.receiveRequest(endpoint, ctx)</code> + <a href="../../api/services/webhooks.service.js">webhooks.service.js</a></td>
+<td>Receives external calls and routes them</td>
+</tr>
+<tr>
+<td>Scheduled jobs</td>
+<td><a href="../../api/controllers/autojobs.js">autojobs.js</a> — <code>startJobs</code> / <code>loadJobs</code> / <code>registerNewJob</code> / <code>activateJob</code></td>
+<td>Cron-style background jobs</td>
+</tr>
+<tr>
+<td>Activity/audit logging</td>
+<td>The <code>logs.*</code> events (see <a href="../11-audit-logs.html">§11 Audit &amp; Logs</a>)</td>
+<td><code>bizlogger</code> / <code>dbops</code> emit <code>logs.activity</code></td>
+</tr>
+<tr>
+<td>Data-change events</td>
+<td><a href="../../api/services/dbops.service.js">dbops.service.js</a> emits <code>dbops.create</code>, <code>messaging.dispatch</code>, <code>logs.activity</code></td>
+<td>Subscribe to these to automate on CRUD</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="66-data-processing">6.6 Data Processing</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>File upload / download</td>
+<td><a href="../../api/controllers/uploads.js">uploads.js</a> — <code>moveUploadedFile</code>, <code>getDestinyPath</code>, <code>resolveFileObj</code>; forms use <code>module</code>/<code>widget</code> fields for the upload UI</td>
+</tr>
+<tr>
+<td>Create / update / delete</td>
+<td><a href="../../api/services/dbops.service.js">dbops.service.js</a> — the generic CRUD service; emits events on every operation</td>
+</tr>
+<tr>
+<td>Bulk / Excel import</td>
+<td>Parse the upload, then loop inserts through <code>dbops</code> (or <code>_DB</code> directly); emit a progress event and write outcomes to a log table</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="67-custom-react-components">6.7 Custom React Components</h2>
+<p>When the built-in reports/forms/dashboards aren&#39;t enough, a plugin can deliver <strong>custom UI as React components</strong>. Components are authored as <code>.jsx</code>, compiled on the fly, served through the <code>source</code> action, and — crucially — <strong>reusable across plugins</strong>: any plugin can render a component owned by another.</p>
+<h3 id="authoring">Authoring</h3>
+<p>Put a React component (default export, function component) in the plugin&#39;s <code>component/</code> (or <code>components/</code>) folder. Tailwind utility classes work. Example — <a href="../../../Microapps-Worker-NodeJS/plugins/docs/component/test1.jsx"><code>plugins/docs/component/test1.jsx</code></a>:</p>
+<pre><code class="language-jsx">export default function WelcomePage({ ref_id, ref_src } = {}) {
+  return (
+    &lt;div className=&quot;min-h-screen flex items-center justify-center p-4&quot;&gt;
+      &lt;h1 className=&quot;text-6xl font-bold text-gray-800&quot;&gt;Welcome&lt;/h1&gt;
+    &lt;/div&gt;
+  );
+}
+</code></pre>
+<h3 id="compilation--delivery">Compilation &amp; delivery</h3>
+<p>The plugin&#39;s <code>source</code> action (<a href="../04-microapps.html#44-how-a-microapp-runtime-service-works">§4.4</a>) compiles and serves it:</p>
+<ol>
+<li>A request for <code>component/&lt;name&gt;.js</code> resolves to the <code>.jsx</code> source if present.</li>
+<li><code>JITCOMPILER.compileJSX</code> (<a href="../../../Microapps-Worker-NodeJS/helpers/jitcompiler.js">helpers/jitcompiler.js</a>) transpiles it with <code>@swc/core</code> (target es2020, <strong>React classic runtime</strong>), <strong>strips <code>import</code> statements</strong>, patches destructured props to default <code>= {}</code>, and caches the compiled <code>.js</code> next to the source.</li>
+<li>The compiled JS is returned to the browser:</li>
+</ol>
+<pre><code>GET /api/services/&lt;plugin&gt;/source?folder=component&amp;file=&lt;name&gt;.js
+</code></pre>
+<p>Pass <code>params.recache=true</code> to force a recompile after editing (the action serves a freshly built <code>_1</code> variant).</p>
+<h3 id="referencing-a-component-including-cross-plugin">Referencing a component (including cross-plugin)</h3>
+<p>Components are addressed as <strong><code>&lt;plugin&gt;.&lt;component&gt;</code></strong>, so any plugin can consume any other plugin&#39;s component:</p>
+<ul>
+<li><strong>In a dashboard card</strong> — render a component instead of a chart:<pre><code class="language-json">&quot;card4&quot;: { &quot;config&quot;: { &quot;type&quot;: &quot;comps&quot; }, &quot;comps&quot;: &quot;editorInvoice.items_wise_chart&quot;, &quot;width&quot;: 12 }
+</code></pre>
+</li>
+<li><strong>In a form / InfoView</strong> — embed a component as a <code>widget</code> (or <code>module</code>) field, passing props via <code>config</code>:<pre><code class="language-json">&quot;activity&quot;: {
+  &quot;type&quot;: &quot;widget&quot;,
+  &quot;src&quot;: &quot;bizlogger.logs&quot;,          // &lt;plugin&gt;.&lt;component&gt;
+  &quot;vmode&quot;: &quot;view&quot;,
+  &quot;width&quot;: 12,
+  &quot;config&quot;: { &quot;ref_id&quot;: &quot;#refid#&quot;, &quot;ref_src&quot;: &quot;profile&quot; }
+}
+</code></pre>
+</li>
+</ul>
+<p>Real cross-plugin references in the shipped plugins include <code>accounts.ledger</code>, <code>docman.docs</code>, <code>emails.inbox</code>, <code>payroll.history</code>, <code>notesBoard.notes</code>, and <code>bizlogger.logs</code> — each a component owned by one plugin and embedded by another. This is the UI-layer counterpart to the cluster-wide action reuse in <a href="../04-microapps.html#45-cluster-wide-reuse">§4.5</a>: server logic is shared via <code>_call</code>, UI is shared via <code>comps</code>/<code>widget</code>.</p>
+<h3 id="props--data">Props &amp; data</h3>
+<p>Values under a <code>widget</code>/<code>module</code> <code>config</code> (and session placeholders like <code>#refid#</code>, <code>#SESS_*#</code>) are passed to the component as props — so a component receives the row/context it should render. For its own data a component calls plugin actions over the API (e.g. <code>GET /api/services/&lt;plugin&gt;/&lt;route&gt;</code>), exactly like any other client code.</p>
+<h3 id="authoring-caveats">Authoring caveats</h3>
+<ul>
+<li><strong>No <code>import</code>s</strong> — import lines are stripped at compile time. <code>React</code> and host globals are provided by the runtime; don&#39;t rely on ESM imports or bundler-only features.</li>
+<li><strong>Always accept a props object</strong> — props are patched to default <code>= {}</code>, so a component rendered without props must not crash. Read inputs from the props passed via <code>config</code>.</li>
+<li><strong>Classic JSX runtime</strong> — <code>React</code> must be in scope (provided by the host); there is no automatic JSX runtime.</li>
+<li><strong>Caching</strong> — the compiled <code>.js</code> is written beside the <code>.jsx</code>; use <code>recache=true</code> to rebuild after changes, otherwise the cached build is served.</li>
+</ul>
+<hr>
+<h2 id="gaps-to-confirm-with-the-platform-team">Gaps to confirm with the platform team</h2>
+<p>These are real features named in the plan but <strong>not fully derivable from this repo</strong> — confirm the authoritative details before relying on the notes above:</p>
+<ol>
+<li><strong><code>automator</code></strong> and <strong><code>notificationMatrix</code></strong> (the Advanced Setup modules in <a href="../10-common-modules.html">§10 Common Modules</a>) — their configuration model and trigger/condition/action schema are UI-driven and not in this codebase.</li>
+<li>The <strong>complete</strong> field-type / formatter / filter-type catalogues live in the <strong>frontend runtime</strong>; the tables above cover only what the sampled plugins use.</li>
+<li>The exact <strong>Excel-import</strong> utility (parsing, validation, preview) referenced in Phase 5 — there is no dedicated importer in this repo; document the chosen approach once decided.</li>
+</ol>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/4-advanced.html"><span>← Previous</span><strong>Advanced Design Principles</strong></a><a class="pn next" href="../training/more.html"><span>Next →</span><strong>Advanced Topics (Future Roadmap)</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#61-where-building-blocks-live">6.1 Where building blocks live</a></li><li class="lvl3"><a href="#session-placeholders">Session placeholders</a></li><li class="lvl2"><a href="#62-reports">6.2 Reports</a></li><li class="lvl3"><a href="#anatomy">Anatomy</a></li><li class="lvl3"><a href="#source--the-data">source — the data</a></li><li class="lvl3"><a href="#datagrid--the-columns">datagrid — the columns</a></li><li class="lvl3"><a href="#buttons--row--toolbar-actions">buttons — row &amp; toolbar actions</a></li><li class="lvl2"><a href="#63-forms">6.3 Forms</a></li><li class="lvl3"><a href="#anatomy-1">Anatomy</a></li><li class="lvl3"><a href="#source--table-binding">source — table binding</a></li><li class="lvl3"><a href="#fields--the-inputs">fields — the inputs</a></li><li class="lvl3"><a href="#dynamic--dependent-dropdowns">Dynamic &amp; dependent dropdowns</a></li><li class="lvl3"><a href="#forcefill--server-forced-values">forcefill — server-forced values</a></li><li class="lvl3"><a href="#infoview--the-detail-view">InfoView — the detail view</a></li><li class="lvl2"><a href="#64-dashboards--charts">6.4 Dashboards &amp; Charts</a></li><li class="lvl2"><a href="#65-hooks--workflow-automation">6.5 Hooks &amp; Workflow Automation</a></li><li class="lvl3"><a href="#form-lifecycle-hooks">Form lifecycle hooks</a></li><li class="lvl3"><a href="#the-_hooks-helper-code-level-hooks">The _hooks helper (code-level hooks)</a></li><li class="lvl3"><a href="#automation-backings-what-these-hooks-call-into">Automation backings (what these hooks call into)</a></li><li class="lvl2"><a href="#66-data-processing">6.6 Data Processing</a></li><li class="lvl2"><a href="#67-custom-react-components">6.7 Custom React Components</a></li><li class="lvl3"><a href="#authoring">Authoring</a></li><li class="lvl3"><a href="#compilation--delivery">Compilation &amp; delivery</a></li><li class="lvl3"><a href="#referencing-a-component-including-cross-plugin">Referencing a component (including cross-plugin)</a></li><li class="lvl3"><a href="#props--data">Props &amp; data</a></li><li class="lvl3"><a href="#authoring-caveats">Authoring caveats</a></li><li class="lvl2"><a href="#gaps-to-confirm-with-the-platform-team">Gaps to confirm with the platform team</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

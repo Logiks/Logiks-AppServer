@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logiks MicroApps — Developer Enablement Program · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="logiks-microapps--developer-enablement-program">Logiks MicroApps — Developer Enablement Program</h1>
+<p><strong>A structured training engagement for an experienced React developer</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prepared for</td>
+<td><em>[Customer name]</em></td>
+</tr>
+<tr>
+<td>Delivered by</td>
+<td><em>[Provider — e.g. SmartinfoLogiks]</em></td>
+</tr>
+<tr>
+<td>Audience</td>
+<td>One React developer, 1+ years of professional experience</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Instructor-led, hands-on; remote or on-site</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>4 weeks (20 working days), full-time</td>
+</tr>
+<tr>
+<td>Version / Date</td>
+<td>Draft v1 · <em>[date]</em></td>
+</tr>
+<tr>
+<td>Validity</td>
+<td>This proposal is valid for 30 days from the date above</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>This program takes a developer who is already fluent in React and modern JavaScript and makes them productive on the Logiks MicroApps platform. Because the trainee already brings front-end engineering skills, the plan spends no time on web or JavaScript fundamentals. Instead it concentrates on what is specific to Logiks: the plugin model, configuration-driven development, the platform&#39;s reusable modules, and the points where a React developer&#39;s existing skills apply most directly — custom components and dynamic UI.</p>
+<p>By the end of the engagement the developer will be able to design, build, test, and ship complete Logiks microapps independently, and will have done so on a capstone project drawn from the customer&#39;s own domain.</p>
+<hr>
+<h2 id="2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</h2>
+<p>The plan is calibrated for a developer who is comfortable with:</p>
+<ul>
+<li>JavaScript / ES202x, asynchronous code, and JSON</li>
+<li>React and JSX (component composition, props, state)</li>
+<li>Consuming REST APIs and reading HTTP traffic</li>
+<li>Basic SQL (SELECT / INSERT / UPDATE / DELETE) and relational concepts</li>
+<li>Browser dev tools and general debugging</li>
+</ul>
+<p>These are treated as prerequisites, not training content. The readiness bar is documented in <a href="0-prerequisites.html">0-prerequisites.md</a>; if the nominated trainee is short on SQL or API testing, a one-day pre-program top-up can be added.</p>
+<p><strong>Out of scope for this engagement:</strong> infrastructure provisioning (MySQL, Redis, transporter), production cluster operations beyond an introduction, and customisation of the Logiks core itself. These can be quoted separately.</p>
+<hr>
+<h2 id="3-learning-outcomes">3. Learning Outcomes</h2>
+<p>On completion the developer will be able to:</p>
+<ol>
+<li>Explain the Logiks 4-tier model and the distributed plugin runtime, and reason about where code runs.</li>
+<li>Create a plugin from scratch — <code>logiks.json</code>, <code>api.js</code>, <code>routes.json</code> — and expose and reuse it across the cluster.</li>
+<li>Build production-grade <strong>reports</strong> (search, sort, filters, aggregates, formatters) and <strong>forms</strong> (field types, dependent dropdowns, validation, forced server-side values, detail views).</li>
+<li>Author and reuse <strong>custom React components</strong> across plugins, applying their existing React skills to the platform&#39;s JIT-compiled component model.</li>
+<li>Build <strong>dashboards and charts</strong>, and wire <strong>workflow automation</strong> through hooks, webhooks, notifications, and scheduled jobs.</li>
+<li>Apply <strong>RBAC and multi-tenancy</strong> correctly, and use the platform&#39;s logging and audit trail.</li>
+<li>Consume the <strong>AI tier (AICore)</strong> from a microapp.</li>
+<li>Diagnose common issues and follow the platform&#39;s maintainability and review standards.</li>
+</ol>
+<hr>
+<h2 id="4-program-structure">4. Program Structure</h2>
+<ul>
+<li><strong>Duration:</strong> 4 weeks, 5 working days each (20 days).</li>
+<li><strong>Daily cadence</strong> (≈6 focused hours): 1 hr concept walkthrough, 3 hrs guided hands-on, 1 hr review &amp; debugging, 30 min documentation reading.</li>
+<li><strong>Weekly checkpoint:</strong> a short practical assessment on Friday; results shared with the customer.</li>
+<li><strong>Delivery:</strong> live instruction with screen-share or on-site; all exercises performed in a working Logiks sandbox.</li>
+<li><strong>Group size:</strong> designed for one developer; up to three can be accommodated at the same fee with shared sessions.</li>
+</ul>
+<p>Calendar dates below are expressed as Week / Day relative to the agreed start; absolute dates are fixed at scheduling.</p>
+<hr>
+<h2 id="5-detailed-calendar">5. Detailed Calendar</h2>
+<h3 id="week-1--foundations--your-first-plugin">Week 1 — Foundations &amp; Your First Plugin</h3>
+<p>Goal: understand the platform and ship a working plugin end to end.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Platform orientation: 4-tier model, Gateway vs Workers, the cluster, globals (<code>_DB</code>, <code>_call</code>)</td>
+<td>Stand up the sandbox; tour a running cluster</td>
+<td><a href="../01-introduction.html">§1</a>, <a href="quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>What a plugin is: folder + <code>logiks.json</code>; how a Worker loads it</td>
+<td>Create an empty plugin; watch it register</td>
+<td><a href="../04-microapps.html">§4.1–4.3</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Routes &amp; logic: <code>routes.json</code>, <code>api.js</code>, <code>runAction</code></td>
+<td>Build &quot;Hello World&quot; and an API route returning data</td>
+<td><a href="../02-getting-started.html">§2.3</a>, <a href="../04-microapps.html">§4.4</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Cluster-wide reuse and platform globals; data access with <code>_DB</code></td>
+<td>Call another plugin via <code>_call</code>; read/write a table</td>
+<td><a href="../03-framework-fundamentals.html">§3.4</a>, <a href="../04-microapps.html">§4.5</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Conventions, naming, folder discipline; <strong>Checkpoint 1</strong></td>
+<td>Build a small CRUD module</td>
+<td><a href="2-basic-rules.html">2-basic-rules</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a working CRUD plugin with at least one API route, reachable across the cluster.</p>
+<h3 id="week-2--data-ui-reports--forms">Week 2 — Data UI: Reports &amp; Forms</h3>
+<p>Goal: build the data-driven screens that make up most enterprise work.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>Reports: <code>source</code>, joins, <code>datagrid</code> columns</td>
+<td>Build a searchable, sortable report</td>
+<td><a href="6-building-blocks.html#62-reports">§6.2 building blocks</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Report filters, formatters, aggregates, row actions</td>
+<td>Add filters, totals, and a row → detail action</td>
+<td><a href="6-building-blocks.html#62-reports">6-building-blocks</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Forms: field types, groups, <code>source</code>, master-detail</td>
+<td>Build a create/edit form bound to a table</td>
+<td><a href="6-building-blocks.html#63-forms">§6.3</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Dependent dropdowns, validation, <code>forcefill</code>, InfoView</td>
+<td>Build a dependent-field form with validation</td>
+<td><a href="6-building-blocks.html#63-forms">§6.3</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Master dropdowns (<code>datalists</code>); RBAC policies &amp; multi-tenancy; <strong>Checkpoint 2</strong></td>
+<td>Gate a screen by policy; scope data by tenant</td>
+<td><a href="../10-common-modules.html">§10</a>, <a href="../06-core-services-and-apis.html#63-api-gateway">§6.3 Gateway/Auth</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a report + form pair over a real entity, access-gated and tenant-scoped.</p>
+<h3 id="week-3--components-dashboards--automation">Week 3 — Components, Dashboards &amp; Automation</h3>
+<p>Goal: apply React skills to custom UI, and connect screens to business processes.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11</td>
+<td>Custom React components: authoring <code>.jsx</code>, JIT compile, the <code>source</code> delivery model</td>
+<td>Build a <code>.jsx</code> component and render it</td>
+<td><a href="6-building-blocks.html#67-custom-react-components">§6.7</a>, <a href="../04-microapps.html#45-cluster-wide-reuse">§4.5</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Reusing components across plugins (<code>comps</code> / <code>widget</code>); passing props via <code>config</code></td>
+<td>Embed your component in a dashboard and a form</td>
+<td><a href="6-building-blocks.html#67-custom-react-components">§6.7</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Dashboards &amp; charts</td>
+<td>Build a dashboard with chart cards and a custom card</td>
+<td><a href="6-building-blocks.html#64-dashboards--charts">§6.4</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Hooks &amp; workflow: <code>preload</code>/<code>presubmit</code>/<code>postsubmit</code>; webhooks; notifications</td>
+<td>Add validation + a post-save notification</td>
+<td><a href="6-building-blocks.html#65-hooks--workflow-automation">§6.5</a>, <a href="../10-common-modules.html">§10</a></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Scheduled jobs (<code>automator</code>); logging &amp; audit trail; <strong>Checkpoint 3</strong></td>
+<td>Schedule a job; emit activity/audit logs</td>
+<td><a href="../11-audit-logs.html">§11</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a dashboard with a custom React component, plus a form whose save triggers a notification and an audit entry.</p>
+<h3 id="week-4--integration-ai-production--capstone">Week 4 — Integration, AI, Production &amp; Capstone</h3>
+<p>Goal: round out the platform and prove independence on a real build.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16</td>
+<td>Events &amp; inter-plugin messaging; data processing / bulk import</td>
+<td>Build an event-driven flow; import a dataset</td>
+<td><a href="../08-event-system.html">§8</a>, <a href="6-building-blocks.html#66-data-processing">§6.6</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td>The AI tier: consuming <code>AICORE</code> from a microapp</td>
+<td>Add an AICore-backed action</td>
+<td><a href="../09-ai-layer.html">§9</a></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Migrations, troubleshooting, deployment, maintainability &amp; review standards</td>
+<td>Run a migration; work through common failure modes</td>
+<td><a href="../02-getting-started.html">§2.1</a>, <a href="../12-troubleshooting.html">§12</a>, <a href="../others/self-assessment-checklist.html">self-assessment</a></td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Capstone build</strong> (mentored)</td>
+<td>Build the agreed module end to end</td>
+<td>—</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>Capstone review &amp; assessment</strong>; certification</td>
+<td>Present, review, and sign off</td>
+<td><a href="3-design-principles.html">3-design-principles</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> the capstone module (see §6), reviewed against the platform&#39;s standards.</p>
+<hr>
+<h2 id="6-capstone-project">6. Capstone Project</h2>
+<p>In Week 1 the trainer and customer agree on a small module from the customer&#39;s own domain — for example a request-and-approval workflow, a registration system, or an analytics dashboard. The trainee builds it across the program and completes it in Week 4. A representative scope:</p>
+<ul>
+<li>One or more reports with filters and a detail view</li>
+<li>A form with dependent fields, validation, and forced owner/tenant values</li>
+<li>A custom React component embedded in a dashboard</li>
+<li>A post-submit hook that sends a notification and writes an audit entry</li>
+<li>Access controlled by RBAC policy</li>
+</ul>
+<p>The capstone is the primary evidence of competence and the basis for sign-off.</p>
+<hr>
+<h2 id="7-assessment--certification">7. Assessment &amp; Certification</h2>
+<ul>
+<li><strong>Weekly checkpoints (3)</strong> — short practical tasks confirming the week&#39;s skills; pass/feedback shared with the customer.</li>
+<li><strong>Capstone review</strong> — assessed against the maintainability and error-handling standards in <a href="../others/self-assessment-checklist.html">self-assessment-checklist.md</a> and the design principles in <a href="3-design-principles.html">3-design-principles.md</a>.</li>
+<li><strong>Certificate</strong> — on passing the capstone and checkpoints, the developer is recognised as a <strong>Logiks MicroApp Developer (Associate)</strong>.</li>
+</ul>
+<p>A short written report on the trainee&#39;s readiness, strengths, and recommended next steps is provided to the customer at close.</p>
+<hr>
+<h2 id="8-what-the-customer-provides">8. What the Customer Provides</h2>
+<p>To run the program effectively, the customer arranges in advance:</p>
+<ul>
+<li>A nominated developer meeting the profile in §2.</li>
+<li>A working Logiks sandbox (AppServer + at least one Worker, with MySQL and Redis), <strong>or</strong> confirmation to use a trainer-hosted sandbox.</li>
+<li>Repository / source access for the trainee, and the necessary accounts and credentials.</li>
+<li>A candidate capstone use-case from the customer&#39;s domain.</li>
+<li>A workstation per trainee and a stable connection (for remote delivery), or a room with a projector (on-site).</li>
+</ul>
+<hr>
+<h2 id="9-what-the-provider-delivers">9. What the Provider Delivers</h2>
+<ul>
+<li>All instruction, guided exercises, and daily review.</li>
+<li>The full documentation set (Chapters 1–11 and the training track) as reference.</li>
+<li>Worked examples and starter plugins for each module.</li>
+<li>Code review of checkpoint tasks and mentored capstone delivery.</li>
+<li>The closing readiness report and certificate.</li>
+</ul>
+<hr>
+<h2 id="10-commercial-summary">10. Commercial Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Engagement</td>
+<td>4-week developer enablement, full-time, instructor-led</td>
+</tr>
+<tr>
+<td>Trainer effort</td>
+<td><em>[N]</em> trainer-days</td>
+</tr>
+<tr>
+<td>Delivery mode</td>
+<td>Remote / on-site <em>[select]</em></td>
+</tr>
+<tr>
+<td>Seats included</td>
+<td>1 (up to 3 at the same fee, shared sessions)</td>
+</tr>
+<tr>
+<td>Fee</td>
+<td><em>[amount / currency]</em></td>
+</tr>
+<tr>
+<td>Payment terms</td>
+<td><em>[e.g. 50% on commencement, 50% on completion]</em></td>
+</tr>
+<tr>
+<td>Optional add-ons</td>
+<td>SQL/API pre-program top-up (1 day); trainer-hosted sandbox; additional capstone mentoring; production-operations module</td>
+</tr>
+<tr>
+<td>Excluded</td>
+<td>Infrastructure provisioning, third-party licenses, travel &amp; accommodation (on-site), Logiks core customisation</td>
+</tr>
+</tbody></table>
+<p>Pricing and trainer-days are confirmed on scheduling, based on delivery mode and seat count.</p>
+<hr>
+<h2 id="11-notes-for-an-experienced-react-developer">11. Notes for an Experienced React Developer</h2>
+<p>A few places where the trainee&#39;s background pays off, and a few where Logiks will feel different from a typical React project:</p>
+<ul>
+<li><strong>Plays to their strength:</strong> custom components (Week 3) are authored in React/JSX. The trainee already knows the language; the new part is how Logiks compiles and serves them and how they&#39;re reused across plugins.</li>
+<li><strong>The shift to learn:</strong> much of Logiks is configuration rather than code. Reports, forms, and dashboards are JSON definitions, not hand-written components. The instinct to build everything in React is the main habit to adjust — the program addresses this directly in Weeks 2–3.</li>
+<li><strong>Familiar but different:</strong> data access goes through platform globals (<code>_DB</code>, <code>_call</code>) rather than a fetch layer the developer writes; access control is declared in a policy map rather than coded per route.</li>
+</ul>
+<hr>
+<h2 id="appendix--documentation-map">Appendix — Documentation Map</h2>
+<table>
+<thead>
+<tr>
+<th>Program area</th>
+<th>Primary references</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Platform &amp; model</td>
+<td><a href="../01-introduction.html">§1 Introduction</a>, <a href="../04-microapps.html">§4 MicroApp / Plugin</a>, <a href="../05-workers.html">§5 Workers</a></td>
+</tr>
+<tr>
+<td>Getting started</td>
+<td><a href="../02-getting-started.html">§2 Getting Started</a>, <a href="quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>Fundamentals &amp; globals</td>
+<td><a href="../03-framework-fundamentals.html">§3 Framework Fundamentals</a></td>
+</tr>
+<tr>
+<td>Building blocks</td>
+<td><a href="6-building-blocks.html">6-building-blocks</a>, <a href="../06-core-services-and-apis.html">§6 Core Services &amp; APIs</a></td>
+</tr>
+<tr>
+<td>Reusable modules</td>
+<td><a href="../10-common-modules.html">§10 Common Modules</a></td>
+</tr>
+<tr>
+<td>Events &amp; AI</td>
+<td><a href="../08-event-system.html">§8 Event System</a>, <a href="../09-ai-layer.html">§9 AI Layer</a></td>
+</tr>
+<tr>
+<td>Logging &amp; ops</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a>, <a href="../12-troubleshooting.html">§12 Troubleshooting</a></td>
+</tr>
+<tr>
+<td>Standards &amp; mindset</td>
+<td><a href="2-basic-rules.html">2-basic-rules</a>, <a href="3-design-principles.html">3-design-principles</a>, <a href="../others/self-assessment-checklist.html">self-assessment-checklist</a></td>
+</tr>
+</tbody></table>
+</article>
+    
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-executive-summary">1. Executive Summary</a></li><li class="lvl2"><a href="#2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</a></li><li class="lvl2"><a href="#3-learning-outcomes">3. Learning Outcomes</a></li><li class="lvl2"><a href="#4-program-structure">4. Program Structure</a></li><li class="lvl2"><a href="#5-detailed-calendar">5. Detailed Calendar</a></li><li class="lvl3"><a href="#week-1--foundations--your-first-plugin">Week 1 — Foundations &amp; Your First Plugin</a></li><li class="lvl3"><a href="#week-2--data-ui-reports--forms">Week 2 — Data UI: Reports &amp; Forms</a></li><li class="lvl3"><a href="#week-3--components-dashboards--automation">Week 3 — Components, Dashboards &amp; Automation</a></li><li class="lvl3"><a href="#week-4--integration-ai-production--capstone">Week 4 — Integration, AI, Production &amp; Capstone</a></li><li class="lvl2"><a href="#6-capstone-project">6. Capstone Project</a></li><li class="lvl2"><a href="#7-assessment--certification">7. Assessment &amp; Certification</a></li><li class="lvl2"><a href="#8-what-the-customer-provides">8. What the Customer Provides</a></li><li class="lvl2"><a href="#9-what-the-provider-delivers">9. What the Provider Delivers</a></li><li class="lvl2"><a href="#10-commercial-summary">10. Commercial Summary</a></li><li class="lvl2"><a href="#11-notes-for-an-experienced-react-developer">11. Notes for an Experienced React Developer</a></li><li class="lvl2"><a href="#appendix--documentation-map">Appendix — Documentation Map</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical Thinking in the Logiks Framework · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="critical-thinking-in-the-logiks-framework">Critical Thinking in the Logiks Framework</h1>
+<p>Critical thinking in software is the ability to analyze problems deeply, question assumptions, evaluate trade-offs, and design based on real constraints instead of blindly following patterns, trends, or frameworks.</p>
+<p>On Logiks this matters <em>more</em>, not less. The framework removes so much boilerplate — a plugin is a folder, a form is JSON, a dropdown is a <code>datalist</code>, RBAC is a <code>policies</code> map — that the hard part is no longer <em>writing</em> code. It is deciding <strong>what to build, what to configure, and what to reuse</strong>. This document maps the general discipline of critical thinking onto how you actually make those decisions in Logiks.</p>
+<blockquote>
+<p>This is the mindset behind the design principles in <a href="../training/3-design-principles.html">training §3</a> and <a href="../training/4-advanced.html">§4</a>. Read this for the <em>why</em>; read those for the catalogue.</p>
+</blockquote>
+<hr>
+<h2 id="what-critical-thinking-looks-like-in-logiks">What Critical Thinking Looks Like in Logiks</h2>
+<h3 id="1-understanding-the-actual-problem">1. Understanding the Actual Problem</h3>
+<p>Not every problem is a coding problem — and on Logiks, most aren&#39;t.</p>
+<p>Example — &quot;the report is slow&quot;:</p>
+<ul>
+<li><strong>Non-critical:</strong> wrap everything in <code>_CACHE</code>.</li>
+<li><strong>Critical:</strong> find the root cause first —<ul>
+<li>Is the report <code>source</code> SQL joining unindexed columns? (look at the <code>where</code>/<code>cols</code> in the report JSON, <a href="../training/6-building-blocks.html#62-reports">§6.2</a>)</li>
+<li>Is a form firing too many dependent <code>dataSelectorFromTable</code> lookups per keystroke?</li>
+<li>Is a plugin calling <code>_call</code> across the cluster bus in a loop instead of one batched action?</li>
+<li>Is it a missing index on an <code>appdb</code> table, not an app problem at all?</li>
+<li>Is the page re-fetching <code>source</code> definitions instead of using the cached <code>.js</code>?</li>
+</ul>
+</li>
+</ul>
+<p>The goal is the <em>root cause</em>, not a reflex. The platform gives you the seams to inspect — use them before adding machinery.</p>
+<hr>
+<h3 id="2-evaluating-trade-offs-the-logiks-decision-ladder">2. Evaluating Trade-offs (the Logiks decision ladder)</h3>
+<p>Every solution has a cost. On Logiks the most important trade-off is captured by the framework&#39;s own <strong>Configuration → Extension → Customization → Core</strong> ladder (<a href="../training/4-advanced.html">§4 #29</a>). Always climb from the top:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Prefer</th>
+<th>Over</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Can a <strong>Setup module</strong> (<a href="../10-common-modules.html">§10</a>) already do this?</td>
+<td><code>datalists</code>, <code>menuManager</code>, <code>vendorManager</code>, <code>automator</code>, <code>NotificationMatrix</code></td>
+<td>new code</td>
+</tr>
+<tr>
+<td>Can it be <strong>config</strong>?</td>
+<td><code>logiks.json</code> <code>policies</code>/<code>navigation</code>, <code>routes.json</code>, a form/report JSON</td>
+<td>a handler</td>
+</tr>
+<tr>
+<td>Does it need <strong>logic</strong>?</td>
+<td>an <code>api.js</code> function in <em>your</em> plugin</td>
+<td>forking shared code</td>
+</tr>
+<tr>
+<td>Is the logic <strong>reusable</strong>?</td>
+<td>call another plugin&#39;s action via <code>_call</code></td>
+<td>re-implementing it</td>
+</tr>
+<tr>
+<td>Does it truly need <strong>core changes</strong>?</td>
+<td>almost never — extend via a plugin</td>
+<td>editing the AppServer/Worker</td>
+</tr>
+</tbody></table>
+<p>Other real Logiks trade-offs a critical thinker weighs:</p>
+<ul>
+<li><strong>New plugin vs extend an existing one?</strong> A plugin is the isolation + reuse boundary. Split when ownership/lifecycle differ; don&#39;t split for the sake of it.</li>
+<li><strong>Event (<code>ctx.emit</code>) vs direct (<code>_call</code>)?</strong> Events fan out to <em>all</em> subscribers cluster-wide and decouple producer from consumer (<a href="../08-event-system.html">§8</a>); <code>_call</code> is request/response and couples you to a specific action. Use events for &quot;react to this,&quot; <code>_call</code> for &quot;I need an answer.&quot;</li>
+<li><strong>Custom React component vs JSON form/report?</strong> JSON definitions are cheaper to maintain and reuse; reach for a <code>.jsx</code> component (<a href="../training/6-building-blocks.html#67-custom-react-components">§6.7</a>) only when the JSON model can&#39;t express the UI.</li>
+<li><strong>Dedicated table vs shared <code>appdb</code> rows?</strong> Namespace your own (<code>&lt;plugin&gt;_*</code>) when you own the data; reuse platform tables when you&#39;re extending platform concepts.</li>
+<li><strong>Run on a Worker vs the AppServer?</strong> Heavy/owned logic belongs in a plugin on a Worker; the AppServer is the gateway.</li>
+</ul>
+<p>Optimize for maintainability, operational simplicity, team skill, and delivery speed — not &quot;newest.&quot; The framework already chose the stack; your job is choosing the <em>shape</em> within it.</p>
+<hr>
+<h3 id="3-thinking-in-systems-not-features">3. Thinking in Systems, Not Features</h3>
+<p>Feature-level: &quot;add authentication.&quot;</p>
+<p>Critical thinking — and a check on what Logiks <strong>already provides</strong> before you build anything:</p>
+<ul>
+<li>Multi-tenant? Every request already carries a tenant <code>guid</code>; data should be scoped by it.</li>
+<li>RBAC? Declare a <code>policies</code> map in <code>logiks.json</code>; <code>RBAC</code> enforces it (<a href="../04-microapps.html">§4</a>).</li>
+<li>Login methods? <code>logiksauth</code>, <code>local</code>, federated login already exist; MFA lives in <code>lgks_mfa</code>.</li>
+<li>Service-to-service? There&#39;s an <code>s2stoken</code> path so AICore/jobs act with identity.</li>
+<li>Audit? <code>logs.audit</code> already stores tamper-evident before/after state (<a href="../11-audit-logs.html">§11</a>).</li>
+<li>Owner stamping? <code>forcefill</code> forces tenant/owner columns from the session on save.</li>
+</ul>
+<p>The critical thinker asks &quot;what does the platform already solve?&quot; <em>before</em> writing a login screen. The second-order effects (tenant scoping, audit, revocation) are mostly already wired — reusing them is the design decision.</p>
+<hr>
+<h3 id="4-challenging-assumptions">4. Challenging Assumptions</h3>
+<p>Strong Logiks engineers ask:</p>
+<ul>
+<li>Do we need a <strong>new plugin</strong> for this, or is it a component/route on an existing one?</li>
+<li>Can this be a <strong><code>datalist</code> / <code>policy</code> / <code>routes.json</code> entry</strong> instead of code?</li>
+<li>Can the <strong>platform</strong> solve it (a Setup module, a hook, the event bus) instead of application logic?</li>
+<li>Is <strong>AICore</strong> actually the right tool here, or is a deterministic <code>bizrules</code> hook simpler and governable? (Probabilistic ≠ better.)</li>
+<li>Is this <strong>abstraction</strong> helping, or am I hiding behavior I&#39;ll need to debug later?</li>
+</ul>
+<p>A concrete cautionary example from this very codebase: frontend logging via <code>_DBLOGGER._log</code> <strong>silently returns <code>false</code></strong> when the target table is missing or the <code>ALLOWED_LOGS</code> check mismatches (<a href="../11-audit-logs.html">§11.5</a>). A non-critical thinker assumes &quot;logging works because the call succeeded.&quot; A critical thinker verifies the row actually landed. <em>The call returning is not the same as the effect happening.</em></p>
+<hr>
+<h3 id="5-designing-for-failure">5. Designing for Failure</h3>
+<p>The Logiks runtime is distributed (Workers join a cluster bus), so failure is the default case. Assume: a Worker drops, the transporter reconnects, an action times out, an event is delivered twice, an operator ships a bad plugin.</p>
+<p>What the framework already gives you — and what you must design <em>with</em>:</p>
+<ul>
+<li><strong>Retries &amp; timeouts</strong> — the broker runs <code>retryPolicy</code> (retries) with a <code>requestTimeout</code> (~10s); design actions to be safe to retry.</li>
+<li><strong>Idempotency</strong> — events fan out to <em>all</em> subscribers; a <code>logs.activity</code>/<code>postsubmit</code> handler may run more than once. Make handlers idempotent (no double-charge, no duplicate row).</li>
+<li><strong>Graceful drain</strong> — Workers heartbeat and drain on <code>SIGINT/SIGTERM</code> so in-flight calls finish (<a href="../04-microapps.html">§4 lifecycle</a>); don&#39;t hold un-checkpointed state.</li>
+<li><strong>Isolation</strong> — a crashing plugin shouldn&#39;t take down others; keep failures inside the plugin boundary.</li>
+<li><strong>Observability</strong> — emit <code>logs.*</code> and write file logs (<a href="../11-audit-logs.html">§11</a>) so the request → action → webhook → notification chain is traceable.</li>
+<li><strong>Graceful degradation</strong> — if a <code>vendorManager</code> driver (SMS/email) is down, queue and retry via <code>automator</code>; don&#39;t lose the notification.</li>
+</ul>
+<hr>
+<h2 id="in-architecture-discussions">In Architecture Discussions</h2>
+<p>A critical thinker doesn&#39;t say:</p>
+<blockquote>
+<p>&quot;Make it a separate plugin.&quot;</p>
+</blockquote>
+<p>They say:</p>
+<blockquote>
+<p>&quot;Given that this logic has its own release cadence and a distinct owner, and that other plugins already need to call it, a separate plugin reduces coupling and lets it hot-plug independently — provided we keep its action contract stable and emit events for the side effects rather than letting callers reach into its tables.&quot;</p>
+</blockquote>
+<p>The difference is reasoning from Logiks&#39; real constraints (hot-plug, contracts, the bus) instead of a slogan.</p>
+<hr>
+<h2 id="core-skills-behind-it">Core Skills Behind It</h2>
+<p><strong>Technical (Logiks-flavored):</strong> plugin/contract design, SQL &amp; <code>appdb</code> data modeling, the event vs <code>_call</code> model, RBAC/policy design, the config ladder, operational thinking about the cluster bus.</p>
+<p><strong>Cognitive:</strong> first-principles thinking, trade-off evaluation, risk analysis, long-term consequence analysis, and <em>abstraction control</em> — knowing what <code>_DB</code>, <code>_call</code>, the <code>source</code> action, and the JIT JSX compiler hide, and what it costs.</p>
+<hr>
+<h2 id="how-to-build-critical-thinking-in-logiks-developers">How to Build Critical Thinking in Logiks Developers</h2>
+<p><strong>Force design reasoning.</strong> Before a plugin is written, ask: Why a plugin and not a component? What did you reject — config, a Setup module, an existing action? What happens at 10× rows/users? What fails first when a Worker drops?</p>
+<p><strong>Run contract reviews.</strong> Review the <em>action and event contracts</em> a plugin exposes, not just its code — those are what other plugins depend on. Expose hidden assumptions, don&#39;t criticize.</p>
+<p><strong>Teach failure cases.</strong> Most learn the happy path. Teach the Logiks-specific ones: duplicate event delivery, a plugin calling a not-yet-registered action, a silent <code>_DBLOGGER</code> no-op, a dependent dropdown storm, a Worker draining mid-request.</p>
+<p><strong>Avoid blind framework dependency.</strong> Framework fluency ≠ engineering. Understand what the abstractions hide: how the <code>source</code> action resolves and caches <code>.jsx</code>, how <code>runAction</code> dispatches <code>data</code>, how <code>forcefill</code> overrides client input, what <code>_DBLOGGER</code>&#39;s allowlist gates. Know the escape hatches and the lifecycle.</p>
+<hr>
+<h2 id="why-this-matters-more-on-logiks">Why This Matters More on Logiks</h2>
+<p>Logiks is an AI-first, hot-pluggable, distributed, contract-driven platform — every one of those properties raises the stakes:</p>
+<ul>
+<li><strong>Hot-pluggable</strong> plugins create dependency complexity — what calls what, and is it loaded yet?</li>
+<li><strong>Distributed</strong> modules make observability and idempotency non-negotiable.</li>
+<li>The <strong>AICore</strong> (Tier 4, <a href="../09-ai-layer.html">§9</a>) introduces probabilistic behavior — decisions must stay governable, with deterministic hooks where correctness matters.</li>
+<li><strong>Plugin isolation</strong> affects both performance and security.</li>
+<li><strong>Contracts matter more than implementations</strong> — a stable action/event contract lets modules evolve independently.</li>
+</ul>
+<p>The engineering challenge isn&#39;t &quot;making modules work.&quot; It&#39;s ensuring modules <strong>evolve independently, fail in isolation, keep stable contracts, stay observable, and keep AI decisions governable.</strong> That is architectural critical thinking, not coding ability.</p>
+<hr>
+<h2 id="one-line-definition">One-Line Definition</h2>
+<blockquote>
+<p>Critical thinking on Logiks is the disciplined ability to choose the right level of the Configuration → Extension → Customization ladder for the real problem — under the constraints of a distributed, hot-pluggable, contract-driven platform — with its future consequences in mind.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../others/best-practices.html"><span>← Previous</span><strong>Logiks Best Practices Guide</strong></a><a class="pn next" href="../others/documentation-how-to.html"><span>Next →</span><strong>Documentation - How Tos</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#what-critical-thinking-looks-like-in-logiks">What Critical Thinking Looks Like in Logiks</a></li><li class="lvl3"><a href="#1-understanding-the-actual-problem">1. Understanding the Actual Problem</a></li><li class="lvl3"><a href="#2-evaluating-trade-offs-the-logiks-decision-ladder">2. Evaluating Trade-offs (the Logiks decision ladder)</a></li><li class="lvl3"><a href="#3-thinking-in-systems-not-features">3. Thinking in Systems, Not Features</a></li><li class="lvl3"><a href="#4-challenging-assumptions">4. Challenging Assumptions</a></li><li class="lvl3"><a href="#5-designing-for-failure">5. Designing for Failure</a></li><li class="lvl2"><a href="#in-architecture-discussions">In Architecture Discussions</a></li><li class="lvl2"><a href="#core-skills-behind-it">Core Skills Behind It</a></li><li class="lvl2"><a href="#how-to-build-critical-thinking-in-logiks-developers">How to Build Critical Thinking in Logiks Developers</a></li><li class="lvl2"><a href="#why-this-matters-more-on-logiks">Why This Matters More on Logiks</a></li><li class="lvl2"><a href="#one-line-definition">One-Line Definition</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

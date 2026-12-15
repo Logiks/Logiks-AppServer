@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requirement to Functionality · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="requirement-to-functionality">Requirement to Functionality</h1>
+<p>Most platforms make you translate a business requirement into code. Logiks shortens that journey: functionality decomposes into a small set of named building blocks, and most of a requirement maps onto them through configuration rather than custom development. This article walks the path from a stated need to a running capability, and shows how to keep the two traceable to each other.</p>
+<blockquote>
+<p>Background reading: <a href="../04-microapps.html">§4 MicroApp / Plugin</a>, the building-block reference in <a href="../training/6-building-blocks.html">training §6</a>, the reusable modules in <a href="../10-common-modules.html">§10 Common Modules</a>, and the requirements/process thinking in <a href="../training/4-advanced.html">training §17–19</a>.</p>
+</blockquote>
+<hr>
+<h2 id="the-path">The path</h2>
+<p>A requirement becomes functionality in five steps. The middle three are where Logiks does the heavy lifting.</p>
+<ol>
+<li><strong>Understand the requirement</strong> — what problem, for whom, and what &quot;done&quot; looks like. Not &quot;build a screen,&quot; but &quot;what process is this?&quot;</li>
+<li><strong>Model the process and data</strong> — the entities, their relationships, and the states a record moves through.</li>
+<li><strong>Map to building blocks</strong> — decide which forms, reports, dashboards, workflows, and access rules deliver the requirement.</li>
+<li><strong>Build</strong> — configure those blocks (and write code only where configuration can&#39;t reach).</li>
+<li><strong>Verify</strong> — confirm each requirement is covered by something you can point at and test.</li>
+</ol>
+<p>The discipline that makes this reliable is in step 1 and step 3: state the requirement as a <em>process</em>, then map each part of it to a <em>concrete artifact</em>.</p>
+<hr>
+<h2 id="requirements-describe-processes-not-screens">Requirements describe processes, not screens</h2>
+<p>A request usually arrives as a screen wish (&quot;we need a leave form&quot;). The useful version is the process behind it:</p>
+<blockquote>
+<p>Leave request → manager approval → HR record → balance updated → employee notified.</p>
+</blockquote>
+<p>Once it&#39;s a process, the data and the functionality fall out of it: there&#39;s an entity (a leave request), it has states (submitted, approved, rejected), actors with different rights (employee, manager, HR), things that happen on transitions (notify, update balance), and questions people will ask of it (pending approvals, leave taken by team). Each of those is a building block.</p>
+<p>This reframing — from screen to process — is the single highest-leverage habit (<a href="../training/4-advanced.html">training §18–19</a>). Everything downstream gets easier when the requirement is a process.</p>
+<hr>
+<h2 id="the-mapping">The mapping</h2>
+<p>Translate the requirement clause by clause. Most clauses land on one of these:</p>
+<table>
+<thead>
+<tr>
+<th>The requirement says…</th>
+<th>Logiks functionality</th>
+<th>Built with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;capture / enter X&quot;</td>
+<td>A <strong>form</strong></td>
+<td>field types, groups, validation (<a href="../training/6-building-blocks.html#63-forms">§6.3</a>)</td>
+</tr>
+<tr>
+<td>&quot;X depends on Y&quot; (e.g. Site depends on Contractor)</td>
+<td>A <strong>dependent dropdown</strong></td>
+<td><code>dataSelectorFromTable</code> / <code>dataMethod</code></td>
+</tr>
+<tr>
+<td>&quot;X is always the current user / tenant&quot;</td>
+<td><strong>Forced server-side values</strong></td>
+<td><code>forcefill</code></td>
+</tr>
+<tr>
+<td>&quot;list / search / filter X&quot;</td>
+<td>A <strong>report</strong></td>
+<td><code>source</code> + <code>datagrid</code>, filters (<a href="../training/6-building-blocks.html#62-reports">§6.2</a>)</td>
+</tr>
+<tr>
+<td>&quot;totals / counts / trends&quot;</td>
+<td>Report aggregates or a <strong>dashboard</strong></td>
+<td>aggregate columns; chart cards (<a href="../training/6-building-blocks.html#64-dashboards--charts">§6.4</a>)</td>
+</tr>
+<tr>
+<td>&quot;approve / route / move through stages&quot;</td>
+<td>A <strong>workflow</strong></td>
+<td>status flow + <code>presubmit</code>/<code>postsubmit</code> hooks (<a href="../training/6-building-blocks.html#65-hooks--workflow-automation">§6.5</a>)</td>
+</tr>
+<tr>
+<td>&quot;notify someone when…&quot;</td>
+<td><strong>Notifications</strong></td>
+<td>NotificationMatrix + messaging vendors (<a href="../10-common-modules.html#104-advanced">§10.4</a>)</td>
+</tr>
+<tr>
+<td>&quot;who can see / do what&quot;</td>
+<td><strong>Access control</strong></td>
+<td><code>policies</code> in <code>logiks.json</code> + RBAC (<a href="../04-microapps.html">§4</a>)</td>
+</tr>
+<tr>
+<td>&quot;each customer/branch sees only theirs&quot;</td>
+<td><strong>Multi-tenancy</strong></td>
+<td>tenant-scoped data (built in)</td>
+</tr>
+<tr>
+<td>&quot;the standard list of departments/types&quot;</td>
+<td><strong>Master data</strong></td>
+<td><code>datalists</code> (<a href="../10-common-modules.html#102-masters">§10.2</a>)</td>
+</tr>
+<tr>
+<td>&quot;import the existing spreadsheet&quot;</td>
+<td><strong>Bulk import</strong></td>
+<td>Excel import → DB (<a href="../training/6-building-blocks.html#66-data-processing">§6.6</a>)</td>
+</tr>
+<tr>
+<td>&quot;print / generate a document&quot;</td>
+<td><strong>Templates</strong></td>
+<td>document templates (<a href="../10-common-modules.html#104-advanced">§10.4</a>)</td>
+</tr>
+<tr>
+<td>&quot;run nightly / on a schedule&quot;</td>
+<td><strong>Scheduled job</strong></td>
+<td><code>automator</code> (singleton-elected)</td>
+</tr>
+<tr>
+<td>&quot;we must be able to see who changed what&quot;</td>
+<td><strong>Audit trail</strong></td>
+<td><code>logs.audit</code> / <code>logs.activity</code> (<a href="../11-audit-logs.html">§11</a>)</td>
+</tr>
+<tr>
+<td>&quot;a screen the standard blocks can&#39;t express&quot;</td>
+<td>A <strong>custom component</strong></td>
+<td>React <code>.jsx</code> (<a href="../training/6-building-blocks.html#67-custom-react-components">§6.7</a>)</td>
+</tr>
+<tr>
+<td>&quot;talk to system Z&quot;</td>
+<td><strong>Integration</strong></td>
+<td>a plugin action / webhook (often a developer task)</td>
+</tr>
+</tbody></table>
+<p>The whole set lives inside one <strong>plugin</strong> — a folder with a <code>logiks.json</code> — which is the deployable unit you ship (<a href="../04-microapps.html">§4</a>).</p>
+<hr>
+<h2 id="a-worked-example">A worked example</h2>
+<p>Take the leave-request requirement and map it:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Artifact</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Employees submit leave with type, dates, reason</td>
+<td>a <strong>form</strong>; <code>leave_type</code> is a <code>datalist</code>; <code>employee_id</code>/<code>tenant</code> set by <code>forcefill</code></td>
+</tr>
+<tr>
+<td>Managers see pending requests for their team</td>
+<td>a <strong>report</strong> filtered by status and team</td>
+</tr>
+<tr>
+<td>Manager approves or rejects</td>
+<td>a <strong>workflow</strong>: states <code>submitted → approved/rejected</code>, a <code>presubmit</code> rule, a <code>postsubmit</code> action</td>
+</tr>
+<tr>
+<td>Employee is notified of the decision</td>
+<td>a <strong>notification</strong> fired from <code>postsubmit</code></td>
+</tr>
+<tr>
+<td>HR sees leave taken this quarter</td>
+<td>a <strong>dashboard</strong> with a chart card</td>
+</tr>
+<tr>
+<td>Only HR can edit approved records</td>
+<td>a <strong>policy</strong> on the edit action</td>
+</tr>
+<tr>
+<td>Every change is traceable</td>
+<td><code>logs.audit</code> on the state change</td>
+</tr>
+</tbody></table>
+<p>Nothing on that list is custom code. It is a plugin with one form, one report, one dashboard, a workflow, a few policies, and a notification — all configuration. That is the typical shape of a Logiks feature, and it&#39;s why a requirement reaches working functionality quickly.</p>
+<hr>
+<h2 id="build-in-the-right-order-on-the-right-rung">Build in the right order, on the right rung</h2>
+<p>When you build, climb down the ladder only as far as you must (<a href="../training/4-advanced.html">training §29</a>):</p>
+<ol>
+<li><strong>Reuse</strong> — is there a Setup module or an existing plugin action that already does this? (<a href="../10-common-modules.html">§10</a>)</li>
+<li><strong>Configure</strong> — express it in <code>logiks.json</code> / <code>routes.json</code> and the form/report/dashboard definitions.</li>
+<li><strong>Extend</strong> — add an <code>api.js</code> function in your plugin for logic configuration can&#39;t express.</li>
+<li><strong>Custom</strong> — a React component or an integration, where nothing else fits.</li>
+</ol>
+<p>Most requirements finish at step 2. Custom components and integrations are where effort and risk concentrate, so identify them early and treat them as their own line item — they&#39;re also the natural place to involve a developer.</p>
+<hr>
+<h2 id="the-requirements-you-don39t-have-to-write">The requirements you don&#39;t have to write</h2>
+<p>Some functionality is asked for in a requirements document but is already part of the platform. You don&#39;t re-specify or rebuild it; you configure it:</p>
+<ul>
+<li><strong>Authentication and sessions</strong> — login, tokens, MFA.</li>
+<li><strong>Multi-tenancy</strong> — every request carries a tenant; scope data by it.</li>
+<li><strong>Access control</strong> — declare policies; RBAC enforces them.</li>
+<li><strong>Audit and activity history</strong> — emit <code>logs.*</code>; the trail is recorded with tamper-evident hashing (<a href="../11-audit-logs.html#114-audit--activity-integrity">§11.4</a>).</li>
+<li><strong>Rate limiting, security headers, CORS</strong> — handled by the gateway.</li>
+</ul>
+<p>Treat these as non-functional requirements the platform satisfies by default, and spend the requirement conversation on what&#39;s actually specific to the business.</p>
+<hr>
+<h2 id="keep-requirement-and-functionality-traceable">Keep requirement and functionality traceable</h2>
+<p>The mapping isn&#39;t just for building — it&#39;s the acceptance contract. For each requirement clause, name the artifact that delivers it and the way you&#39;ll confirm it:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Delivered by</th>
+<th>Verified by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Submit leave</td>
+<td><code>leave</code> form</td>
+<td>submit a request; the record is saved and owner-stamped</td>
+</tr>
+<tr>
+<td>Manager approval</td>
+<td>workflow + report</td>
+<td>a manager moves a request to approved; an employee cannot</td>
+</tr>
+<tr>
+<td>Decision notification</td>
+<td><code>postsubmit</code> notification</td>
+<td>approving sends the message</td>
+</tr>
+<tr>
+<td>HR-only edit</td>
+<td>edit policy</td>
+<td>a non-HR user is refused</td>
+</tr>
+<tr>
+<td>Traceability</td>
+<td><code>logs.audit</code></td>
+<td>the state change appears in the audit log</td>
+</tr>
+</tbody></table>
+<p>If a requirement clause has no artifact, it isn&#39;t built. If an artifact maps to no requirement, question why it exists. This one-to-one view is what lets you tell a customer, line by line, that the requirement is met — and it doubles as the test plan.</p>
+<hr>
+<h2 id="where-requirements-turn-into-trouble">Where requirements turn into trouble</h2>
+<ul>
+<li><strong>&quot;Just add a field/screen.&quot;</strong> Ask what process it serves. A field with no process behind it usually signals an unmodelled requirement.</li>
+<li><strong>Custom-by-default.</strong> Reaching for a React component when a configured form would do adds cost and maintenance for no gain. Justify every drop down the ladder.</li>
+<li><strong>High effort, low value.</strong> Some asks cost far more than they return (<a href="../training/4-advanced.html">training §30</a>). Surface that during scoping, propose the smaller cut, and let the business decide.</li>
+<li><strong>Skipping the data model.</strong> Most rework traces back to getting entities and relationships wrong before any building started (<a href="../training/4-advanced.html">training §17</a>).</li>
+</ul>
+<hr>
+<p>Functionality on Logiks is mostly assembled, not authored. The work that decides whether a feature is good happens before any building block is touched — understanding the process, modelling the data, and mapping each requirement to the thing that satisfies it. Do that well and the build is short, the result is traceable, and the customer can see their requirement reflected back, clause by clause.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../others/release-checklist.html"><span>← Previous</span><strong>Release Checklists</strong></a><a class="pn next" href="../others/self-assessment-checklist.html"><span>Next →</span><strong>Maintainability &amp; Error Handling Checklist</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#the-path">The path</a></li><li class="lvl2"><a href="#requirements-describe-processes-not-screens">Requirements describe processes, not screens</a></li><li class="lvl2"><a href="#the-mapping">The mapping</a></li><li class="lvl2"><a href="#a-worked-example">A worked example</a></li><li class="lvl2"><a href="#build-in-the-right-order-on-the-right-rung">Build in the right order, on the right rung</a></li><li class="lvl2"><a href="#the-requirements-you-don39t-have-to-write">The requirements you don&amp;#39;t have to write</a></li><li class="lvl2"><a href="#keep-requirement-and-functionality-traceable">Keep requirement and functionality traceable</a></li><li class="lvl2"><a href="#where-requirements-turn-into-trouble">Where requirements turn into trouble</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

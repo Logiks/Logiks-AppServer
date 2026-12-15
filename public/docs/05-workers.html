@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Workers · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="5-workers">5. Workers</h1>
+<blockquote>
+<p>Audience: <strong>platform engineers</strong> and <strong>architects</strong> primarily; <strong>app developers</strong> should still read §5.1 to understand where their code runs.</p>
+</blockquote>
+<p>A Worker is a long-lived Node.js process that hosts microapps. Workers join a Logiks cluster over the shared transporter and become callable from any other node automatically. The AppServer in this repo is itself a Worker (Gateway-flavoured). The general-purpose Worker template lives in <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a>.</p>
+<hr>
+<h2 id="51-worker-architecture">5.1 Worker Architecture</h2>
+<h3 id="worker-types">Worker Types</h3>
+<p>Logiks recognises four Worker flavours, distinguished by <em>what they expose</em> and <em>what they host</em>, not by class hierarchy. Each flavour is a regular Worker process configured differently.</p>
+<table>
+<thead>
+<tr>
+<th>Flavour</th>
+<th>HTTP?</th>
+<th>Hosts microapps?</th>
+<th>Runs jobs?</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Gateway</strong></td>
+<td>Yes (terminates HTTP)</td>
+<td>No</td>
+<td>No (unless leader)</td>
+<td>The public entry point; in this repo</td>
+</tr>
+<tr>
+<td><strong>Runtime</strong></td>
+<td>No</td>
+<td>Yes</td>
+<td>No</td>
+<td>Hosting microapp services on dedicated nodes</td>
+</tr>
+<tr>
+<td><strong>Cluster</strong></td>
+<td>No</td>
+<td>No (usually)</td>
+<td>Yes</td>
+<td>Singleton-bound work — cron, migrations, coordination</td>
+</tr>
+<tr>
+<td><strong>Specialized</strong></td>
+<td>No</td>
+<td>Optional</td>
+<td>Optional</td>
+<td>Purpose-built — search index builder, AI inference, heavy compute</td>
+</tr>
+</tbody></table>
+<p>The flavour is a <em>configuration profile</em>, not a code variant. The Worker boilerplate runs as any flavour depending on its <code>.env</code> and the services it loads. The <code>nodeID</code> prefix (<code>gateway-</code>, <code>runtime-</code>, <code>cluster-</code>, …) is a convention that aids observability.</p>
+<h3 id="runtime-workers">Runtime Workers</h3>
+<p>A Runtime Worker exists to host microapp logic without a public HTTP surface. It connects to the cluster, loads services from <code>services/</code> and from each <code>plugins/&lt;appid&gt;/services/</code>, and waits for action calls.</p>
+<p>Typical configuration:</p>
+<ul>
+<li><code>RUN_MODE=worker</code> (reserved env var; today no-op but documents intent)</li>
+<li><code>TRANSPORTER</code> matches the Gateway</li>
+<li>Does <em>not</em> set <code>PORT</code> (no HTTP listener)</li>
+<li>Services declare <code>rest:</code> aliases — they will be picked up by the Gateway&#39;s <code>autoAliases: true</code> and exposed under <code>/api</code></li>
+</ul>
+<h3 id="cluster-workers">Cluster Workers</h3>
+<p>A Cluster Worker is one that participates in singleton-bound tasks via the <code>SINGLETONMANAGER</code> global. Examples:</p>
+<ul>
+<li>The leader runs <code>AUTOJOBS.startJobs()</code> (cron scheduling).</li>
+<li>The leader runs DB migrations when <code>MIGRATION_MODE=IMPORT</code>.</li>
+<li>The leader could run coordination tasks like cluster-wide cache warmup or schema reconciliation.</li>
+</ul>
+<p>Any Worker can win the leader election (Redis lock). Designating &quot;Cluster Workers&quot; is a deployment convention: you assign a couple of Workers exclusively to coordination duties to keep them isolated from request traffic.</p>
+<h3 id="specialized-workers">Specialized Workers</h3>
+<p>A Specialized Worker is a Worker dedicated to a single, often resource-intensive responsibility. Examples:</p>
+<ul>
+<li><strong>Search indexer</strong> — consumes <code>*.created</code>/<code>*.updated</code> events and writes to an external index.</li>
+<li><strong>AI inference Worker</strong> — loads a model into memory; exposes a service like <code>ai.complete</code>.</li>
+<li><strong>Report generator</strong> — runs CPU-bound report jobs on dedicated hardware.</li>
+</ul>
+<p>Specialized Workers are how Logiks accommodates heterogeneous compute without compromising the Gateway&#39;s footprint.</p>
+<h3 id="the-gateway-server-this-repo">The Gateway Server (this repo)</h3>
+<p>In this repo, the Gateway Server is built in <a href="../api/server.js">api/server.js</a>. Its responsibilities:</p>
+<ol>
+<li>Terminate HTTP on <code>process.env.PORT</code> (default 3000).</li>
+<li>Apply CORS, Helmet, cookie parsing, session middleware.</li>
+<li>Resolve the requesting domain to a microapp via <code>BASEAPP.getAppForDomain</code>.</li>
+<li>Authenticate (JWT / API key / S2S / TL token / federated).</li>
+<li>Authorize (RBAC scopes, tenant matching).</li>
+<li>Rate-limit (distributed Redis counter).</li>
+<li>Dispatch to the appropriate action through the broker — local or remote.</li>
+</ol>
+<p>The Gateway also hosts the platform services in <a href="../api/services/">api/services/</a>: <code>auth</code>, <code>webhooks</code>, <code>pages</code>, <code>admin.*</code>, <code>developers.*</code>, <code>tenant</code>, etc.</p>
+<hr>
+<h2 id="52-worker-management">5.2 Worker Management</h2>
+<h3 id="registering-workers">Registering Workers</h3>
+<p>A Worker joins the cluster simply by starting with matching <code>TRANSPORTER</code> and <code>NAMESPACE</code>. There is no central registry to update — the MicroApp Runtime&#39;s gossip protocol propagates the new node&#39;s services to every existing node within one <code>heartbeatInterval</code> (default 10 seconds, see <a href="../api/server.js#L124">api/server.js:124</a>).</p>
+<p>Things to set per Worker:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SERVER_ID</code></td>
+<td>Must be unique across the cluster — used in <code>nodeID</code></td>
+</tr>
+<tr>
+<td><code>TRANSPORTER</code></td>
+<td>Same URL on every Worker</td>
+</tr>
+<tr>
+<td><code>NAMESPACE</code></td>
+<td>Same name on every Worker (default <code>default</code>)</td>
+</tr>
+<tr>
+<td><code>CLUSTER_TOKEN</code></td>
+<td>Shared secret, exchanged in broker metadata</td>
+</tr>
+<tr>
+<td>Service files</td>
+<td>Drive what the Worker advertises to the cluster</td>
+</tr>
+</tbody></table>
+<h3 id="scaling-workers">Scaling Workers</h3>
+<p>Horizontal scaling = &quot;run more processes.&quot; Logiks does not autoscale on its own — wire scaling to your orchestrator (PM2 cluster mode, systemd templated units, or Kubernetes ReplicaSets later in the roadmap).</p>
+<p>When you scale:</p>
+<ul>
+<li><strong>Stateless services</strong> scale linearly. The broker round-robins between instances of the same service automatically.</li>
+<li><strong>Stateful services</strong> (those holding in-process state — e.g., a cache, a background loop) need leader election via <code>SINGLETONMANAGER</code> to keep state in one place.</li>
+<li><strong>Sessions</strong> live in Redis, so any Gateway instance can serve any user.</li>
+</ul>
+<h3 id="worker-discovery">Worker Discovery</h3>
+<p>Discovery is implicit. Main Broker maintains a <code>$node.list</code> action exposing the current cluster view. The <code>developers.swagger</code> service further derives an OpenAPI document from the union of all action metadata across all nodes — useful for AI agents and clients alike.</p>
+<h3 id="worker-health">Worker Health</h3>
+<p>Worker health surfaces through:</p>
+<ol>
+<li><strong>Heartbeats</strong> — <code>heartbeatInterval: 10s</code>, <code>heartbeatTimeout: 30s</code>. A node that misses three heartbeats is removed from the registry.</li>
+<li><strong>Periodic broker ping</strong> — every 5 minutes, the broker pings every other node and logs RTT (<a href="../api/server.js#L1285-L1288">api/server.js:1285-1288</a>).</li>
+<li><strong>Circuit breaker</strong> — per-action; if more than 50% of calls fail within a 60s window (with at least 10 calls), the breaker opens and subsequent calls fail fast (<a href="../api/server.js#L110-L115">api/server.js:110-115</a>).</li>
+<li><strong>Per-Worker <code>worker.node.healthCheck</code></strong> — plugins that failed to load, how late the AppServer heartbeat is, and event loop lag. Read it through <code>admin.nodes.info</code>.</li>
+</ol>
+<h3 id="worker-monitoring">Worker Monitoring</h3>
+<p>The broker is configured with <code>metrics: true</code> (<a href="../api/server.js#L122">api/server.js:122</a>). Metrics include per-action call count, latency histograms, error rates, and circuit-breaker state.</p>
+<p>To export metrics:</p>
+<ul>
+<li>Add a metrics reporter (Prometheus, Datadog, StatsD) via the broker <code>metrics</code> config.</li>
+<li>Or scrape <code>$node.metrics</code> through the broker.</li>
+</ul>
+<p>Application logs land in <code>logs/</code> (daily rotated Winston files). Audit logs land in <code>logdb.log_audit</code>. Request logs (if enabled via <code>config.json.log_requests</code>) land in <code>logdb.log_activities</code>.</p>
+<h3 id="operating-workers-from-the-appserver">Operating Workers from the AppServer</h3>
+<p>A Worker hosts a set of control services, <code>worker.node</code>, <code>worker.files</code>, <code>worker.plugins</code>, <code>worker.dev</code>, <code>worker.jobs</code> and <code>worker.tasks</code> (in the Worker&#39;s <code>services/worker/</code>). Only a gateway can call them. The AppServer&#39;s admin services call them for the admin UI:</p>
+<table>
+<thead>
+<tr>
+<th>Admin service</th>
+<th>Calls</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>admin.nodes</code></td>
+<td><code>worker.node</code>, <code>worker.jobs</code>, <code>worker.tasks</code></td>
+<td>Node list and health, restart, long jobs and scheduled tasks</td>
+</tr>
+<tr>
+<td><code>admin.plugins</code></td>
+<td><code>worker.node</code>, <code>worker.files</code>, <code>worker.plugins</code></td>
+<td>Plugins, their files and versions, tables, copy / move / delete</td>
+</tr>
+<tr>
+<td><code>admin.dev</code></td>
+<td><code>worker.dev</code></td>
+<td>Plugin validation, query analysis, logs</td>
+</tr>
+</tbody></table>
+<p><strong>Registry.</strong> Registered workers are kept in Redis (<code>cluster:worker:&lt;nodeID&gt;</code>, 3 minutes, renewed by each heartbeat), so every gateway sees the same workers whichever gateway the worker registered with or sends heartbeats to. Without Redis a gateway uses its own list.</p>
+<p><strong>Restart.</strong> <code>admin.nodes.restart</code> restarts one node, <code>admin.nodes.rollingRestart</code> restarts workers, then the other gateways, then the gateway that received the request, one at a time. It waits for each node to come back (up to 90s) and stops if one does not. It runs in the background, <code>admin.nodes.restartStatus</code> shows progress, and a Redis lock allows one at a time (the lock is renewed at every step, so if the gateway running it dies the lock is free after 5 minutes and <code>restartStatus</code> shows <code>stalled</code>). A node restarts by sending itself SIGTERM, which drains it like any other stop, and then <strong>PM2, Docker or Kubernetes must start it again</strong>. A Worker refuses to restart when it runs under none of them.</p>
+<p><strong>Editing plugin files.</strong> Files changed through <code>admin.plugins</code> are versioned by the Worker (<code>temp/files/</code> on the Worker) and need <code>ENABLE_FILE_EDIT=true</code> there. Changes to <code>api.js</code>, <code>routes.json</code>, <code>logiks.json</code> and menus take effect when the Worker restarts, and a copied, renamed or deleted plugin as well; the response says <code>restartRequired</code>. A plugin that runs on several Workers is edited on one Worker at a time: deploy to all of them from git.</p>
+<hr>
+<h2 id="53-distributed-runtime">5.3 Distributed Runtime</h2>
+<h3 id="node-coordination">Node Coordination</h3>
+<p>Coordination uses <strong>Redis</strong> for primitives that must be cluster-coherent:</p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Redis structure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Distributed cache</td>
+<td><code>CACHESTORE:&lt;key&gt;</code></td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td><code>sess:&lt;sid&gt;</code> (managed by connect-redis)</td>
+</tr>
+<tr>
+<td>Rate-limit counters</td>
+<td><code>ratelimit:&lt;identifier&gt;</code> (TTL = window)</td>
+</tr>
+<tr>
+<td>Singleton locks</td>
+<td><code>singleton:&lt;activityName&gt;</code> (TTL renewed on heartbeat)</td>
+</tr>
+<tr>
+<td>Token blacklist</td>
+<td><code>blacklist:&lt;jti&gt;</code></td>
+</tr>
+<tr>
+<td>Shared transporter (if Redis)</td>
+<td><code>MOL-*</code></td>
+</tr>
+</tbody></table>
+<p>A single Redis instance is sufficient for clusters up to roughly tens of nodes; beyond that, Redis Cluster or sharding becomes appropriate. Redis is a single point of failure today — production deployments should run Redis with replication and Sentinel/Cluster failover.</p>
+<h3 id="state-synchronization">State Synchronization</h3>
+<p>There are three kinds of state in a Logiks cluster:</p>
+<ol>
+<li><strong>Per-node ephemeral state</strong> — in-process caches, in-flight requests, open file handles. Not synchronized.</li>
+<li><strong>Cluster-shared transient state</strong> — sessions, cached query results, rate-limit counters, locks. Lives in Redis; visible to every node.</li>
+<li><strong>Durable state</strong> — <code>appdb</code>, <code>logdb</code>, files in <code>uploads/</code>. Lives in MySQL and the filesystem (or S3); the source of truth.</li>
+</ol>
+<p>Microapps should never assume node-local memory survives a request. If you need a value across requests, write to Redis or DB.</p>
+<h3 id="failover">Failover</h3>
+<p>The Shared Transporter is the failure-detection vehicle:</p>
+<ul>
+<li>If a Worker dies, heartbeats stop; after <code>heartbeatTimeout</code> (30s) it is removed from the registry.</li>
+<li>In-flight requests to that Worker fail. The broker&#39;s retry policy (<code>enabled: true, retries: 3</code> in <a href="../api/server.js#L103-L108">api/server.js:103-108</a>) re-dispatches them to a surviving Worker if one exists.</li>
+<li>If no other Worker exposes the action, the call fails with <code>SERVICE_NOT_AVAILABLE</code>.</li>
+</ul>
+<p>For the Gateway itself, a load balancer in front (HAProxy, NGINX, ALB) handles failover at the HTTP layer. Sessions are in Redis, so a request can land on any Gateway replica without re-authentication.</p>
+<h3 id="replication">Replication</h3>
+<p>There is no application-level replication. Replication is delegated to infrastructure:</p>
+<ul>
+<li><strong>MySQL</strong> — primary/replica via your DB topology of choice.</li>
+<li><strong>Redis</strong> — Sentinel or Cluster.</li>
+<li><strong>Files</strong> — <code>uploads/</code> should be on shared storage (NFS / EFS / S3 via the <code>storage.driver</code> config) so any Gateway can serve any file.</li>
+</ul>
+<p>The roadmap mentions multi-region; the current implementation assumes a single region.</p>
+<h3 id="load-balancing">Load Balancing</h3>
+<p>Two layers:</p>
+<ol>
+<li><strong>HTTP</strong> — an external L4/L7 load balancer in front of the Gateway replicas. The Gateway is stateless beyond session-in-Redis, so any balancer suffices.</li>
+<li><strong>Action dispatch</strong> — <code>RoundRobin</code> strategy distributes calls across nodes that expose the same action. Alternative strategies — <code>Random</code>, <code>CpuUsage</code>, <code>Latency</code> — are configurable on the broker (not currently set in this repo; defaults to <code>RoundRobin</code>).</li>
+</ol>
+<p>The bulkhead pattern is enabled (<a href="../api/server.js#L116-L120">api/server.js:116-120</a>) — at most 10 concurrent calls per action per node, with a queue of up to 100. This protects individual Workers from being overwhelmed.</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="06-core-services-and-apis.html">§6 Services &amp; APIs</a> — the action surface, REST mapping, and the API gateway.</p>
+</blockquote>
+<h2 id="mcp-behind-a-load-balancer">MCP behind a load balancer</h2>
+<p>MCP session records (<code>Mcp-Session-Id</code>) are stored in Redis with a 30 minute idle expiry, so any gateway process can serve any request of a session. That covers <code>pm2</code> cluster mode and several hosts, and needs no sticky routing for <code>POST /mcp</code> or <code>DELETE /mcp</code>.</p>
+<p>Only the open notification stream (<code>GET /mcp</code>) is held by the process that accepted it. Nothing in the server pushes notifications today, so this does not matter yet. If you start sending them, keep a session&#39;s requests on one node. With nginx in front of several hosts:</p>
+<pre><code>upstream appserver {
+    hash $http_mcp_session_id consistent;   # same session id -&gt; same node
+    server app1:9999;
+    server app2:9999;
+}
+location /mcp {
+    proxy_pass http://appserver;
+    proxy_http_version 1.1;
+    proxy_set_header Connection &quot;&quot;;
+    proxy_buffering off;                     # needed for the event stream
+    proxy_read_timeout 1h;
+}
+</code></pre>
+<p><code>pm2</code> cluster mode cannot route by header, so on one host use <code>exec_mode: &quot;fork&quot;</code> with several processes behind nginx if you need this.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="04-microapps.html"><span>← Previous</span><strong>4. MicroApp / Plugin</strong></a><a class="pn next" href="06-core-services-and-apis.html"><span>Next →</span><strong>6. Core Services &amp; APIs</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#51-worker-architecture">5.1 Worker Architecture</a></li><li class="lvl3"><a href="#worker-types">Worker Types</a></li><li class="lvl3"><a href="#runtime-workers">Runtime Workers</a></li><li class="lvl3"><a href="#cluster-workers">Cluster Workers</a></li><li class="lvl3"><a href="#specialized-workers">Specialized Workers</a></li><li class="lvl3"><a href="#the-gateway-server-this-repo">The Gateway Server (this repo)</a></li><li class="lvl2"><a href="#52-worker-management">5.2 Worker Management</a></li><li class="lvl3"><a href="#registering-workers">Registering Workers</a></li><li class="lvl3"><a href="#scaling-workers">Scaling Workers</a></li><li class="lvl3"><a href="#worker-discovery">Worker Discovery</a></li><li class="lvl3"><a href="#worker-health">Worker Health</a></li><li class="lvl3"><a href="#worker-monitoring">Worker Monitoring</a></li><li class="lvl3"><a href="#operating-workers-from-the-appserver">Operating Workers from the AppServer</a></li><li class="lvl2"><a href="#53-distributed-runtime">5.3 Distributed Runtime</a></li><li class="lvl3"><a href="#node-coordination">Node Coordination</a></li><li class="lvl3"><a href="#state-synchronization">State Synchronization</a></li><li class="lvl3"><a href="#failover">Failover</a></li><li class="lvl3"><a href="#replication">Replication</a></li><li class="lvl3"><a href="#load-balancing">Load Balancing</a></li><li class="lvl2"><a href="#mcp-behind-a-load-balancer">MCP behind a load balancer</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

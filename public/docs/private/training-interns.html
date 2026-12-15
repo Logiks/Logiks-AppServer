@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logiks MicroApps — Trainee Developer Program · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="logiks-microapps--trainee-developer-program">Logiks MicroApps — Trainee Developer Program</h1>
+<p><strong>A structured training engagement for a technical intern or trainee starting from zero React and zero SQL</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prepared for</td>
+<td><em>[Customer name]</em></td>
+</tr>
+<tr>
+<td>Delivered by</td>
+<td><em>[Provider — e.g. SmartinfoLogiks]</em></td>
+</tr>
+<tr>
+<td>Audience</td>
+<td>One technical trainee / intern; basic computer literacy, no React and no SQL yet</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Instructor-led, hands-on; remote or on-site</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>8 weeks (40 working days), full-time — Foundations (3 wks) + Platform (5 wks)</td>
+</tr>
+<tr>
+<td>Version / Date</td>
+<td>Draft v1 · <em>[date]</em></td>
+</tr>
+<tr>
+<td>Validity</td>
+<td>This proposal is valid for 30 days from the date above</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>This program takes a technical trainee who can use a computer and think logically, but who has not yet learned React, SQL, or much JavaScript, and turns them into a junior Logiks developer.</p>
+<p>It runs in two phases. <strong>Foundations</strong> (Weeks 1–3) builds the prerequisite skills — web, JavaScript, SQL, and React — using a guided path through free W3Schools material, with a hard verification gate at the end so we know the skills are real before moving on. <strong>Platform</strong> (Weeks 4–8) then teaches building on Logiks: plugins, forms, reports, dashboards, custom components, and workflow automation, ending in a capstone application.</p>
+<p>The design is deliberately conservative on pace and heavy on checking. A trainee who completes it can build a working microapp under light supervision and keep learning on their own.</p>
+<hr>
+<h2 id="2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</h2>
+<p>The plan assumes only that the trainee:</p>
+<ul>
+<li>Is comfortable using a computer, a browser, and a text/code editor</li>
+<li>Can think through a problem in logical steps</li>
+<li>Has seen some programming before (any language, even at a basic level) — helpful but not required</li>
+<li>Is willing to practise daily and be assessed honestly</li>
+</ul>
+<p>It does <strong>not</strong> assume React, SQL, databases, or professional JavaScript. Those are taught in Phase 1 (Foundations). A trainee who already knows some of these can test out of the relevant Foundations days (see §8) and finish sooner.</p>
+<p><strong>Out of scope:</strong> infrastructure setup, production operations, and deep platform-core work. The trainee finishes as a <em>junior</em> builder who works under review, not an independent senior engineer.</p>
+<hr>
+<h2 id="3-learning-outcomes">3. Learning Outcomes</h2>
+<p>By the end, the trainee will be able to:</p>
+<p><strong>Foundations</strong></p>
+<ol>
+<li>Build a small web page with HTML, CSS, and JavaScript, fetch JSON from an API, and show it on the page.</li>
+<li>Read and write basic SQL — <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, simple joins, and aggregates.</li>
+<li>Build a small React component with props and state, and explain what JSX is.</li>
+<li>Use browser dev tools and Git for basic version control.</li>
+</ol>
+<p><strong>Platform</strong>
+5. Create a Logiks plugin from scratch — <code>logiks.json</code>, <code>api.js</code>, <code>routes.json</code> — and call it across the cluster.
+6. Build <strong>forms</strong> and <strong>reports</strong> by configuration (field types, dependent dropdowns, validation; filters, totals, drill-down).
+7. Build a <strong>custom React component</strong> and a <strong>dashboard</strong>, and wire a simple <strong>approval workflow with a notification</strong>.
+8. Apply access control, read the audit trail, follow the platform&#39;s conventions, and diagnose common problems.</p>
+<hr>
+<h2 id="4-program-structure">4. Program Structure</h2>
+<ul>
+<li><strong>Duration:</strong> 8 weeks (40 days), in two phases.</li>
+<li><strong>Daily cadence</strong> (≈6 hours): ~2 hrs learn (guided reading + videos + W3Schools), ~3 hrs practise/build, ~1 hr review with the mentor.</li>
+<li><strong>Foundations Gate:</strong> a timed practical at the end of Week 3 that must be passed to enter the Platform phase (see §5 and §8). This is the safeguard that the basics are real.</li>
+<li><strong>Weekly checkpoints:</strong> every Friday, a short graded build; results shared with the customer.</li>
+<li><strong>Delivery:</strong> live mentoring with screen-share or on-site; all work in a sandbox.</li>
+<li><strong>Group size:</strong> designed for one trainee; up to four at the same fee with shared sessions.</li>
+</ul>
+<hr>
+<h2 id="5-detailed-calendar">5. Detailed Calendar</h2>
+<h3 id="phase-1--foundations-weeks-13">Phase 1 — Foundations (Weeks 1–3)</h3>
+<p>Each topic follows the same loop: <strong>Learn</strong> (W3Schools), <strong>Practise</strong> (the site&#39;s Try-it editor and exercises), then <strong>Prove</strong> (a quiz score plus a mentor-checked task). Nobody moves on until the proof is done.</p>
+<h4 id="week-1--web--javascript">Week 1 — Web &amp; JavaScript</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Learn (W3Schools)</th>
+<th>Practise</th>
+<th>Prove you learned it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><a href="https://www.w3schools.com/html/">HTML</a> — structure, forms, tables</td>
+<td>Try-it editor; HTML exercises</td>
+<td>Build a page with a form + table; pass the <a href="https://www.w3schools.com/html/html_quiz.asp">HTML quiz</a> ≥ 80%</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="https://www.w3schools.com/css/">CSS</a> — selectors, box model, fl: layout</td>
+<td>Restyle yesterday&#39;s page</td>
+<td>Page is laid out and styled; pass the <a href="https://www.w3schools.com/css/css_quiz.asp">CSS quiz</a> ≥ 80%</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="https://www.w3schools.com/js/">JavaScript</a> — variables, functions, conditions, loops, events</td>
+<td>JS exercises</td>
+<td>Make a button do something; pass the <a href="https://www.w3schools.com/js/js_quiz.asp">JS quiz</a> ≥ 80%</td>
+</tr>
+<tr>
+<td>4</td>
+<td>JS <a href="https://www.w3schools.com/js/js_json.asp">JSON</a>, <a href="https://www.w3schools.com/js/js_asynchronous.asp">async</a>, <a href="https://www.w3schools.com/js/js_api_fetch.asp">Fetch</a></td>
+<td>Fetch a public JSON API in the Try-it editor</td>
+<td>Fetch JSON and render it into a list — mentor-reviewed</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Consolidation; <strong>Checkpoint 1</strong></td>
+<td>—</td>
+<td>Mini-build: a page that fetches JSON and shows it in a table; explain each line to the mentor</td>
+</tr>
+</tbody></table>
+<h4 id="week-2--sql--data">Week 2 — SQL &amp; Data</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Learn (W3Schools)</th>
+<th>Practise</th>
+<th>Prove you learned it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>Relational basics; <a href="https://www.w3schools.com/sql/">SQL intro, SELECT, WHERE</a></td>
+<td>SQL Try-it editor (sample DB)</td>
+<td>Write 5 correct SELECT/WHERE queries</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="https://www.w3schools.com/sql/sql_orderby.asp">ORDER BY, INSERT, UPDATE, DELETE</a></td>
+<td>SQL exercises</td>
+<td>Insert/update/delete rows correctly — mentor-reviewed</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="https://www.w3schools.com/sql/sql_join.asp">JOINs</a> and relationships</td>
+<td>Join two sample tables</td>
+<td>Explain one-to-many with an example; write a working join</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="https://www.w3schools.com/sql/sql_groupby.asp">GROUP BY, aggregates</a> (COUNT, SUM, AVG)</td>
+<td>Build summary queries</td>
+<td>Produce a totals-by-category result; pass the <a href="https://www.w3schools.com/sql/sql_quiz.asp">SQL quiz</a> ≥ 80%</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Consolidation; <strong>Checkpoint 2</strong></td>
+<td>—</td>
+<td>Mini-task: answer 5 business questions as SQL queries against a sample schema</td>
+</tr>
+</tbody></table>
+<h4 id="week-3--react-http--tooling">Week 3 — React, HTTP &amp; Tooling</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Learn (W3Schools)</th>
+<th>Practise</th>
+<th>Prove you learned it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11</td>
+<td><a href="https://www.w3schools.com/react/">React</a> — intro, JSX, components</td>
+<td>React exercises</td>
+<td>Render a component; explain what JSX compiles to</td>
+</tr>
+<tr>
+<td>12</td>
+<td>React <a href="https://www.w3schools.com/react/react_props.asp">props</a> and <a href="https://www.w3schools.com/react/react_usestate.asp">state</a></td>
+<td>Build a component with props + a state toggle</td>
+<td>Mentor-reviewed component with props and state</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="https://www.w3schools.com/whatis/whatis_http.asp">What is HTTP</a>, REST, status codes; reading network traffic in dev tools</td>
+<td>Inspect requests in the browser Network tab</td>
+<td>Describe a GET vs POST and read a response</td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="https://www.w3schools.com/git/">Git basics</a> — clone, commit, branch</td>
+<td>Make commits on a sample repo</td>
+<td>Clone, branch, commit, and push — mentor-reviewed</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Foundations Gate</strong> (timed, must pass)</td>
+<td>—</td>
+<td>See §8 — a timed practical across web/JS, SQL, and React</td>
+</tr>
+</tbody></table>
+<p>A trainee who does not clear the gate gets up to one additional reinforcement week before Phase 2 (optional add-on, §11).</p>
+<h3 id="phase-2--platform-weeks-48">Phase 2 — Platform (Weeks 4–8)</h3>
+<p>Now the trainee learns Logiks itself. The pace is gentler and more mentored than the experienced-developer track, but the destination is the same.</p>
+<h4 id="week-4--platform--your-first-plugin">Week 4 — Platform &amp; Your First Plugin</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16</td>
+<td>What Logiks is; the 4-tier model; Gateway vs Workers; configuration vs code</td>
+<td>Tour a running app in the sandbox</td>
+<td><a href="../01-introduction.html">§1</a>, <a href="../training/quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td>A plugin = folder + <code>logiks.json</code>; how a Worker loads it</td>
+<td>Create and register an empty plugin</td>
+<td><a href="../04-microapps.html">§4.1–4.3</a></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Routes &amp; logic: <code>routes.json</code>, <code>api.js</code></td>
+<td>Build &quot;Hello World&quot; and an API route</td>
+<td><a href="../02-getting-started.html">§2.3</a>, <a href="../04-microapps.html">§4.4</a></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Reading and writing data with <code>_DB</code>; calling another plugin with <code>_call</code></td>
+<td>A small read/write action</td>
+<td><a href="../03-framework-fundamentals.html">§3.4</a>, <a href="../04-microapps.html">§4.5</a></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Conventions and folder discipline; <strong>Checkpoint 3</strong></td>
+<td>A small CRUD plugin</td>
+<td><a href="../training/2-basic-rules.html">2-basic-rules</a></td>
+</tr>
+</tbody></table>
+<h4 id="week-5--forms--reports">Week 5 — Forms &amp; Reports</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>21</td>
+<td>Reports: source, columns, search, sort</td>
+<td>A searchable report</td>
+<td><a href="../training/6-building-blocks.html#62-reports">§6.2</a></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Filters, totals, drill-down</td>
+<td>Add filters and a row → detail action</td>
+<td><a href="../training/6-building-blocks.html#62-reports">§6.2</a></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Forms: field types, groups</td>
+<td>A create/edit form</td>
+<td><a href="../training/6-building-blocks.html#63-forms">§6.3</a></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Dependent dropdowns, validation, master data</td>
+<td>A dependent-field form with validation</td>
+<td><a href="../training/6-building-blocks.html#63-forms">§6.3</a>, <a href="../10-common-modules.html#102-masters">§10.2</a></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Access &amp; roles; <strong>Checkpoint 4</strong></td>
+<td>Gate a screen by role</td>
+<td><a href="../10-common-modules.html#101-security">§10.1</a></td>
+</tr>
+</tbody></table>
+<h4 id="week-6--components--dashboards">Week 6 — Components &amp; Dashboards</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>26</td>
+<td>Custom React components on Logiks: authoring <code>.jsx</code>, how it&#39;s compiled and served</td>
+<td>Build and render a <code>.jsx</code> component</td>
+<td><a href="../training/6-building-blocks.html#67-custom-react-components">§6.7</a></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Reusing a component across plugins; passing data via config</td>
+<td>Embed your component in a form</td>
+<td><a href="../training/6-building-blocks.html#67-custom-react-components">§6.7</a></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Dashboards &amp; charts</td>
+<td>A KPI dashboard</td>
+<td><a href="../training/6-building-blocks.html#64-dashboards--charts">§6.4</a></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Bringing the week together</td>
+<td>A small screen combining a report, a form, and a component</td>
+<td>—</td>
+</tr>
+<tr>
+<td>30</td>
+<td><strong>Checkpoint 5</strong></td>
+<td>Graded build</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h4 id="week-7--workflow-automation--the-platform-edges">Week 7 — Workflow, Automation &amp; the Platform Edges</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>31</td>
+<td>Hooks &amp; workflow: validation and post-save actions</td>
+<td>Add validation + a post-save step</td>
+<td><a href="../training/6-building-blocks.html#65-hooks--workflow-automation">§6.5</a></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Notifications and scheduled jobs</td>
+<td>A notification on status change</td>
+<td><a href="../training/6-building-blocks.html#65-hooks--workflow-automation">§6.5</a>, <a href="../10-common-modules.html#104-advanced">§10.4</a></td>
+</tr>
+<tr>
+<td>33</td>
+<td>Events between plugins; data/Excel import</td>
+<td>An event-driven step; import a dataset</td>
+<td><a href="../08-event-system.html">§8</a>, <a href="../training/6-building-blocks.html#66-data-processing">§6.6</a></td>
+</tr>
+<tr>
+<td>34</td>
+<td>Logging &amp; audit; a first look at the AI tier</td>
+<td>Read the audit trail; one AICore-backed call</td>
+<td><a href="../11-audit-logs.html">§11</a>, <a href="../09-ai-layer.html">§9</a></td>
+</tr>
+<tr>
+<td>35</td>
+<td>Troubleshooting common problems; <strong>Checkpoint 6</strong></td>
+<td>Work through failure modes</td>
+<td><a href="../12-troubleshooting.html">§12</a></td>
+</tr>
+</tbody></table>
+<h4 id="week-8--capstone">Week 8 — Capstone</h4>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>36</td>
+<td>Scope and plan the capstone with the mentor</td>
+<td>Write a short build plan</td>
+<td><a href="../training/3-design-principles.html">§16</a></td>
+</tr>
+<tr>
+<td>37–39</td>
+<td><strong>Capstone build</strong> (mentored)</td>
+<td>Build the agreed module</td>
+<td>—</td>
+</tr>
+<tr>
+<td>40</td>
+<td><strong>Capstone review &amp; assessment</strong>; certification</td>
+<td>Present, review, sign off</td>
+<td><a href="../training/3-design-principles.html">3-design-principles</a>, <a href="../others/self-assessment-checklist.html">self-assessment</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> the capstone module (see §6), reviewed against the platform&#39;s standards.</p>
+<hr>
+<h2 id="6-capstone-project">6. Capstone Project</h2>
+<p>In Week 8 (planned from Week 7) the trainee builds a small but complete module agreed with the customer — for example a leave request with approval, an asset tracker, or a simple enrolment. Representative scope:</p>
+<ul>
+<li>A <strong>form</strong> with grouped fields, a dependent dropdown, and validation</li>
+<li>A <strong>report</strong> with filters, totals, and drill-down</li>
+<li>One <strong>custom React component</strong> embedded in a screen</li>
+<li>A <strong>post-save step</strong> that sends a notification and writes an audit entry</li>
+<li><strong>Role-based access</strong></li>
+</ul>
+<p>It is built under mentorship and is the main evidence that the trainee can work on the platform.</p>
+<hr>
+<h2 id="7-assessment--certification">7. Assessment &amp; Certification</h2>
+<p>The program is gated, not just graded:</p>
+<ul>
+<li><strong>Foundations Gate (end of Week 3)</strong> — a timed, mentor-observed practical that must be passed to enter Phase 2:<ol>
+<li><strong>Web/JS:</strong> build a page that fetches a given JSON endpoint and renders it into a table, from a blank file, in 45 minutes.</li>
+<li><strong>SQL:</strong> write correct queries for five stated questions against a sample schema (select/filter/join/aggregate).</li>
+<li><strong>React:</strong> build a small component that takes props and toggles state.
+Each part is pass/redo; all three must pass. The W3Schools topic quizzes (≥ 80%) are a pre-check during the week, not the gate itself.</li>
+</ol>
+</li>
+<li><strong>Weekly checkpoints (6)</strong> — graded builds confirming each week&#39;s skills.</li>
+<li><strong>Capstone review</strong> — assessed against <a href="../others/self-assessment-checklist.html">self-assessment-checklist.md</a> and the design principles in <a href="../training/3-design-principles.html">3-design-principles.md</a>.</li>
+<li><strong>Certificate</strong> — on clearing the gate, the checkpoints, and the capstone, the trainee is recognised as a <strong>Logiks MicroApp Developer (Trainee)</strong>, ready to work under review.</li>
+</ul>
+<p>A &quot;did they actually learn it?&quot; rule runs throughout: a topic is only signed off when the trainee can do the task <strong>from a blank file, without copying</strong>, and can explain what each part does to the mentor. Quiz scores and finished exercises support this, but the spoken-and-built demonstration is what counts.</p>
+<p>A short written report on progress, strengths, and next steps is provided to the customer at close.</p>
+<hr>
+<h2 id="8-what-the-customer-provides">8. What the Customer Provides</h2>
+<ul>
+<li>A nominated trainee meeting the profile in §2.</li>
+<li>A working Logiks sandbox with sample data, <strong>or</strong> confirmation to use a trainer-hosted sandbox.</li>
+<li>Accounts, repository access, and a workstation with a stable connection (or a room for on-site).</li>
+<li>A candidate capstone use-case from the customer&#39;s domain.</li>
+</ul>
+<p>(Foundations material is the free public W3Schools site; no licenses required.)</p>
+<hr>
+<h2 id="9-what-the-provider-delivers">9. What the Provider Delivers</h2>
+<ul>
+<li>All mentoring, the guided Foundations path, and daily review.</li>
+<li>The documentation set plus a sequenced reading path for a beginner.</li>
+<li>Worked examples and starter plugins for each platform module.</li>
+<li>The Foundations Gate, weekly checkpoints, capstone mentoring, and the closing report and certificate.</li>
+</ul>
+<hr>
+<h2 id="10-commercial-summary">10. Commercial Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Engagement</td>
+<td>8-week trainee developer program (Foundations + Platform), full-time, instructor-led</td>
+</tr>
+<tr>
+<td>Trainer effort</td>
+<td><em>[N]</em> trainer-days</td>
+</tr>
+<tr>
+<td>Delivery mode</td>
+<td>Remote / on-site <em>[select]</em></td>
+</tr>
+<tr>
+<td>Seats included</td>
+<td>1 (up to 4 at the same fee, shared sessions)</td>
+</tr>
+<tr>
+<td>Fee</td>
+<td><em>[amount / currency]</em></td>
+</tr>
+<tr>
+<td>Payment terms</td>
+<td><em>[e.g. 40% on commencement, 30% after the Foundations Gate, 30% on completion]</em></td>
+</tr>
+<tr>
+<td>Optional add-ons</td>
+<td>+1 reinforcement week for trainees who don&#39;t clear the gate; trainer-hosted sandbox; a follow-on &quot;first month on the job&quot; mentoring retainer</td>
+</tr>
+<tr>
+<td>Excluded</td>
+<td>Infrastructure provisioning, third-party licenses, travel &amp; accommodation (on-site)</td>
+</tr>
+</tbody></table>
+<p>A trainee who can already demonstrate parts of the Foundations Gate may test out of those days, shortening Phase 1; the fee is adjusted accordingly at scheduling.</p>
+<hr>
+<h2 id="11-notes-for-a-trainee--intern">11. Notes for a Trainee / Intern</h2>
+<ul>
+<li><strong>The Foundations phase is the real risk, and it&#39;s handled deliberately.</strong> Most trainee programs fail because the basics were assumed. Here they&#39;re taught from free, well-known material and then <em>proved</em> before any platform work begins.</li>
+<li><strong>Learning is verified by doing, not by watching.</strong> Reading W3Schools and passing its quizzes is the warm-up. Sign-off means building the thing from a blank file and explaining it. That standard is applied every day.</li>
+<li><strong>React pays off later.</strong> The React learned in Week 3 is exactly what&#39;s used for custom components in Week 6 — the trainee sees the payoff of the foundation directly.</li>
+<li><strong>The trainee finishes as a junior.</strong> They will be productive under review and able to keep learning. The optional follow-on mentoring retainer helps the first month on real work go smoothly.</li>
+</ul>
+<hr>
+<h2 id="appendix-a--foundations-resource-list-w3schools">Appendix A — Foundations Resource List (W3Schools)</h2>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Tutorial</th>
+<th>Quiz / exercises</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTML</td>
+<td><a href="https://www.w3schools.com/html/">https://www.w3schools.com/html/</a></td>
+<td><a href="https://www.w3schools.com/html/html_quiz.asp">HTML quiz</a></td>
+</tr>
+<tr>
+<td>CSS</td>
+<td><a href="https://www.w3schools.com/css/">https://www.w3schools.com/css/</a></td>
+<td><a href="https://www.w3schools.com/css/css_quiz.asp">CSS quiz</a></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td><a href="https://www.w3schools.com/js/">https://www.w3schools.com/js/</a></td>
+<td><a href="https://www.w3schools.com/js/js_quiz.asp">JS quiz</a></td>
+</tr>
+<tr>
+<td>JSON / Fetch / async</td>
+<td><a href="https://www.w3schools.com/js/js_json.asp">https://www.w3schools.com/js/js_json.asp</a> · <a href="https://www.w3schools.com/js/js_api_fetch.asp">https://www.w3schools.com/js/js_api_fetch.asp</a></td>
+<td>JS exercises on the site</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td><a href="https://www.w3schools.com/sql/">https://www.w3schools.com/sql/</a></td>
+<td><a href="https://www.w3schools.com/sql/sql_quiz.asp">SQL quiz</a></td>
+</tr>
+<tr>
+<td>React</td>
+<td><a href="https://www.w3schools.com/react/">https://www.w3schools.com/react/</a></td>
+<td>React exercises on the site</td>
+</tr>
+<tr>
+<td>HTTP / REST</td>
+<td><a href="https://www.w3schools.com/whatis/whatis_http.asp">https://www.w3schools.com/whatis/whatis_http.asp</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Git</td>
+<td><a href="https://www.w3schools.com/git/">https://www.w3schools.com/git/</a></td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h2 id="appendix-b--documentation-map-platform-phase">Appendix B — Documentation Map (Platform phase)</h2>
+<table>
+<thead>
+<tr>
+<th>Program area</th>
+<th>Primary references</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Platform &amp; model</td>
+<td><a href="../01-introduction.html">§1 Introduction</a>, <a href="../04-microapps.html">§4 MicroApp / Plugin</a>, <a href="../05-workers.html">§5 Workers</a></td>
+</tr>
+<tr>
+<td>Getting started</td>
+<td><a href="../02-getting-started.html">§2 Getting Started</a>, <a href="../training/quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>Fundamentals &amp; globals</td>
+<td><a href="../03-framework-fundamentals.html">§3 Framework Fundamentals</a></td>
+</tr>
+<tr>
+<td>Building blocks</td>
+<td><a href="../training/6-building-blocks.html">6-building-blocks</a>, <a href="../06-core-services-and-apis.html">§6 Core Services &amp; APIs</a></td>
+</tr>
+<tr>
+<td>Reusable modules</td>
+<td><a href="../10-common-modules.html">§10 Common Modules</a></td>
+</tr>
+<tr>
+<td>Events &amp; AI</td>
+<td><a href="../08-event-system.html">§8 Event System</a>, <a href="../09-ai-layer.html">§9 AI Layer</a></td>
+</tr>
+<tr>
+<td>Logging &amp; ops</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a>, <a href="../12-troubleshooting.html">§12 Troubleshooting</a></td>
+</tr>
+<tr>
+<td>Standards &amp; mindset</td>
+<td><a href="../training/2-basic-rules.html">2-basic-rules</a>, <a href="../training/3-design-principles.html">3-design-principles</a>, <a href="../others/self-assessment-checklist.html">self-assessment-checklist</a></td>
+</tr>
+</tbody></table>
+</article>
+    
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-executive-summary">1. Executive Summary</a></li><li class="lvl2"><a href="#2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</a></li><li class="lvl2"><a href="#3-learning-outcomes">3. Learning Outcomes</a></li><li class="lvl2"><a href="#4-program-structure">4. Program Structure</a></li><li class="lvl2"><a href="#5-detailed-calendar">5. Detailed Calendar</a></li><li class="lvl3"><a href="#phase-1--foundations-weeks-13">Phase 1 — Foundations (Weeks 1–3)</a></li><li class="lvl3"><a href="#phase-2--platform-weeks-48">Phase 2 — Platform (Weeks 4–8)</a></li><li class="lvl2"><a href="#6-capstone-project">6. Capstone Project</a></li><li class="lvl2"><a href="#7-assessment--certification">7. Assessment &amp; Certification</a></li><li class="lvl2"><a href="#8-what-the-customer-provides">8. What the Customer Provides</a></li><li class="lvl2"><a href="#9-what-the-provider-delivers">9. What the Provider Delivers</a></li><li class="lvl2"><a href="#10-commercial-summary">10. Commercial Summary</a></li><li class="lvl2"><a href="#11-notes-for-a-trainee--intern">11. Notes for a Trainee / Intern</a></li><li class="lvl2"><a href="#appendix-a--foundations-resource-list-w3schools">Appendix A — Foundations Resource List (W3Schools)</a></li><li class="lvl2"><a href="#appendix-b--documentation-map-platform-phase">Appendix B — Documentation Map (Platform phase)</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AICore and AICore.extract: Setup Guide · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="aicore-and-aicoreextract-setup-guide">AICore and AICore.extract: Setup Guide</h1>
+<p>This guide covers turning on <strong>AICore</strong> (the AI layer) and using <strong><code>AICORE.extract</code></strong> (structured field extraction). It also covers the optional <strong>tooling server</strong>, which is needed to read PDFs and Office files. Background and architecture are in <a href="09-ai-layer.html">§9 AI Layer</a>.</p>
+<hr>
+<h2 id="1-what-you-are-setting-up">1. What you are setting up</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+<th>Needed for <code>AICORE.extract</code>?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>AICore</strong> (<code>CONFIG.aicore</code>)</td>
+<td>Loads LLM engines (LogiksAI, OpenAI, Claude) with retry, timeout and fallback</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong><code>AICORE.extract</code></strong></td>
+<td>Single-shot call: you give content and a template object, and it returns the template with fields filled in</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><strong>Tooling server</strong> (<code>CONFIG.aicore.tooling</code>)</td>
+<td>A separate service that turns PDFs and Office files into text (<code>TOOLING.extract</code>)</td>
+<td>Only for non-text, non-image files</td>
+</tr>
+<tr>
+<td><strong>Vector gateway / Qdrant</strong></td>
+<td>Knowledge base and RAG</td>
+<td>No</td>
+</tr>
+</tbody></table>
+<p><code>AICORE.extract</code> needs no persona, agent, or database table. It only needs at least one working engine.</p>
+<blockquote>
+<p><strong>Two things are called &quot;extract&quot;.</strong></p>
+<ul>
+<li><code>AICORE.extract(content, payload, ctx)</code> asks the LLM to pull <strong>structured fields</strong> out of content. It lives in <a href="../api/controllers/aicore/basics.js">basics.js</a>.</li>
+<li><code>TOOLING.extract(guid, source)</code> returns the <strong>plain text of a file</strong> from the tooling server. It lives in <a href="../api/controllers/tooling.js">tooling.js</a>. Knowledge ingestion uses it.</li>
+</ul>
+<p>Section 5 covers the first. Section 6 covers the second.</p>
+</blockquote>
+<hr>
+<h2 id="2-prerequisites">2. Prerequisites</h2>
+<ul>
+<li>The AppServer runs (see <a href="02-getting-started.html">§2 Getting Started</a>), with <code>config.json</code> copied from <a href="../config_sample.json">config_sample.json</a>.</li>
+<li>An API key for at least one engine:<ul>
+<li><strong>Claude</strong>: an Anthropic API key</li>
+<li><strong>OpenAI</strong>: an OpenAI API key (the only engine that supports <code>embed()</code>)</li>
+<li><strong>LogiksAI</strong>: your LogiksAI <code>url</code>, <code>apikey</code> and <code>appid</code></li>
+</ul>
+</li>
+<li>Redis (cache) reachable, as for the rest of the AppServer.</li>
+<li>Only for knowledge/RAG: a Vector-Gateway, and optionally Qdrant via <code>docker compose --profile ai up -d</code>.</li>
+</ul>
+<hr>
+<h2 id="3-enable-aicore">3. Enable AICore</h2>
+<p>Edit the <code>aicore</code> block in <code>config.json</code>. AICore is <strong>off by default</strong> (<code>&quot;enabled&quot;: false</code>).</p>
+<pre><code class="language-json">&quot;aicore&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;engines&quot;: [
+        { &quot;key&quot;: &quot;claude&quot;, &quot;driver&quot;: &quot;claude&quot;, &quot;priority&quot;: 1,
+          &quot;config&quot;: { &quot;apikey&quot;: &quot;sk-ant-...&quot;, &quot;model&quot;: &quot;claude-sonnet-5&quot; } },
+        { &quot;key&quot;: &quot;openai&quot;, &quot;driver&quot;: &quot;openai&quot;, &quot;priority&quot;: 2,
+          &quot;config&quot;: { &quot;apikey&quot;: &quot;sk-...&quot;, &quot;model&quot;: &quot;gpt-4.1&quot; } }
+    ],
+    &quot;defaultAgent&quot;: &quot;&quot;,
+    &quot;intentAgentMap&quot;: {},
+    &quot;retry&quot;:   { &quot;maxAttempts&quot;: 2, &quot;baseDelayMs&quot;: 200, &quot;timeoutMs&quot;: 30000 },
+    &quot;breaker&quot;: { &quot;failureThreshold&quot;: 3, &quot;cooldownMs&quot;: 30000 }
+}
+</code></pre>
+<h3 id="field-reference">Field reference</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>enabled</code></td>
+<td>Master switch. When <code>false</code>, <code>AICORE.initialize()</code> logs <code>AICore Disabled</code>.</td>
+</tr>
+<tr>
+<td><code>engines[]</code></td>
+<td>One entry per provider. <code>key</code> is the name personas refer to. <code>driver</code> is one of <code>logiksai</code>, <code>openai</code>, <code>claude</code>.</td>
+</tr>
+<tr>
+<td><code>engines[].priority</code></td>
+<td>Lower runs first. If an engine fails or its breaker is open, the next one is tried.</td>
+</tr>
+<tr>
+<td><code>engines[].config</code></td>
+<td>Driver settings. Claude and OpenAI take <code>apikey</code> and <code>model</code>. LogiksAI takes <code>url</code>, <code>apikey</code> and <code>appid</code>.</td>
+</tr>
+<tr>
+<td><code>retry</code></td>
+<td>Per-engine retry count, backoff and timeout.</td>
+</tr>
+<tr>
+<td><code>breaker</code></td>
+<td>Circuit breaker. After <code>failureThreshold</code> failures the engine is skipped for <code>cooldownMs</code>.</td>
+</tr>
+<tr>
+<td><code>defaultAgent</code>, <code>intentAgentMap</code></td>
+<td>Used only by <code>AICORE.sendMessage</code>, not by <code>extract</code>.</td>
+</tr>
+</tbody></table>
+<h3 id="notes">Notes</h3>
+<ul>
+<li>Keep API keys out of git. Use a private <code>config.json</code> and do not commit real keys. Do not paste them into <code>config_sample.json</code>.</li>
+<li>The sample file ships LogiksAI as priority 1 with empty credentials, so you must fill it in or remove it. LogiksAI&#39;s request mapping is still unverified against the real API, as noted in §9.2. For a first setup, use Claude or OpenAI.</li>
+<li>An unknown <code>driver</code> is logged and skipped. A missing <code>apikey</code> surfaces when the first call is made.</li>
+<li>Restart the AppServer after editing the config.</li>
+</ul>
+<h3 id="verify-the-boot">Verify the boot</h3>
+<p>The startup log should show:</p>
+<pre><code>AICore Initialized - engines: claude, openai
+</code></pre>
+<p>If it shows <code>AICore Disabled</code>, <code>enabled</code> is not <code>true</code> in the config being loaded. Check <code>CONFIG_FILE</code> in <code>.env</code>. If it shows <code>AICore Enabled but no supported engines configured</code>, <code>engines</code> is empty or has an unknown driver.</p>
+<hr>
+<h2 id="4-optional-database-tables-personas-agents-tasks-knowledge">4. Optional: database tables (personas, agents, tasks, knowledge)</h2>
+<p><code>AICORE.extract</code> does <strong>not</strong> need these. They are needed once you use agents, tasks or knowledge bases. They live in <code>appdb</code> and are defined in <a href="../misc/dbschema/schema_appdb_100.json">schema_appdb_100.json</a>:</p>
+<ul>
+<li><code>sys_ai_personas</code></li>
+<li><code>sys_ai_agents</code></li>
+<li><code>sys_ai_tasks</code></li>
+<li><code>sys_ai_knowledge</code></li>
+</ul>
+<p>Conversation history is written to <code>log_ai_conversations</code> and <code>log_ai_messages</code> in <code>logdb</code>. Enable <code>appdb</code> and <code>logdb</code> in <code>config.json</code> and apply the schema as you do for the rest of the platform.</p>
+<hr>
+<h2 id="5-using-aicoreextract">5. Using <code>AICORE.extract</code></h2>
+<h3 id="signature">Signature</h3>
+<pre><code class="language-js">const filled = await AICORE.extract(content, payload, ctx);
+</code></pre>
+<ul>
+<li><p><strong><code>content</code></strong> is what to read. It can be any of:</p>
+<table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&quot;some text&quot;</code></td>
+<td>Plain text</td>
+</tr>
+<tr>
+<td><code>{ text: &quot;...&quot; }</code></td>
+<td>Plain text, passed through</td>
+</tr>
+<tr>
+<td><code>{ fileId }</code> or <code>{ attachment }</code> (or a bare number)</td>
+<td>A stored file, resolved through <code>FILES.getFileById</code>. This needs <code>ctx.meta.user.guid</code>.</td>
+</tr>
+<tr>
+<td><code>{ mimeType, data }</code></td>
+<td>A buffer or base64 string, classified by its mime type</td>
+</tr>
+</tbody></table>
+</li>
+<li><p><strong><code>payload</code></strong> is the template. Every key in it is a field to extract. The values are defaults and also hint at the type or shape.</p>
+</li>
+<li><p><strong><code>ctx</code></strong> is the Moleculer context. <code>ctx.meta.user.guid</code> is needed when <code>content</code> is a file.</p>
+</li>
+<li><p><strong>Returns</strong> a clone of <code>payload</code> with matched keys filled in. A key the model could not find returns <code>null</code>. Keys that are missing from the model&#39;s reply keep their original value. Extra keys the model invents are discarded.</p>
+</li>
+</ul>
+<h3 id="example-text">Example: text</h3>
+<pre><code class="language-js">const result = await AICORE.extract(
+    &quot;Invoice INV-1042 from Acme Ltd, dated 2026-11-03, total $1,250.00 due in 30 days.&quot;,
+    { invoiceNo: &quot;&quot;, vendor: &quot;&quot;, date: &quot;&quot;, total: 0, dueDays: 0 },
+    ctx
+);
+// { invoiceNo: &quot;INV-1042&quot;, vendor: &quot;Acme Ltd&quot;, date: &quot;2026-11-03&quot;, total: 1250, dueDays: 30 }
+</code></pre>
+<h3 id="example-uploaded-file">Example: uploaded file</h3>
+<pre><code class="language-js">const result = await AICORE.extract({ fileId: 4821 }, { name: &quot;&quot;, email: &quot;&quot;, skills: [] }, ctx);
+</code></pre>
+<h3 id="supported-content-types">Supported content types</h3>
+<p><code>resolveContent</code> (<a href="../api/controllers/aicore/content.js">content.js</a>) accepts <strong>plain text</strong> (<code>text/*</code>, JSON, XML, CSV) and <strong>images</strong>. Images are read by the model&#39;s vision input. Anything else, including <strong>PDF, DOCX and XLSX, throws</strong>:</p>
+<pre><code>AICore: unsupported content type &#39;application/pdf&#39; - only plain text and images are supported today
+</code></pre>
+<p>To extract fields from a PDF or Office file, get its text first with the tooling server (section 6), then pass that text in:</p>
+<pre><code class="language-js">const text = await TOOLING.extract(guid, fileId, ctx);
+const result = await AICORE.extract(text, { invoiceNo: &quot;&quot;, total: 0 }, ctx);
+</code></pre>
+<h3 id="how-it-behaves">How it behaves</h3>
+<ul>
+<li>It runs through the same retry, timeout, circuit-breaker and fallback chain as every AICore call.</li>
+<li>It is a single model call with no tools. The model is told to reply with strict JSON only. If the reply is not valid JSON, the result is the unchanged template.</li>
+<li>Quality depends on the model. For critical fields, validate the output in your own code.</li>
+<li>Content is sent to the configured third-party LLM provider. Do not extract from data you may not send to that provider.</li>
+</ul>
+<h3 id="over-rest">Over REST</h3>
+<p>There is no dedicated <code>/ai/extract</code> route today. <code>extract</code> is exposed on the <code>AICORE</code> controller, so call it from a service or microapp <code>api.js</code>. On a Worker, <code>AICORE</code> is mirrored as a proxy, so the call forwards to the AppServer (<a href="02-getting-started.html">§2 Getting Started</a>). If you need an HTTP endpoint, wrap it in a small service action.</p>
+<hr>
+<h2 id="6-optional-tooling-server-toolingextract">6. Optional: tooling server (<code>TOOLING.extract</code>)</h2>
+<p>Set this up only if you need text from PDFs and Office files, or file ingestion into a knowledge base.</p>
+<h3 id="config">Config</h3>
+<p>Add to <code>CONFIG.aicore.tooling</code>. <code>aicore.enabled</code> must also be <code>true</code>.</p>
+<pre><code class="language-json">&quot;tooling&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;url&quot;: &quot;http://127.0.0.1:10005&quot;,
+    &quot;token&quot;: &quot;&quot;,
+    &quot;publicBaseUrl&quot;: &quot;http://appserver.lan:9999/&quot;,
+    &quot;timeoutMs&quot;: 60000,
+    &quot;extractTimeoutMs&quot;: 300000,
+    &quot;extractTool&quot;: &quot;unstructured_tool&quot;,
+    &quot;linkTtlSeconds&quot;: 1800
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>url</code></td>
+<td>Base URL of the tooling server (a FastAPI service). Required.</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>Sent as a Bearer header if set.</td>
+</tr>
+<tr>
+<td><code>publicBaseUrl</code></td>
+<td>The address the tooling server can reach this AppServer on. <strong>Set this when <code>base_url</code> is <code>localhost</code> or otherwise not reachable from the tooling server.</strong></td>
+</tr>
+<tr>
+<td><code>extractTool</code></td>
+<td>Server tool that does extraction. Default <code>unstructured_tool</code>.</td>
+</tr>
+<tr>
+<td><code>extractTimeoutMs</code></td>
+<td>Extraction timeout. Default 5 minutes. Extraction is synchronous and is not retried.</td>
+</tr>
+<tr>
+<td><code>linkTtlSeconds</code></td>
+<td>Lifetime of the temporary public download link.</td>
+</tr>
+<tr>
+<td><code>allowPrivateUrls</code></td>
+<td>Off by default. Lets <code>extract()</code> fetch URLs on private addresses. Turn it on only if you accept the risk.</td>
+</tr>
+</tbody></table>
+<h3 id="how-toolingextract-works">How <code>TOOLING.extract</code> works</h3>
+<p><code>TOOLING.extract(guid, source)</code> accepts a <code>files_tbl</code> id, a <code>path_uri</code>, or an <code>http(s)</code> URL. For a stored file, the AppServer publishes it as a temporary <code>/api/public/files/...</code> link. The tooling server downloads the file from that link, and the link is retired as soon as the call returns. The tooling server therefore <strong>must be able to reach the AppServer at <code>publicBaseUrl</code></strong>. A file with no text returns an empty string. A failing tool throws.</p>
+<h3 id="verify">Verify</h3>
+<ul>
+<li><code>GET /ai/tooling/health</code> (admin) reports whether the server answers and how many tools it lists.</li>
+<li>Or from code: <code>await TOOLING.health(guid)</code> returns <code>{ ok, ms, tools }</code>.</li>
+</ul>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AICore Disabled</code> at boot</td>
+<td><code>aicore.enabled</code> is not <code>true</code> in the loaded config.</td>
+</tr>
+<tr>
+<td><code>AICORE</code> or <code>extract</code> is undefined</td>
+<td>AICore failed to load. Check the boot log, then confirm the engine entries are valid.</td>
+</tr>
+<tr>
+<td>Auth or 401 errors from a provider</td>
+<td>Wrong or empty <code>apikey</code> for that engine. The call falls through to the next priority engine if there is one.</td>
+</tr>
+<tr>
+<td>Every engine skipped</td>
+<td>Circuit breakers are open after repeated failures. Wait <code>cooldownMs</code>, fix the key or network, or raise <code>failureThreshold</code>.</td>
+</tr>
+<tr>
+<td><code>unsupported content type &#39;application/pdf&#39;</code></td>
+<td><code>AICORE.extract</code> handles text and images only. Convert with <code>TOOLING.extract</code> first (section 6).</td>
+</tr>
+<tr>
+<td><code>requires ctx.meta.user.guid</code></td>
+<td>You passed a <code>fileId</code> without a user context. Pass the real <code>ctx</code>.</td>
+</tr>
+<tr>
+<td>Result equals the template</td>
+<td>The model returned non-JSON or none of your keys. Use clearer key names and a more specific template.</td>
+</tr>
+<tr>
+<td><code>TOOLING.extract</code> throws &quot;not configured&quot;</td>
+<td><code>aicore.enabled</code>, <code>tooling.enabled</code> and <code>tooling.url</code> must all be set. Restart after changing them.</td>
+</tr>
+<tr>
+<td>Tooling server cannot download the file</td>
+<td><code>publicBaseUrl</code> is wrong or unreachable from the tooling server.</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="8-setup-checklist">8. Setup checklist</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>aicore.enabled: true</code> in the config the server actually loads</li>
+<li><input disabled="" type="checkbox"> At least one engine with a valid <code>apikey</code> (and <code>model</code>)</li>
+<li><input disabled="" type="checkbox"> Engine priorities set the way you want fallback to run</li>
+<li><input disabled="" type="checkbox"> Server restarted, and the log shows <code>AICore Initialized - engines: ...</code></li>
+<li><input disabled="" type="checkbox"> <code>AICORE.extract(&quot;text&quot;, { field: &quot;&quot; }, ctx)</code> returns the field filled in</li>
+<li><input disabled="" type="checkbox"> If PDFs or Office files are needed: tooling server running, <code>tooling.enabled</code>, <code>url</code>, <code>publicBaseUrl</code> set, and <code>/ai/tooling/health</code> returns <code>ok</code></li>
+<li><input disabled="" type="checkbox"> If using agents, tasks or knowledge: the <code>sys_ai_*</code> tables exist in <code>appdb</code></li>
+</ul>
+<p>Sample code for agents and tasks is in <a href="../misc/examples/aicore-usage.js">misc/examples/aicore-usage.js</a>. Tests are in <a href="../tests/unit/aicore-basics.test.js">tests/unit/aicore-basics.test.js</a> and <a href="../tests/unit/tooling.test.js">tests/unit/tooling.test.js</a>.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="13-template-engine.html"><span>← Previous</span><strong>13. Template Engine</strong></a><a class="pn next" href="data-flow-diagram.html"><span>Next →</span><strong>Data Flow Diagram</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-what-you-are-setting-up">1. What you are setting up</a></li><li class="lvl2"><a href="#2-prerequisites">2. Prerequisites</a></li><li class="lvl2"><a href="#3-enable-aicore">3. Enable AICore</a></li><li class="lvl3"><a href="#field-reference">Field reference</a></li><li class="lvl3"><a href="#notes">Notes</a></li><li class="lvl3"><a href="#verify-the-boot">Verify the boot</a></li><li class="lvl2"><a href="#4-optional-database-tables-personas-agents-tasks-knowledge">4. Optional: database tables (personas, agents, tasks, knowledge)</a></li><li class="lvl2"><a href="#5-using-aicoreextract">5. Using AICORE.extract</a></li><li class="lvl3"><a href="#signature">Signature</a></li><li class="lvl3"><a href="#example-text">Example: text</a></li><li class="lvl3"><a href="#example-uploaded-file">Example: uploaded file</a></li><li class="lvl3"><a href="#supported-content-types">Supported content types</a></li><li class="lvl3"><a href="#how-it-behaves">How it behaves</a></li><li class="lvl3"><a href="#over-rest">Over REST</a></li><li class="lvl2"><a href="#6-optional-tooling-server-toolingextract">6. Optional: tooling server (TOOLING.extract)</a></li><li class="lvl3"><a href="#config">Config</a></li><li class="lvl3"><a href="#how-toolingextract-works">How TOOLING.extract works</a></li><li class="lvl3"><a href="#verify">Verify</a></li><li class="lvl2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="lvl2"><a href="#8-setup-checklist">8. Setup checklist</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

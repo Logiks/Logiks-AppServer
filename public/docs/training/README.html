@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer Training · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="developer-training">Developer Training</h1>
+<p>This folder is the onboarding curriculum for developers building on Logiks MicroApps. Where chapters 1–8 in <a href="../00-index.html">../00-index.md</a> document <em>how the framework works</em>, this track teaches <em>how to build well</em> on it — the prerequisites, a phased plan, and the engineering principles behind good plugins.</p>
+<p>The business-facing layer this track focuses on — forms, reports, dashboards, menus, components — is exactly what lives inside a plugin&#39;s UI folders (<code>plugins/&lt;id&gt;/forms/</code>, <code>reports/</code>, <code>dashboards/</code>, <code>pages/</code>, <code>component/</code>, <code>menu/</code>) and is served through the plugin&#39;s <code>source</code> action. So everything here is built <em>inside a plugin</em>, as defined in <a href="../04-microapps.html">§4 MicroApp / Plugin</a>.</p>
+<h2 id="reading-order">Reading order</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>File</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>★</td>
+<td><a href="quickstart.html">quickstart.md</a></td>
+<td><strong>Start here if you&#39;re new</strong> — a one-page rundown of the whole plan</td>
+</tr>
+<tr>
+<td>0</td>
+<td><a href="0-prerequisites.html">0-prerequisites.md</a></td>
+<td>Skills to have before starting, a 1-week prep schedule, and a readiness matrix</td>
+</tr>
+<tr>
+<td>1</td>
+<td><a href="1-training-plan.html">1-training-plan.md</a></td>
+<td>A 6-week phased plan with hands-on tasks, mini-projects, and assessments</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="2-basic-rules.html">2-basic-rules.md</a></td>
+<td>Maintainability rules: naming conventions, folder structure, error handling</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="3-design-principles.html">3-design-principles.md</a></td>
+<td>Core design principles <strong>1–16</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="4-advanced.html">4-advanced.md</a></td>
+<td>Advanced principles <strong>17–33</strong> (continues the sequence from file 3)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="more.html">more.md</a></td>
+<td>A forward-looking list of advanced topics for after the main track</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="6-building-blocks.html">6-building-blocks.md</a></td>
+<td><strong>Reference</strong>: the actual definition syntax for reports, forms, dashboards, automation &amp; custom React components (backs the Phase 2–6 hands-on work)</td>
+</tr>
+</tbody></table>
+<p>The design principles are one continuous sequence: <strong>1–16</strong> in file 3, <strong>17–33</strong> in file 4. File 5 is a separate roadmap list, not part of that numbering. File 6 is reference material, not a principle.</p>
+<h2 id="how-the-principles-map-to-the-framework">How the principles map to the framework</h2>
+<p>The principles in files 3–4 are general enterprise-engineering ideas; here is where each lands in the Logiks plugin model:</p>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>In Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Component-based / reuse</td>
+<td><code>api.js</code> functions are cluster-wide service actions (<code>&lt;plugin&gt;.&lt;fn&gt;</code>); reuse via <code>_call(...)</code> (<a href="../04-microapps.html#44-how-a-microapp-runtime-service-works">§4.4</a>, <a href="../04-microapps.html#45-cluster-wide-reuse">§4.5</a>)</td>
+</tr>
+<tr>
+<td>Separation of concerns</td>
+<td>Logic in <code>api.js</code>, exposure in <code>routes.json</code>, rendering in UI folders served by the <code>source</code> action</td>
+</tr>
+<tr>
+<td>Configuration-driven</td>
+<td><code>logiks.json</code> (<code>policies</code>, <code>navigation</code>) and <code>routes.json</code> (<code>data</code>) wire behaviour through config</td>
+</tr>
+<tr>
+<td>Event-driven</td>
+<td><code>routes.json</code> <code>events</code> map subscribes to topics; <code>ctx.emit(...)</code> publishes (<a href="../08-event-system.html">§8</a>)</td>
+</tr>
+<tr>
+<td>RBAC / authorization</td>
+<td><code>logiks.json</code> <code>policies</code> map, enforced by the <code>RBAC</code> controller; menus gated via <code>to_check: &quot;policy#&lt;key&gt;&quot;</code></td>
+</tr>
+<tr>
+<td>Validation / data integrity</td>
+<td>Route <code>params</code> in <code>routes.json</code> are validated before the handler runs</td>
+</tr>
+<tr>
+<td>Data access</td>
+<td>The <code>_DB</code> global (and other mirrored AppServer helpers) rather than raw SQL in handlers</td>
+</tr>
+<tr>
+<td>Per-plugin schema / migration</td>
+<td><code>dbschema/schema_*.json</code> applied by <code>DBMIGRATOR</code> on Worker boot (<a href="../04-microapps.html#47-per-plugin-db-migration">§4.7</a>)</td>
+</tr>
+<tr>
+<td>Configuration vs customization</td>
+<td>Config → extend with your own plugin → reuse via <code>_call</code> → avoid core changes; plugins hot-plug without touching the runtime</td>
+</tr>
+<tr>
+<td>Distributed runtime / scalability</td>
+<td>Plugins run on Workers that join the cluster bus and are reachable cluster-wide (<a href="../05-workers.html">§5</a>)</td>
+</tr>
+</tbody></table>
+<h2 id="prerequisite-reading">Prerequisite reading</h2>
+<p>Before starting file 1, skim <a href="../01-introduction.html">§1 Introduction</a>, <a href="../02-getting-started.html">§2 Getting Started</a>, and <a href="../04-microapps.html">§4 MicroApp / Plugin</a> so the principles below have concrete mechanics to attach to.</p>
+</article>
+    <nav class="prevnext"><span class="pn empty"></span><a class="pn next" href="../training/quickstart.html"><span>Next →</span><strong>Training Quickstart (for new developers)</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#reading-order">Reading order</a></li><li class="lvl2"><a href="#how-the-principles-map-to-the-framework">How the principles map to the framework</a></li><li class="lvl2"><a href="#prerequisite-reading">Prerequisite reading</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

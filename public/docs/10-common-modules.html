@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Common Modules · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="10-common-modules">10. Common Modules</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong>. These are the ready-made modules the framework ships in the <strong>Setup MicroApp</strong>. Knowing them is not optional — reusing them is how you avoid rebuilding user management, dropdowns, settings, menus, vendors, scheduling, webhooks, and notifications by hand.</p>
+</blockquote>
+<p>Each module is an <strong>admin UI</strong> (configured in the Setup MicroApp) backed by an AppServer <strong>controller/helper</strong> (autoloaded as an <code>UPPER_CASE</code> global, see <a href="03-framework-fundamentals.html">§3</a>) and one or more <strong><code>appdb</code> tables</strong>. You <em>configure</em> these through the admin UI and <em>consume</em> the result from your plugin — e.g. a <code>datalists</code> entry becomes a form dropdown, a <code>menuManager</code> entry becomes navigation, a <code>vendorManager</code> entry becomes a messaging driver.</p>
+<hr>
+<h2 id="101-security">10.1 Security</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+<th>Backing</th>
+<th>Table(s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>userManager</code></td>
+<td>User / access management</td>
+<td><a href="../api/controllers/users.js">users.js</a> (<code>USERS</code>), <a href="../api/services/me.service.js">me.service.js</a>, <a href="../api/services/auth.service.js">auth.service.js</a></td>
+<td><code>lgks_users</code>, <code>user_settings</code>, <code>lgks_mfa</code></td>
+</tr>
+<tr>
+<td><code>userGroups</code></td>
+<td>User teams / group management</td>
+<td><code>USERS</code></td>
+<td><code>lgks_users_group</code></td>
+</tr>
+<tr>
+<td><code>userRoles</code></td>
+<td>Roles &amp; permissions for RBAC</td>
+<td><a href="../api/controllers/rbac.js">rbac.js</a> (<code>RBAC</code>)</td>
+<td><code>lgks_roles</code>, <code>lgks_rolemodel</code>, <code>lgks_privileges</code>, <code>lgks_access</code>, <code>lgks_scopes</code></td>
+</tr>
+<tr>
+<td><code>deviceManager</code></td>
+<td>Device identification &amp; locking (optional)</td>
+<td>auth/MFA flow</td>
+<td><code>lgks_mfa</code>, <code>lgks_security_iplist</code></td>
+</tr>
+<tr>
+<td><code>bizStaff</code></td>
+<td>User → company-staff mapping for permission control</td>
+<td>Profile/business plugin (admin-driven)</td>
+<td>plugin tables</td>
+</tr>
+</tbody></table>
+<p>RBAC is the enforcement layer behind all of these — a plugin declares access keys in its <code>logiks.json</code> <code>policies</code> map (<a href="04-microapps.html">§4</a>), and <code>RBAC</code> checks them against the roles/privileges configured here.</p>
+<hr>
+<h2 id="102-masters">10.2 Masters</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+<th>Backing</th>
+<th>Table(s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>datalists</code></td>
+<td>Master dropdown manager — controls <strong>every</strong> dropdown in the system</td>
+<td>data/lists layer</td>
+<td><code>do_lists</code></td>
+</tr>
+</tbody></table>
+<p>This is the source for form <code>dataSelector</code> fields: a field&#39;s <code>groupid</code> names a list managed here (<a href="training/6-building-blocks.html#63-forms">§6.3 Forms</a>). Define a dropdown once in <code>datalists</code> and reuse it across every form/report.</p>
+<hr>
+<h2 id="103-setup">10.3 Setup</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+<th>Backing</th>
+<th>Table(s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>environment</code></td>
+<td>Environment variables across the system (DB queries, ctx, AI, …)</td>
+<td><a href="../api/controllers/env.js">env.js</a> (<code>ENV</code>)</td>
+<td><code>lgks_environment</code></td>
+</tr>
+<tr>
+<td><code>ctrlCenter</code></td>
+<td>Control parameters — manages endpoints and runtime parameters</td>
+<td><a href="../api/controllers/settings.js">settings.js</a>; <code>ctrlcenter</code> actions in <a href="../api/services/utils.service.js">utils.service.js</a></td>
+<td><code>lgks_ctrlcenter</code></td>
+</tr>
+<tr>
+<td><code>sysSettings</code></td>
+<td>System-wide settings (portal shutdown, etc.)</td>
+<td><code>SETTINGS</code> (<a href="../api/controllers/settings.js">settings.js</a>)</td>
+<td><code>sys_settings</code>, <code>lgks_settings</code></td>
+</tr>
+<tr>
+<td><code>keyManager</code></td>
+<td>Primary secret management — controls keys generated across the system</td>
+<td><a href="../api/controllers/keyManager.js">keyManager.js</a> (<code>KEYMANAGER</code>)</td>
+<td><code>lgks_apikeys</code></td>
+</tr>
+<tr>
+<td><code>vendorManager</code></td>
+<td>Vendor management by class (messaging, payment gateway, email, …)</td>
+<td><a href="../api/controllers/vendors.js">vendors.js</a> (<code>VENDORS</code>)</td>
+<td><code>sys_vendors</code></td>
+</tr>
+<tr>
+<td><code>topbars</code></td>
+<td>Landing card/group top-bar menu management</td>
+<td>navigation layer</td>
+<td><code>do_topbars</code></td>
+</tr>
+<tr>
+<td><code>menuManager</code></td>
+<td>Navigation controls for the whole system, grouped by <code>menuid</code></td>
+<td><a href="../api/controllers/navigator.js">navigator.js</a> (<code>NAVIGATOR</code>)</td>
+<td>plugin <code>menus/</code> + <code>do_topbars</code></td>
+</tr>
+</tbody></table>
+<p><code>vendorManager</code> is what the <a href="../api/helpers/messaging.js"><code>MESSAGING</code></a> helper reads to build its drivers (email/SMS/API/payment) — you configure a vendor here, then send through it without touching credentials in code. <code>menuManager</code>/<code>NAVIGATOR</code> filters navigation per user privilege, complementing the <code>navigation</code> block in a plugin&#39;s <code>logiks.json</code>.</p>
+<hr>
+<h2 id="104-advanced">10.4 Advanced</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+<th>Backing</th>
+<th>Table(s)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>automator</code></td>
+<td>Scheduled or triggered jobs that drive automation across modules</td>
+<td><a href="../api/controllers/autojobs.js">autojobs.js</a> (<code>AUTOJOBS</code>)</td>
+<td><code>lgks_autojobs</code>, <code>sys_workflows</code></td>
+</tr>
+<tr>
+<td><code>Templates</code></td>
+<td>Printable documents / PDF generation</td>
+<td><a href="../api/helpers/templates.js">templates.js</a> (<code>TEMPLATES</code>)</td>
+<td><code>do_templates</code></td>
+</tr>
+<tr>
+<td><code>MsgTemplates</code></td>
+<td>SMS / WhatsApp message templates</td>
+<td><code>MESSAGING</code> + templates</td>
+<td><code>do_templates</code>, <code>sys_notifications</code></td>
+</tr>
+<tr>
+<td><code>ManageWebhooks</code></td>
+<td>Inbound API calls — callbacks/webhooks with auth &amp; whitelisting</td>
+<td><a href="../api/controllers/webhooks.js">webhooks.js</a> (<code>WEBHOOKS</code>) + <a href="../api/services/webhooks.service.js">webhooks.service.js</a></td>
+<td><code>sys_webhooks</code>, <code>lgks_security_iplist</code></td>
+</tr>
+<tr>
+<td><code>NotificationMatrix</code></td>
+<td>Sends SMS/WhatsApp/email on triggers; lets users edit the messages</td>
+<td><code>MESSAGING</code> (<a href="../api/helpers/messaging.js">messaging.js</a>)</td>
+<td><code>sys_notifications</code></td>
+</tr>
+</tbody></table>
+<p>These are the automation backbone documented in <a href="training/6-building-blocks.html#65-hooks--workflow-automation">§6.5 Hooks &amp; Workflow Automation</a>: <code>automator</code> runs scheduled/triggered jobs, <code>NotificationMatrix</code> + <code>MsgTemplates</code> + <code>vendorManager</code> deliver the messages, and <code>ManageWebhooks</code> receives inbound calls. Form <code>postsubmit</code> hooks (<code>bizflow</code>) typically fire these.</p>
+<hr>
+<h2 id="how-developers-consume-these">How developers consume these</h2>
+<p>You rarely call these modules directly — you <strong>configure</strong> them and the framework wires them in:</p>
+<table>
+<thead>
+<tr>
+<th>You want to…</th>
+<th>Use the module</th>
+<th>It shows up as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add a dropdown to a form</td>
+<td><code>datalists</code></td>
+<td>a <code>dataSelector</code> <code>groupid</code> (<a href="training/6-building-blocks.html#63-forms">§6.3</a>)</td>
+</tr>
+<tr>
+<td>Add a menu/landing card</td>
+<td><code>menuManager</code> / <code>topbars</code></td>
+<td>navigation filtered by privilege</td>
+</tr>
+<tr>
+<td>Restrict who can do what</td>
+<td><code>userRoles</code> + <code>logiks.json</code> <code>policies</code></td>
+<td><code>RBAC</code> checks (<a href="04-microapps.html">§4</a>)</td>
+</tr>
+<tr>
+<td>Send an email/SMS on an event</td>
+<td><code>vendorManager</code> + <code>NotificationMatrix</code></td>
+<td>a <code>MESSAGING</code> driver call</td>
+</tr>
+<tr>
+<td>Run something on a schedule</td>
+<td><code>automator</code></td>
+<td>an entry in <code>lgks_autojobs</code></td>
+</tr>
+<tr>
+<td>Accept an external callback</td>
+<td><code>ManageWebhooks</code></td>
+<td>a <code>WEBHOOKS</code> endpoint</td>
+</tr>
+<tr>
+<td>Generate a PDF/printable</td>
+<td><code>Templates</code></td>
+<td>a <code>TEMPLATES</code> render</td>
+</tr>
+<tr>
+<td>Read a config value</td>
+<td><code>environment</code> / <code>ctrlCenter</code> / <code>sysSettings</code></td>
+<td><code>ENV</code> / <code>SETTINGS</code> globals</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>Note on scope:</strong> these modules&#39; <strong>admin UIs</strong> live in the Setup MicroApp (a plugin, outside this repo). The <strong>backings</strong> above — controllers, helpers, and <code>appdb</code> tables — are in this AppServer repo and are what your plugin actually talks to. The exact admin-UI configuration screens are documented with the Setup MicroApp.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="09-ai-layer.html"><span>← Previous</span><strong>9. AI Layer</strong></a><a class="pn next" href="11-audit-logs.html"><span>Next →</span><strong>11. Audit &amp; Logs</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#101-security">10.1 Security</a></li><li class="lvl2"><a href="#102-masters">10.2 Masters</a></li><li class="lvl2"><a href="#103-setup">10.3 Setup</a></li><li class="lvl2"><a href="#104-advanced">10.4 Advanced</a></li><li class="lvl2"><a href="#how-developers-consume-these">How developers consume these</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basic Rules to Work in the Framework · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="basic-rules-to-work-in-the-framework">Basic Rules to Work in the Framework</h1>
+<p>As enterprise applications evolve over time, the ability to maintain, troubleshoot, and enhance them efficiently becomes just as important as building them. Well-structured and maintainable systems reduce technical debt, improve team productivity, and make future enhancements safer and faster. Developers must therefore follow established maintainability principles such as consistent naming conventions, organized folder structures, reusable utilities, clear documentation, and uniform coding standards. Equally important is adopting a robust error-handling philosophy, ensuring that applications can gracefully handle user mistakes, system failures, API issues, and unexpected conditions through proper logging, retry mechanisms, and structured exception management. Together, these practices form the foundation of reliable, scalable, and sustainable enterprise software.</p>
+<h1 id="maintainability-philosophy">Maintainability Philosophy</h1>
+<p>Most important in long-term enterprise systems.</p>
+<h2 id="must-learn">Must Learn</h2>
+<h3 id="naming-conventions">Naming conventions</h3>
+<p>These mirror how the framework actually loads and registers things — follow them or the runtime will resolve names you did not intend (see <a href="../04-microapps.html">§4 MicroApp / Plugin</a>).</p>
+<ul>
+<li><strong>Plugin (folder) names</strong> — lowercase, no spaces or special characters (e.g. <code>demo</code>, <code>billing</code>). The folder name <em>is</em> the pluginID, and the loader registers the service under a lowercased name regardless, so always author it lowercase.</li>
+<li><strong>Fixed plugin files</strong> — <code>logiks.json</code>, <code>api.js</code>, and <code>routes.json</code> use exactly those lowercase names; the loader looks them up by name.</li>
+<li><strong>JS source files</strong> (helpers, controllers, <code>api.js</code> modules) — camelCase, no spaces or special characters (e.g. <code>cacheMap.js</code>, <code>dbMigrator.js</code>, <code>ruleEngine.js</code>).</li>
+<li><strong>Functions, variables, and methods</strong> — camelCase, no spaces or special characters.</li>
+<li><strong>Global helpers and controllers</strong> — autoloaded as <code>UPPER_CASE</code> globals; primary/native ones are prefixed with <code>_</code> (e.g. <code>_DB</code>, <code>_CACHE</code>, <code>_ENV</code>).</li>
+<li><strong>API endpoints / route paths</strong> — lowercase, no spaces or special characters (e.g. <code>/invoices</code>, <code>/create</code>). A route is exposed at <code>/api/services/&lt;plugin&gt;&lt;path&gt;</code>.</li>
+<li><strong>Database, table, and column names</strong> — lowercase, no spaces or special characters. Namespace a plugin&#39;s own tables with its pluginID (<code>&lt;plugin&gt;_invoices</code>) to avoid collisions in shared databases.</li>
+</ul>
+<h3 id="folder-structure">Folder structure</h3>
+<ul>
+<li>The plugin folder structure must be followed strictly (manifest at the root, <code>api.js</code>, <code>routes.json</code>, <code>dbschema/</code>, <code>www/</code>, and the UI folders), otherwise the loader cannot bind the plugin&#39;s services, routes, and assets. See <a href="../04-microapps.html#42-anatomy-of-a-plugin-folder">§4.2 Anatomy of a Plugin Folder</a>.</li>
+</ul>
+<h3 id="code-consistency">Code consistency</h3>
+<ul>
+<li>Naming Standards – Use uniform naming conventions for variables, functions, classes, APIs, database objects, and configuration files.</li>
+<li>Coding Style – Follow agreed formatting rules, indentation, spacing, line lengths, and code structure.</li>
+<li>Design Patterns – Apply common architectural and implementation patterns consistently throughout the system.</li>
+<li>Error Handling – Use standardized approaches for validation, exception handling, logging, and user feedback.</li>
+<li>API Responses – Maintain consistent request and response structures across all services.</li>
+<li>File Organization – Follow a predefined folder and module structure for easy navigation.</li>
+<li>Documentation Standards – Ensure comments, code documentation, and technical specifications follow common guidelines.</li>
+<li>Reusable Components – Prefer shared utilities and common libraries over duplicate implementations.</li>
+</ul>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li>Functional Documentation – Document business objectives, workflows, user journeys, and expected system behavior.</li>
+<li>Technical Documentation – Maintain architecture diagrams, module interactions, database schemas, and integration details.</li>
+<li>API Documentation – Clearly define endpoints, request/response formats, authentication methods, and error codes.</li>
+<li>Business Rules Documentation – Record validations, calculations, approval processes, and decision logic.</li>
+<li>Configuration Documentation – Document environment variables, application settings, feature flags, and deployment configurations.</li>
+<li>Deployment Documentation – Maintain installation, deployment, upgrade, rollback, and recovery procedures.</li>
+<li>Operational Documentation – Provide monitoring, troubleshooting, backup, maintenance, and support guidelines.</li>
+<li>Change Documentation – Record release notes, breaking changes, migrations, and major architectural decisions.</li>
+<li>Knowledge Transfer Documentation – Ensure sufficient information exists for new developers to understand and maintain the system.</li>
+<li>Documentation Maintenance – Keep documentation synchronized with system changes and treat it as part of the development lifecycle.</li>
+</ul>
+<h3 id="reusable-utilities">Reusable utilities</h3>
+<ul>
+<li>Common Functionality – Extract frequently used logic into shared utilities instead of duplicating code across modules.</li>
+<li>Single Source of Truth – Maintain one implementation for common operations such as validation, formatting, calculations, and data transformations.</li>
+<li>Modularity – Design utilities to be independent, focused, and reusable across different applications and modules.</li>
+<li>Standardization – Use common utility libraries for logging, error handling, API communication, authentication, and configuration management.</li>
+<li>Configurability – Build utilities that can be adapted through parameters or configuration rather than requiring code modifications.</li>
+<li>Encapsulation – Hide implementation details and expose clear, well-defined interfaces for consumers.</li>
+<li>Documentation – Clearly document utility purpose, inputs, outputs, dependencies, and usage examples.</li>
+<li>Testing – Ensure reusable utilities are thoroughly tested since defects can impact multiple parts of the system.</li>
+<li>Versioning – Manage changes carefully to maintain backward compatibility for dependent modules.</li>
+<li>Dependency Management – Minimize unnecessary dependencies and avoid creating tightly coupled utility libraries.</li>
+</ul>
+<h3 id="error-handling-philosophy">Error Handling Philosophy</h3>
+<p>Enterprise systems must fail gracefully.</p>
+<ul>
+<li>User Errors – Validate inputs early and provide clear, actionable messages that help users correct mistakes without exposing technical details.</li>
+<li>System Errors – Handle unexpected failures gracefully, prevent application crashes, and ensure system stability under adverse conditions.</li>
+<li>API Failures – Anticipate network issues, timeouts, invalid responses, and service unavailability with appropriate fallback mechanisms.</li>
+<li>Retry Logic – Implement controlled retries for transient failures while preventing duplicate processing and unintended side effects.</li>
+<li>Logging – Record meaningful events, warnings, and errors with sufficient context to support monitoring, auditing, troubleshooting, and root-cause analysis.</li>
+<li>Exception Management – Use standardized exception handling patterns and avoid unhandled errors propagating to end users.</li>
+<li>Error Classification – Differentiate between validation errors, business rule violations, system failures, and integration issues for appropriate handling.</li>
+<li>User Feedback – Present user-friendly error messages while capturing detailed technical information in logs.</li>
+<li>Recovery Mechanisms – Design systems to recover from failures through retries, rollbacks, compensation actions, or manual intervention processes.</li>
+<li>Observability – Ensure errors, performance issues, and critical events are visible through logs, metrics, alerts, and monitoring systems.</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/1-training-plan.html"><span>← Previous</span><strong>Developer Training Plan</strong></a><a class="pn next" href="../training/3-design-principles.html"><span>Next →</span><strong>Design Principles</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#must-learn">Must Learn</a></li><li class="lvl3"><a href="#naming-conventions">Naming conventions</a></li><li class="lvl3"><a href="#folder-structure">Folder structure</a></li><li class="lvl3"><a href="#code-consistency">Code consistency</a></li><li class="lvl3"><a href="#documentation">Documentation</a></li><li class="lvl3"><a href="#reusable-utilities">Reusable utilities</a></li><li class="lvl3"><a href="#error-handling-philosophy">Error Handling Philosophy</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

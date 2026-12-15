@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Principles · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="design-principles">Design Principles</h1>
+<p>For enterprise application development, knowing only coding is not enough.
+The developer also needs to understand:</p>
+<ul>
+<li>UI/UX behavior</li>
+<li>Business workflows</li>
+<li>Data architecture</li>
+<li>Reusability</li>
+<li>Scalability</li>
+<li>Event-driven design</li>
+<li>Security</li>
+<li>State management</li>
+</ul>
+<p>These are the core design and engineering principles behind systems involving:</p>
+<ul>
+<li>Reports</li>
+<li>Forms</li>
+<li>Workflows</li>
+<li>Dashboards</li>
+<li>Automation</li>
+<li>Hooks</li>
+<li>APIs</li>
+<li>Enterprise CRUD systems</li>
+</ul>
+<hr>
+<h1 id="1-component-based-design-thinking">1. Component-Based Design Thinking</h1>
+<h2 id="principle">Principle</h2>
+<p>Everything should be reusable and modular.</p>
+<h3 id="must-understand">Must Understand</h3>
+<ul>
+<li>Reusable forms</li>
+<li>Reusable report configs</li>
+<li>Shared validation logic</li>
+<li>Shared APIs</li>
+<li>Shared UI components</li>
+</ul>
+<h3 id="example">Example</h3>
+<p>Instead of:</p>
+<pre><code class="language-js">createUserForm()
+createVendorForm()
+</code></pre>
+<p>Think:</p>
+<pre><code class="language-js">createForm(config)
+</code></pre>
+<blockquote>
+<p><strong>In Logiks:</strong> a plugin&#39;s <code>api.js</code> functions are registered as cluster-wide service actions (<code>&lt;plugin&gt;.&lt;fn&gt;</code>), so shared logic is written once and reused by any other plugin via <code>_call(&quot;&lt;plugin&gt;.&lt;fn&gt;&quot;, params)</code> — see <a href="../04-microapps.html#44-how-a-microapp-runtime-service-works">§4.4</a>.</p>
+</blockquote>
+<hr>
+<h1 id="2-separation-of-concerns-very-important">2. Separation of Concerns (Very Important)</h1>
+<h2 id="principle-1">Principle</h2>
+<p>UI, business logic, and data logic should remain separated.</p>
+<hr>
+<h2 id="correct-architecture">Correct Architecture</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UI</td>
+<td>Rendering</td>
+</tr>
+<tr>
+<td>Service/API</td>
+<td>Data fetching</td>
+</tr>
+<tr>
+<td>Business Logic</td>
+<td>Rules</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Storage</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="wrong-approach">Wrong Approach</h2>
+<p>Putting:</p>
+<ul>
+<li>validations</li>
+<li>API calls</li>
+<li>SQL</li>
+<li>UI manipulation
+inside one file.</li>
+</ul>
+<blockquote>
+<p><strong>In Logiks:</strong> the plugin layout enforces this split — business logic lives in <code>api.js</code>, exposure/addressing in <code>routes.json</code>, and rendering in the UI folders (<code>pages/</code>, <code>forms/</code>, <code>component/</code>) served through the <code>source</code> action. Data access goes through the <code>_DB</code> global rather than raw SQL in the handler.</p>
+</blockquote>
+<hr>
+<h1 id="3-configuration-driven-development">3. Configuration-Driven Development</h1>
+<p>This is critical for metadata-driven frameworks like Logiks.</p>
+<h2 id="principle-2">Principle</h2>
+<p>Behavior should come from metadata/config rather than hardcoded logic.</p>
+<h3 id="example-1">Example</h3>
+<p>Instead of:</p>
+<pre><code class="language-js">if(role==&quot;admin&quot;) showDelete()
+</code></pre>
+<p>Prefer:</p>
+<pre><code class="language-json">{
+  &quot;permissions&quot;: {
+    &quot;delete&quot;: [&quot;admin&quot;]
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>In Logiks:</strong> this is the native model. <code>logiks.json</code> declares <code>policies</code> and <code>navigation</code>, and <code>routes.json</code> maps a path&#39;s <code>data</code> to a controller (or returns static data) — behaviour is wired through config, not hardcoded. Menu visibility is gated by <code>to_check: &quot;policy#&lt;key&gt;&quot;</code> against the policy map.</p>
+</blockquote>
+<hr>
+<h1 id="4-event-driven-architecture">4. Event-Driven Architecture</h1>
+<p>This training includes:</p>
+<ul>
+<li>hooks</li>
+<li>webhooks</li>
+<li>notifications</li>
+<li>automation</li>
+<li>post-submit actions</li>
+</ul>
+<p>So understanding event systems is essential.</p>
+<blockquote>
+<p><strong>In Logiks:</strong> a plugin subscribes to cluster event topics through the <code>events</code> map in <code>routes.json</code> (topic → controller), and publishes with <code>ctx.emit(&quot;&lt;topic&gt;&quot;, payload)</code>. Events fan out across the whole cluster by default — see <a href="../08-event-system.html">§8 Event System</a>.</p>
+</blockquote>
+<hr>
+<h2 id="must-know-concepts">Must Know Concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Trigger</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>onLoad</td>
+<td>Form opened</td>
+</tr>
+<tr>
+<td>onChange</td>
+<td>Field changed</td>
+</tr>
+<tr>
+<td>preSubmit</td>
+<td>Before save</td>
+</tr>
+<tr>
+<td>postSubmit</td>
+<td>After save</td>
+</tr>
+<tr>
+<td>webhook</td>
+<td>External trigger</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="key-principle">Key Principle</h2>
+<p>Actions should react to events, not tightly coupled code.</p>
+<hr>
+<h1 id="5-state-management-concepts">5. State Management Concepts</h1>
+<p>Very important for:</p>
+<ul>
+<li>forms</li>
+<li>dashboards</li>
+<li>reports</li>
+<li>popup systems</li>
+</ul>
+<hr>
+<h2 id="must-understand-1">Must Understand</h2>
+<ul>
+<li>Current form state</li>
+<li>Dirty state</li>
+<li>Session variables</li>
+<li>Filters state</li>
+<li>User context</li>
+<li>Cache/state persistence</li>
+</ul>
+<hr>
+<h2 id="example-2">Example</h2>
+<p>Changing Contractor:</p>
+<ul>
+<li>resets Site</li>
+<li>reloads API</li>
+<li>updates validation</li>
+</ul>
+<p>This is state dependency.</p>
+<hr>
+<h1 id="6-ux-design-principles">6. UX Design Principles</h1>
+<p>Enterprise apps fail mostly because of bad UX.</p>
+<hr>
+<h2 id="important-ux-concepts">Important UX Concepts</h2>
+<h3 id="a-progressive-disclosure">a) Progressive Disclosure</h3>
+<p>Show only relevant fields.</p>
+<p>Example:</p>
+<ul>
+<li>Show accident details only if “Accident = Yes”</li>
+</ul>
+<hr>
+<h3 id="b-validation-feedback">b) Validation Feedback</h3>
+<p>Never fail silently.</p>
+<p>Use:</p>
+<ul>
+<li>inline validation</li>
+<li>error summaries</li>
+<li>visual indicators</li>
+</ul>
+<hr>
+<h3 id="c-minimize-user-effort">c) Minimize User Effort</h3>
+<ul>
+<li>searchable dropdowns</li>
+<li>autofill</li>
+<li>force fill</li>
+<li>session defaults</li>
+</ul>
+<hr>
+<h3 id="d-consistency">d) Consistency</h3>
+<p>All reports/forms should behave similarly.</p>
+<hr>
+<h1 id="7-data-flow-understanding">7. Data Flow Understanding</h1>
+<p>Must understand:</p>
+<pre><code class="language-text">UI → Validation → API → DB → Response → UI Update
+</code></pre>
+<p>This is critical for debugging.</p>
+<hr>
+<h1 id="8-security-principles-extremely-important">8. Security Principles (Extremely Important)</h1>
+<p>Especially because training includes:</p>
+<ul>
+<li>uploads</li>
+<li>APIs</li>
+<li>hooks</li>
+<li>automation</li>
+<li>script execution</li>
+</ul>
+<hr>
+<h2 id="must-know">Must Know</h2>
+<h3 id="authentication">Authentication</h3>
+<p>Who is user?</p>
+<h3 id="authorization">Authorization</h3>
+<p>What can user do? In Logiks, declare access in a plugin&#39;s <code>logiks.json</code> <code>policies</code> map and gate UI/actions against those policy keys, enforced by the <code>RBAC</code> controller.</p>
+<h3 id="validation">Validation</h3>
+<p>Never trust frontend. Declare <code>params</code> on a route in <code>routes.json</code> so the runtime validates input before the controller runs.</p>
+<h3 id="sanitization">Sanitization</h3>
+<p>Prevent:</p>
+<ul>
+<li>XSS</li>
+<li>SQL injection</li>
+<li>script injection</li>
+</ul>
+<h3 id="file-upload-safety">File Upload Safety</h3>
+<ul>
+<li>MIME validation</li>
+<li>extension validation</li>
+<li>size limits</li>
+</ul>
+<hr>
+<h1 id="9-api-design-principles">9. API Design Principles</h1>
+<p>Must understand proper API behavior.</p>
+<hr>
+<h2 id="good-api-design">Good API Design</h2>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Consistent response</td>
+<td>success/error format</td>
+</tr>
+<tr>
+<td>Stateless</td>
+<td>no hidden dependency</td>
+</tr>
+<tr>
+<td>Versioning</td>
+<td><code>/api/v1/</code></td>
+</tr>
+<tr>
+<td>Proper methods</td>
+<td>GET/POST/PUT/DELETE</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="10-report-design-principles">10. Report Design Principles</h1>
+<p>Reports are not tables.</p>
+<p>Must understand:</p>
+<ul>
+<li>filtering</li>
+<li>aggregation</li>
+<li>pagination</li>
+<li>exportability</li>
+<li>drill-down</li>
+<li>performance</li>
+</ul>
+<hr>
+<h2 id="key-principle-1">Key Principle</h2>
+<p>Reports should answer business questions quickly.</p>
+<hr>
+<h1 id="11-form-design-principles">11. Form Design Principles</h1>
+<p>Enterprise forms are workflow engines.</p>
+<p>Must understand:</p>
+<ul>
+<li>conditional visibility</li>
+<li>validation lifecycle</li>
+<li>dependency chains</li>
+<li>partial saves</li>
+<li>draft handling</li>
+</ul>
+<hr>
+<h1 id="12-workflow-thinking">12. Workflow Thinking</h1>
+<p>Very important.</p>
+<p>Instead of:</p>
+<blockquote>
+<p>“What field to show?”</p>
+</blockquote>
+<p>Think:</p>
+<blockquote>
+<p>“What business process is happening?”</p>
+</blockquote>
+<hr>
+<h2 id="example-workflow">Example Workflow</h2>
+<pre><code class="language-text">Draft
+→ Submitted
+→ Under Review
+→ Approved
+→ Closed
+</code></pre>
+<p>Each stage:</p>
+<ul>
+<li>permissions</li>
+<li>notifications</li>
+<li>validations</li>
+<li>actions</li>
+</ul>
+<hr>
+<h1 id="13-automation-concepts">13. Automation Concepts</h1>
+<p>Must understand:</p>
+<ul>
+<li>triggers</li>
+<li>conditions</li>
+<li>actions</li>
+<li>retries</li>
+<li>idempotency</li>
+</ul>
+<hr>
+<h2 id="example-3">Example</h2>
+<pre><code class="language-text">IF status changes to Approved
+THEN send email
+AND trigger webhook
+</code></pre>
+<hr>
+<h1 id="14-dashboard--visualization-principles">14. Dashboard &amp; Visualization Principles</h1>
+<p>Must know:</p>
+<ul>
+<li>KPI thinking</li>
+<li>summarization</li>
+<li>chart readability</li>
+<li>actionable metrics</li>
+</ul>
+<hr>
+<h2 id="bad-dashboard">Bad Dashboard</h2>
+<p>100 charts.</p>
+<h2 id="good-dashboard">Good Dashboard</h2>
+<p>5 actionable metrics.</p>
+<hr>
+<h1 id="15-performance-principles">15. Performance Principles</h1>
+<p>Critical for enterprise apps.</p>
+<hr>
+<h2 id="must-understand-2">Must Understand</h2>
+<ul>
+<li>pagination</li>
+<li>lazy loading</li>
+<li>debouncing</li>
+<li>caching</li>
+<li>optimized API calls</li>
+<li>minimizing DOM updates</li>
+</ul>
+<hr>
+<h1 id="16-business-oriented-thinking-most-important">16. Business-Oriented Thinking (Most Important)</h1>
+<p>The developer should understand:</p>
+<blockquote>
+<p>“Why is the business asking for this?”</p>
+</blockquote>
+<p>Not just:</p>
+<blockquote>
+<p>“How to code it?”</p>
+</blockquote>
+<hr>
+<h1 id="recommended-additional-learning-areas">Recommended Additional Learning Areas</h1>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Importance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UX Design</td>
+<td>High</td>
+</tr>
+<tr>
+<td>API Design</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Very High</td>
+</tr>
+<tr>
+<td>State Management</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Event Systems</td>
+<td>Very High</td>
+</tr>
+<tr>
+<td>Workflow Design</td>
+<td>Very High</td>
+</tr>
+<tr>
+<td>Database Design</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Performance Optimization</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Very High</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="ideal-engineering-mindset">Ideal Engineering Mindset</h1>
+<p>The trainee should gradually evolve from:</p>
+<pre><code class="language-text">Field Developer
+→ Module Developer
+→ Workflow Developer
+→ System Designer
+→ Business Solution Engineer
+</code></pre>
+<p>That transition is what makes enterprise developers valuable.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/2-basic-rules.html"><span>← Previous</span><strong>Basic Rules to Work in the Framework</strong></a><a class="pn next" href="../training/4-advanced.html"><span>Next →</span><strong>Advanced Design Principles</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#principle">Principle</a></li><li class="lvl3"><a href="#must-understand">Must Understand</a></li><li class="lvl3"><a href="#example">Example</a></li><li class="lvl2"><a href="#principle-1">Principle</a></li><li class="lvl2"><a href="#correct-architecture">Correct Architecture</a></li><li class="lvl2"><a href="#wrong-approach">Wrong Approach</a></li><li class="lvl2"><a href="#principle-2">Principle</a></li><li class="lvl3"><a href="#example-1">Example</a></li><li class="lvl2"><a href="#must-know-concepts">Must Know Concepts</a></li><li class="lvl2"><a href="#key-principle">Key Principle</a></li><li class="lvl2"><a href="#must-understand-1">Must Understand</a></li><li class="lvl2"><a href="#example-2">Example</a></li><li class="lvl2"><a href="#important-ux-concepts">Important UX Concepts</a></li><li class="lvl3"><a href="#a-progressive-disclosure">a) Progressive Disclosure</a></li><li class="lvl3"><a href="#b-validation-feedback">b) Validation Feedback</a></li><li class="lvl3"><a href="#c-minimize-user-effort">c) Minimize User Effort</a></li><li class="lvl3"><a href="#d-consistency">d) Consistency</a></li><li class="lvl2"><a href="#must-know">Must Know</a></li><li class="lvl3"><a href="#authentication">Authentication</a></li><li class="lvl3"><a href="#authorization">Authorization</a></li><li class="lvl3"><a href="#validation">Validation</a></li><li class="lvl3"><a href="#sanitization">Sanitization</a></li><li class="lvl3"><a href="#file-upload-safety">File Upload Safety</a></li><li class="lvl2"><a href="#good-api-design">Good API Design</a></li><li class="lvl2"><a href="#key-principle-1">Key Principle</a></li><li class="lvl2"><a href="#example-workflow">Example Workflow</a></li><li class="lvl2"><a href="#example-3">Example</a></li><li class="lvl2"><a href="#bad-dashboard">Bad Dashboard</a></li><li class="lvl2"><a href="#good-dashboard">Good Dashboard</a></li><li class="lvl2"><a href="#must-understand-2">Must Understand</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

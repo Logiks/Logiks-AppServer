@@ -6,6 +6,7 @@
 const winston = require("winston");
 const DailyRotateFile = require("winston-daily-rotate-file");
 
+const ROOT_DIR = require("path").resolve(__dirname, "..") + "/";
 const LEVELS = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
 //Single knob: CORE_LOGGER_LEVEL (error|warn|info|debug, default warn). Core logger and Moleculer file logs follow it.
 const LEVEL_ALIASES = { fatal: "error", trace: "debug", log: "info", warning: "warn" };
@@ -30,6 +31,14 @@ for (const m of Object.keys(LEVELS)) ORIGINAL_CONSOLE[m] = console[m].bind(conso
 global.log_boot = function(...args) {
     if (process.env.SERVER_BOOT_LOG === "false") return;
     ORIGINAL_CONSOLE.log(...args);
+};
+
+//Temporary debug sessions: prints no matter what CORE_LOGGER_LEVEL or SERVER_BOOT_LOG say, tagged with the caller's file:line
+//so it is easy to find and remove afterwards. Not for committed code.
+global.log_system = function(...args) {
+    const frame = (new Error().stack || "").split("\n")[2] || "";
+    const where = (frame.match(/\(?([^()\s]+:\d+):\d+\)?\s*$/) || [])[1] || "";
+    ORIGINAL_CONSOLE.log("\x1b[35m%s\x1b[0m", `[SYSTEM ${where.replace(ROOT_DIR, "")}]`, ...args);
 };
 
 //For repeating problems (reconnect loops, failing commands): logs `kind` at most once per interval via console.error

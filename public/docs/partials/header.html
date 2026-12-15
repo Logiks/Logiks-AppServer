@@ -1,0 +1,4 @@
+<label class="burger" @click="$store.ui.toggleNav()" aria-label="Menu"><span></span><span></span><span></span></label>
+<a class="brand" :href="window.BASE+'index.html'"><span class="logo">◆</span> Logiks MicroApps <em>Documentation</em></a>
+<nav class="tabs"><a class="tab" :class="{active: $store.ui.group==='Chapters'}" :href="window.BASE+'00-index.html'">Chapters</a><a class="tab" :class="{active: $store.ui.group==='Guides'}" :href="window.BASE+'others/best-practices.html'">Guides</a><a class="tab" :class="{active: $store.ui.group==='Training'}" :href="window.BASE+'training/README.html'">Training</a></nav>
+<button class="theme-btn" @click="$store.ui.toggle()" x-text="$store.ui.theme==='dark' ? '☀' : '☾'" aria-label="Toggle theme"></button>

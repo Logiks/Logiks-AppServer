@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Helpers and Controllers · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="7-helpers-and-controllers">7. Helpers and Controllers</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> and <strong>platform engineers</strong>. A function-level reference for the helpers and controllers that are callable from other worker nodes.</p>
+</blockquote>
+<p>Every file in <a href="../api/helpers/">api/helpers/</a> and <a href="../api/controllers/">api/controllers/</a> is autoloaded as an <code>UPPER_CASE</code> global on each node (<a href="03-framework-fundamentals.html#34-controllers--helpers-reference">§3.4</a>). Two surfaces are reachable across the cluster:</p>
+<ul>
+<li><strong>Helpers</strong> — all of them are reachable through the <code>system.helpers</code> action.</li>
+<li><strong>Controllers</strong> — only those whose <code>initialize()</code> returns <code>true</code> are reachable through <code>system.controllers</code>. This chapter documents those nine, plus <code>AICORE</code> (its <code>initialize()</code> always returns <code>true</code>; when <code>CONFIG.aicore.enabled</code> is <code>false</code> the global is still public, it just has no engines wired).</li>
+</ul>
+<p><code>initialize()</code> is the boot hook on every module and is not listed below.</p>
+<hr>
+<h2 id="71-calling-these-from-another-node">7.1 Calling these from another node</h2>
+<p>Call the global directly; no import:</p>
+<pre><code class="language-javascript">const rows = await _DB.db_selectQ(&quot;appdb&quot;, &quot;lgks_users&quot;, &quot;*&quot;, { active: &quot;true&quot; }, {});
+const ok   = await RBAC.checkPolicy(ctx, &quot;billing.allow.access&quot;);
+</code></pre>
+<p>Or go through the system service. On a Worker the convenience globals wrap it:</p>
+<pre><code class="language-javascript">await _helper(&quot;_DB.db_selectQ&quot;, &quot;appdb&quot;, &quot;lgks_users&quot;, &quot;*&quot;, { active: &quot;true&quot; }, {});   // → system.helpers
+await _controller(&quot;RBAC.checkPolicy&quot;, &quot;billing.allow.access&quot;);                          // → system.controllers
+// or directly:
+await ctx.call(&quot;system.helpers&quot;,     { cmd: &quot;_DB.db_selectQ&quot;, params: [ … ] });
+await ctx.call(&quot;system.controllers&quot;, { cmd: &quot;USERS.getUserInfo&quot;, params: [&quot;guid-123&quot;] });
+</code></pre>
+<p>List what&#39;s available at runtime: <code>system.helpers { cmd: &quot;list_helpers&quot; }</code> and <code>system.controllers { cmd: &quot;list_controllers&quot; }</code>.</p>
+<blockquote>
+<p><strong>The trailing <code>ctx</code></strong> in many signatures is supplied by the receiving node — when calling cross-node you pass only the leading parameters. Controller methods are reachable cross-node <strong>only</strong> if the controller is cluster-public (listed in §7.3).</p>
+</blockquote>
+<hr>
+<h2 id="72-helpers">7.2 Helpers</h2>
+<h3 id="_db--database-access-_dbjs"><code>_DB</code> — database access (<a href="../api/helpers/_db.js">_db.js</a>)</h3>
+<ul>
+<li><strong><code>db_connection(dbkey)</code></strong> — get the connection/pool for a database key (<code>&quot;appdb&quot;</code>, <code>&quot;logdb&quot;</code>).</li>
+<li><strong><code>db_now()</code></strong> — current DB datetime string. <strong><code>db_nowunix()</code></strong> — current unix timestamp.</li>
+<li><strong><code>db_clean(value)</code></strong> — escape a value for SQL. <strong><code>db_clean_key(value)</code></strong> — escape an identifier (table/column).</li>
+<li><strong><code>db_query(dbkey, sql, params)</code></strong> — run a parameterised raw SQL query.</li>
+<li><strong><code>db_findOne(dbkey, table, columns, where, orderBy=&quot;id DESC&quot;, flatObj=false)</code></strong> — fetch a single row.</li>
+<li><strong><code>db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)</code></strong> — build and run a SELECT.</li>
+<li><strong><code>db_insertQ1(dbkey, table, data)</code></strong> — insert one row from an object; returns the insert id.</li>
+<li><strong><code>db_insert_batchQ(dbkey, table, data)</code></strong> — bulk-insert an array of rows.</li>
+<li><strong><code>db_updateQ(dbkey, table, data, where)</code></strong> — update rows matching <code>where</code>.</li>
+<li><strong><code>db_deleteQ(dbkey, table, where)</code></strong> — delete rows matching <code>where</code>.</li>
+</ul>
+<h3 id="_dblogger--db-log-writer-_dbloggerjs"><code>_DBLOGGER</code> — DB log writer (<a href="../api/helpers/_dbLogger.js">_dbLogger.js</a>)</h3>
+<ul>
+<li><strong><code>_log(logID, payload, ctx)</code></strong> — write <code>payload</code> to table <code>log_&lt;logID&gt;</code>, but only if that table exists and <code>logID</code> is allow-listed; otherwise it silently returns <code>false</code> (see <a href="11-audit-logs.html#115-frontend-logs--the-_dblogger-helper">§11.5</a>).</li>
+</ul>
+<h3 id="_hooks--in-process-hook-registry-_hooksjs"><code>_HOOKS</code> — in-process hook registry (<a href="../api/helpers/_hooks.js">_hooks.js</a>)</h3>
+<ul>
+<li><strong><code>register(hook_key, callback)</code></strong> — subscribe a callback to a hook key.</li>
+<li><strong><code>invoke(hook_key, dataParams)</code></strong> — fire all callbacks registered for a hook key.</li>
+<li><strong><code>hook_categories()</code></strong> — list the registered hook keys.</li>
+</ul>
+<h3 id="cachemap--per-user-cache-cachemapjs"><code>CACHEMAP</code> — per-user cache (<a href="../api/helpers/cacheMap.js">cacheMap.js</a>)</h3>
+<ul>
+<li><strong><code>get(mapKey, dataKey, defaultValue=false, ctx)</code></strong> — read a user-scoped cached value (Redis), returning the default if absent.</li>
+<li><strong><code>set(mapKey, dataKey, dataValue, ctx)</code></strong> — write a user-scoped cached value.</li>
+</ul>
+<h3 id="datamodels--model-binding-for-json-components-datamodelsjs"><code>DATAMODELS</code> — model binding for JSON components (<a href="../api/helpers/dataModels.js">dataModels.js</a>)</h3>
+<ul>
+<li><strong><code>getModel(table)</code></strong> — load the data model (column definitions / binding) for a table.</li>
+<li><strong><code>checkHook(tables, operation, dbkey=&quot;app&quot;, param=&quot;&quot;)</code></strong> — run a model&#39;s hooks for an operation. Hooks are declared as <code>{&quot;insert&quot;: {&quot;&lt;sql text or method name&gt;&quot;: &quot;sql&quot; | &quot;method&quot;}}</code>; they run in order, and a failing hook is logged without stopping the others or the write that triggered it. This method never rejects.</li>
+<li><strong><code>prepareField(table, field, data)</code></strong> — transform a field value before persistence.</li>
+<li><strong><code>processField(table, field, data)</code></strong> — transform a field value after load.</li>
+<li><strong><code>prepareData(table, singleRecord)</code></strong> — prepare a full record for persistence.</li>
+<li><strong><code>processData(singleRecord)</code></strong> — post-process a loaded record.</li>
+<li><strong><code>processQuery(table, sql)</code></strong> — adjust a SQL query according to the model.</li>
+</ul>
+<h3 id="dbmigrator--schema-migration-dbmigratorjs"><code>DBMIGRATOR</code> — schema migration (<a href="../api/helpers/dbMigrator.js">dbMigrator.js</a>)</h3>
+<ul>
+<li><strong><code>pluginMigration(pluginID, schemaFile)</code></strong> — run a plugin&#39;s schema migration (<a href="04-microapps.html#47-per-plugin-db-migration">§4.7</a>).</li>
+<li><strong><code>startMigration(dbkey)</code></strong> — run migration for a database (per <code>MIGRATION_MODE</code>).</li>
+<li><strong><code>getMigrationFile(dbkey)</code></strong> — locate the schema file for a database.</li>
+<li><strong><code>saveMigrationScript(dbkey)</code></strong> — write the generated migration SQL to disk.</li>
+<li><strong><code>exportSchema(dbKey, writeFile=true, tablePrefix=false)</code></strong> — dump the live DB schema to JSON. Per table it records each column&#39;s <code>type</code>, <code>nullable</code>, <code>default</code>, <code>primary</code> and <code>extra</code> (such as <code>auto_increment</code>), and <code>keys</code>: every index with its name, uniqueness, type and ordered columns. <code>indexes</code> (names only) is still written for older readers.</li>
+<li><strong><code>generateMigration(dbKey, newSchemaFile, writeFile=false, inputSchemaIsFile=true)</code></strong> — diff the schema file against the live <code>dbKey</code> database and produce statements. It creates missing tables (with <code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code>, defaults and indexes), adds missing columns, adds a missing primary key and <code>AUTO_INCREMENT</code>, and adds missing indexes. It never drops anything. Changes to existing columns are returned in <code>skipped</code> unless <code>migration.allow_column_modify</code> is on.</li>
+<li><strong><code>applyMigration(dbKey, filename)</code></strong> — apply a migration file. <strong><code>applyMigrationSchema(dbKey, sql)</code></strong> — apply raw migration SQL. Statements run one at a time; a failure reports which statement it was and how many were applied. A failed <em>index</em> is only a warning, so one over-long or duplicate index does not stop the rest.</li>
+</ul>
+<p>Schema files exported before <code>keys</code> existed list index names only. Where a name is made of real column names (<code>idx_guid</code>, <code>rowhash</code>, <code>guid_rulecode_blocked</code>) the index is rebuilt from it and reported as inferred; the others are listed as skipped. To capture them exactly, run with <code>MIGRATION_MODE=EXPORT</code> against a database that has them and keep the new <code>schema_*.json</code>. For the same reason, a single-column integer <code>id</code> primary key in an older file is created as <code>AUTO_INCREMENT</code>.</p>
+<h3 id="dbops--stored-db-operations-dbopsjs"><code>DBOPS</code> — stored DB operations (<a href="../api/helpers/dbOps.js">dbOps.js</a>)</h3>
+<ul>
+<li><strong><code>storeDBOpsQuery(jsonQuery, fields, operation, forcefill, userInfo, params, hooks, ctx)</code></strong> — register a stored, parameterised DB operation definition.</li>
+<li><strong><code>getDBOpsQuery(dbOpsID, userInfo, ctx)</code></strong> — fetch a stored DB operation by id.</li>
+<li><strong><code>saveFormObject(dbops, formObj, userInfo, ctx)</code></strong> — persist a form submission through a stored operation.</li>
+</ul>
+<h3 id="encrypter--crypto-encrypterjs"><code>ENCRYPTER</code> — crypto (<a href="../api/helpers/encrypter.js">encrypter.js</a>)</h3>
+<ul>
+<li><strong><code>encrypt(text, encryptionKey)</code></strong> / <strong><code>decrypt(encryptedText, encryptionKey)</code></strong> — AES-256-GCM encrypt/decrypt.</li>
+<li><strong><code>generateHash(content, pwdSalt=false)</code></strong> — hash a value (e.g. a password).</li>
+<li><strong><code>compareHash(password, passwordHash, pwdSalt=false)</code></strong> — verify a value against a hash.</li>
+</ul>
+<h3 id="files--file-storage-filesjs"><code>FILES</code> — file storage (<a href="../api/helpers/files.js">files.js</a>)</h3>
+<ul>
+<li><strong><code>saveFile(ctx, folder, content)</code></strong> — store a file.</li>
+<li><strong><code>getFileInfo(guid, fileId)</code></strong> — file metadata. <strong><code>searchFile(guid, searchTerm)</code></strong> — search a tenant&#39;s files.</li>
+<li><strong><code>getFileById(guid, fileId, responseType=&quot;stream&quot;, moreData=false)</code></strong> — fetch a file by id.</li>
+<li><strong><code>getFileByPath(guid, fileUri, responseType=&quot;stream&quot;)</code></strong> — fetch a file by path.</li>
+<li><strong><code>publishFile(guid, fileId, expiresOn, ctx)</code></strong> — create a public/published link.</li>
+<li><strong><code>getFilePublished(fileURI, responseType=&quot;stream&quot;, moreData=false)</code></strong> — fetch a published file.</li>
+</ul>
+<h3 id="jsonprocessor--json-ui-component-processing-jsonprocessorjs"><code>JSONPROCESSOR</code> — JSON UI component processing (<a href="../api/helpers/jsonProcessor.js">jsonProcessor.js</a>)</h3>
+<ul>
+<li><strong><code>processJSONComponent(jsonObj, objId, moduleId, ctx)</code></strong> — process a JSON UI component (policy filtering + query binding).</li>
+<li><strong><code>processFormFields(formFields, ctx, objId, moduleId)</code></strong> — process a form&#39;s field definitions.</li>
+<li><strong><code>generateSelector(fieldObj, fieldKey, ctx)</code></strong> — build a dropdown/selector&#39;s options.</li>
+</ul>
+<h3 id="messaging--outbound-messaging-messagingjs"><code>MESSAGING</code> — outbound messaging (<a href="../api/helpers/messaging.js">messaging.js</a>)</h3>
+<ul>
+<li><strong><code>loadDrivers()</code></strong> — load messaging vendor drivers from <code>sys_vendors</code>. <strong><code>getDrivers()</code></strong> — list loaded drivers. <strong><code>getParams(driverId)</code></strong> — a driver&#39;s config.</li>
+<li><strong><code>sendTopic(topic, params, ctx)</code></strong> — dispatch a message by topic (the notification-matrix path).</li>
+<li><strong><code>sendMessage(driver, params, ctx)</code></strong> — send through a named driver. <strong><code>sendMessageByEvent(driver, params, ctx)</code></strong> — send via an event-mapped driver.</li>
+<li><strong><code>sendEmail(driverConfig, driverId, params, ctx)</code></strong> — send email via an SMTP driver. <strong><code>sendAPI(driverConfig, driverId, params, ctx)</code></strong> — send via an API driver (SMS/WhatsApp/webhook).</li>
+</ul>
+<h3 id="misc--utilities-miscjs"><code>MISC</code> — utilities (<a href="../api/helpers/misc.js">misc.js</a>)</h3>
+<ul>
+<li><strong><code>generateDefaultDBRecord(ctx, forUpdate=false)</code></strong> — the default audit columns (<code>guid</code>, <code>created_on/by</code>, <code>edited_on/by</code>).</li>
+<li><strong><code>processUpdateQueryFromBody(ctx, tableName, whereCond, extraFields=&quot;edited_on=?&quot;)</code></strong> — build an UPDATE from the request body.</li>
+<li><strong><code>getClientIP(req)</code></strong> — client IP. <strong><code>getIpBlock(ip)</code></strong> — IP block/subnet. <strong><code>isHTTPS(ctx)</code></strong> — whether the request is HTTPS.</li>
+<li><strong><code>generateUUID(prefix, n)</code></strong> — a UUID with optional prefix/length. <strong><code>timeStamp()</code></strong> — current timestamp.</li>
+<li><strong><code>slugify(text)</code></strong> — URL-safe slug. <strong><code>toTitle(str)</code></strong> — Title Case. <strong><code>urlify(jsonObject)</code></strong> — object → query string.</li>
+<li><strong><code>executeFunctionByName(functionName, dataParams, ctx)</code></strong> — invoke a function by dotted name (<code>CONTROLLER.method</code>).</li>
+<li><strong><code>geoDistanceMeters(g1, g2)</code></strong> — distance in metres between two geopoints.</li>
+<li><strong><code>getAdditionalParams(dataObj)</code></strong> — extract paging/extra params. <strong><code>getDebugInfo(ctx, req, res)</code></strong> — assemble request debug info. <strong><code>getEnv()</code></strong> — environment info.</li>
+<li><strong><code>_replace(text, data, strict=true)</code></strong> — substitute <code>{placeholders}</code> from a data object. <strong><code>_replaceCtx(text, ctx, strict=true)</code></strong> — substitute session placeholders (<code>#SESS_*#</code>). <strong><code>_replaceObj(jsonObj, ctx, strict=false)</code></strong> — substitute placeholders throughout an object.</li>
+</ul>
+<h3 id="query--dynamic--saved-queries-queryjs"><code>QUERY</code> — dynamic &amp; saved queries (<a href="../api/helpers/query.js">query.js</a>)</h3>
+<ul>
+<li><p><strong><code>parseQuery(sqlObj, filter={}, metaInfo={})</code></strong> — build executable SQL from a query object plus filters.</p>
+</li>
+<li><p><strong><code>saveQuery(sqlObj, params, ctx, dbkey=&#39;*&#39;, module=&#39;general&#39;, title=&#39;Query&#39;, category=&#39;-&#39;)</code></strong> — persist a saved query. <strong><code>storeQuery(queryObj, userObj, queryID=false, params, ctx)</code></strong> — store/update a query definition.</p>
+</li>
+<li><p><strong><code>getSavedQuery(queryId, ctx, more=false)</code></strong> / <strong><code>getQueryByID(queryID, userObj, ctx)</code></strong> — fetch a saved query.</p>
+</li>
+<li><p><strong><code>updateWhereFromEnv(whereObj, metaInfo)</code></strong> — inject env/session values into a where clause.</p>
+</li>
+<li><p><strong><code>stripRawFilter(filter)</code></strong> — drops <code>&quot;RAW&quot;</code> entries from a filter. Anything from request params must pass through this, because a <code>&quot;RAW&quot;</code> key is used as SQL text. The query and dbops services already do this, and they also reject non-identifier <code>orderby</code>/<code>groupby</code> and non-integer <code>page</code>/<code>limit</code>.</p>
+</li>
+</ul>
+<p>Where-values are escaped when they are built into SQL, including values substituted into <code>&quot;RAW&quot;</code> clauses from request params. A stored <code>RAW</code> clause should still quote or cast anything it embeds (<code>&#39;${name}&#39;</code>, not <code>${name}</code>), since escaping cannot protect an unquoted number position.</p>
+<h3 id="logiksrules--business-rules-logiksrulesjs"><code>LOGIKSRULES</code> — business rules (<a href="../api/helpers/logiksrules.js">logiksrules.js</a>)</h3>
+<ul>
+<li><strong><code>processRule(guid, ruleID, dataFields, addonFacts, debug=false)</code></strong> — evaluate a published <code>sys_logiksrules</code> rule (by <code>rulecode</code>) against facts.</li>
+<li><strong><code>processRuleGroup(guid, module, rulegroup, dataFields, addonFacts, debug=false)</code></strong> — evaluate every published rule in a group.</li>
+<li><strong><code>simulateRule(conditions, actions, facts, debug)</code></strong> / <strong><code>simulateGroup(rules, facts, debug)</code></strong> — dry-run rules without loading them from the database.</li>
+<li><strong><code>listRules(filter)</code></strong> — list defined rules.</li>
+</ul>
+<h3 id="sessvar--temporary-session-variables-sessvarjs"><code>SESSVAR</code> — temporary session variables (<a href="../api/helpers/sessvar.js">sessvar.js</a>)</h3>
+<p>Values that live only as long as the login session. They are kept in Redis (<code>sessvars:&lt;sessionId&gt;</code>), not in <code>lgks_environment</code>, and are usable in queries as <code>#TMP_NAME#</code>.</p>
+<ul>
+<li><strong><code>set(ctx, name, value)</code></strong> — store a string, number or boolean (saved as a string). The <code>TMP_</code> prefix is added and the name upper-cased. Returns <code>false</code> without a live login session, for an unusable name, a value over 1000 characters, or a 51st variable. S2S and time-limited tokens and auto jobs have no login session.</li>
+<li><strong><code>get(ctx, name, defaultValue=null)</code></strong> / <strong><code>getAll(ctx)</code></strong> — read one / all. <strong><code>remove(ctx, name)</code></strong> / <strong><code>clear(ctx)</code></strong> — delete one / all.</li>
+</ul>
+<p>They are removed on logout and logout-all, carried over on token refresh, and expire with the session. <code>TMP_*</code> keys arriving in request params or meta are discarded during replacement. Set them from server code; do not use a client-supplied value for access control.</p>
+<h3 id="templates--template-rendering-templatesjs"><code>TEMPLATES</code> — template rendering (<a href="../api/helpers/templates.js">templates.js</a>)</h3>
+<ul>
+<li><strong><code>loadTemplate(templateCode, data, ctx)</code></strong> — load and render a stored template by code.</li>
+<li><strong><code>process(templateEngine, template, sqlSource, data={}, params={}, ctx)</code></strong> — render a template against data and optional queries.</li>
+<li><strong><code>listEngines()</code></strong> — the supported engine names.</li>
+</ul>
+<p>See <a href="13-template-engine.html">Template Engine</a> for engines, data names and security notes.</p>
+<h3 id="uniqueid--id-generation-uniqueidjs"><code>UNIQUEID</code> — id generation (<a href="../api/helpers/uniqueid.js">uniqueid.js</a>)</h3>
+<ul>
+<li><strong><code>generate(size)</code></strong> — a secure unique id. <strong><code>generateAsync(size)</code></strong> — the async variant.</li>
+<li><strong><code>customAlphabet(alphabet, size)</code></strong> — an id generator over a custom alphabet.</li>
+<li><strong><code>generateNonSecure(size)</code></strong> — a fast, non-secure id.</li>
+</ul>
+<h3 id="validations--input-validation-validationsjs"><code>VALIDATIONS</code> — input validation (<a href="../api/helpers/validations.js">validations.js</a>)</h3>
+<ul>
+<li><strong><code>validateRule(formData, ruleObj)</code></strong> — validate data against a rule object; returns <code>{ status, errors }</code>.</li>
+<li><strong><code>processRule(ruleID, dataFields)</code></strong> — validate data against a stored rule. <strong><code>listRules(filter)</code></strong> — list validation rules.</li>
+</ul>
+<h3 id="urlshortner--short-urls-urlshortnerjs"><code>URLSHORTNER</code> — short URLs (<a href="../api/helpers/urlShortner.js">urlShortner.js</a>)</h3>
+<ul>
+<li><strong><code>urlShorten(srcURL, category, callback)</code></strong> — create a short URL for a source URL.</li>
+</ul>
+<h3 id="workers--workerthread-pool-workersjs"><code>WORKERS</code> — worker/thread pool (<a href="../api/helpers/workers.js">workers.js</a>)</h3>
+<ul>
+<li><strong><code>loadWorker(workerName)</code></strong> / <strong><code>unloadWorker(workerName)</code></strong> / <strong><code>restartWorker(workerName)</code></strong> — manage a worker.</li>
+<li><strong><code>enqueueJob(workerName, payload)</code></strong> — queue a job to a worker. <strong><code>broadcast(payload)</code></strong> — send to all workers.</li>
+<li><strong><code>listWorkers()</code></strong> — list loaded workers. <strong><code>autoload()</code></strong> — autoload configured workers.</li>
+</ul>
+<h3 id="helpers-with-no-cluster-callable-methods">Helpers with no cluster-callable methods</h3>
+<ul>
+<li><strong><code>DBHELPERS</code></strong> (<a href="../api/helpers/dbHelpers.js">dbHelpers.js</a>) exposes no methods on the global; it registers <strong>in-process globals</strong> <code>createDBInsertFromRequest(ctx, input_fields, db_table, msgTitle, callback)</code>, <code>createDBUpdateFromRequest(ctx, input_fields, db_table, whereLogic, msgTitle, callback)</code>, and <code>createDBDeleteFromRequest(ctx, db_table, whereLogic, msgTitle, callback)</code> — request-to-CRUD helpers usable only on the local node.</li>
+<li><strong><code>DEBUGGER</code></strong> (<a href="../api/helpers/debugger.js">debugger.js</a>) — <code>isRemoteDebugger()</code>, <code>startRemoteDebugger()</code>, <code>stopRemoteDebugger()</code>; dev-time only.</li>
+</ul>
+<hr>
+<h2 id="73-cluster-public-controllers">7.3 Cluster-public controllers</h2>
+<p>These have <code>initialize()</code> returning <code>true</code>, so they&#39;re reachable via <code>system.controllers</code>.</p>
+<h3 id="abac--attribute-based-policies-abacjs"><code>ABAC</code> — attribute-based policies (<a href="../api/controllers/abac.js">abac.js</a>)</h3>
+<p>Policy decision point for <code>{subject, resource, action, environment}</code> requests; policies come from <code>lgks_abacpolicies</code> / <code>lgks_abacpolicies_rules</code>.</p>
+<ul>
+<li><strong><code>checkPolicy(ctx, policyArr, resource, action=&#39;access&#39;, environment, options, defaultValue=&quot;Deny&quot;, debug)</code></strong> — decide for the current user against the named policies.</li>
+<li><strong><code>filterResults(ctx, data, policyArr, subject, action, environment, options, defaultValue, debug)</code></strong> — decide per row and annotate each with <code>abac_decision</code>.</li>
+<li><strong><code>decidePolicy(policies, subject, resource, action, environment, options, debug)</code></strong> — decide against a policy list you already hold.</li>
+<li><strong><code>getPolicyObject(guid, policyArr)</code></strong> — load policies from the database for a tenant.</li>
+</ul>
+<h3 id="rbac--access-control-rbacjs"><code>RBAC</code> — access control (<a href="../api/controllers/rbac.js">rbac.js</a>)</h3>
+<ul>
+<li><strong><code>checkPolicy(ctx, policyStr, defaultValue=false)</code></strong> — evaluate a policy key for the current user.</li>
+<li><strong><code>checkScope(ctx, scopeStr, defaultValue=false)</code></strong> — evaluate a scope.</li>
+<li><strong><code>getRoleId(ctx)</code></strong> — the current user&#39;s role id. <strong><code>buildPolicyTable(ctx)</code></strong> — build the effective policy table.</li>
+<li><strong><code>registerPolicies(appid, guid, policyObj, ctx)</code></strong> — register policy definitions. <strong><code>reloadPolicies(ctx)</code></strong> — reload the policy set.</li>
+<li><strong><code>processJSONComponent(ctx, jsonObject)</code></strong> — filter a JSON component by policy.</li>
+</ul>
+<h3 id="users--user-management-usersjs"><code>USERS</code> — user management (<a href="../api/controllers/users.js">users.js</a>)</h3>
+<ul>
+<li><strong><code>getUserInfo(userid, where={}, more=false, callback)</code></strong> — fetch a user&#39;s profile. <strong><code>listUsers(whereCond, callback)</code></strong> — list users.</li>
+<li><strong><code>verifyUser(userid, password, appId)</code></strong> — verify credentials. <strong><code>updateUserPassword(guid, userid, password, oldPassword=null)</code></strong> — set a new password. Pass <code>oldPassword</code> for self-service changes (<code>/api/me/updatepass</code> always does) and it is checked first, failing with <code>INVALID_PASSWORD</code>; leave it <code>null</code> only for admin resets.</li>
+<li><strong><code>findOrCreateFederatedUser(federatedData, federatedSource)</code></strong> — get or create a user from SSO data.</li>
+<li><strong><code>getUserScopes(guid, userid)</code></strong> — the user&#39;s data scopes from <code>lgks_scopes</code> as <code>{scopeid: value}</code>. <strong><code>getUserData(sessionId, ctx)</code></strong> — session-bound user data. <strong><code>getUserAvatar(avatar, avatar_type)</code></strong> — resolve an avatar.</li>
+<li><strong><code>hasMFA(guid, userid)</code></strong> — whether MFA is enabled. <strong><code>generateMFASecret(guid, userid, mfaType=false)</code></strong> — create an MFA secret.</li>
+<li><strong><code>generateTOTPCode(guid, userid, userInfo, remoteIP, deviceType, geolocation)</code></strong> — issue a TOTP/OTP challenge and return its <code>identifier</code>. <code>otp</code> codes are random digits of <code>mfa.mfa_length</code> (default 6). The code is only generated here; delivery over email/SMS/WhatsApp is not implemented yet.</li>
+<li><strong><code>valiateOTPCode(otpIdentifier, otpCode)</code></strong> — returns the user the challenge was issued for, or <code>false</code>. A correct code is consumed (one use), and after 5 wrong attempts the challenge is discarded. <code>totp</code> codes are accepted for the current and adjacent 60-second windows.</li>
+</ul>
+<h3 id="env--environment-variables-envjs"><code>ENV</code> — environment variables (<a href="../api/controllers/env.js">env.js</a>)</h3>
+<ul>
+<li><strong><code>getEnvVariable(ctx, varName, defaultValue=null)</code></strong> — read one variable. <strong><code>getEnvModule(ctx, moduleName)</code></strong> — a module&#39;s variables. <strong><code>fetchEnvByNature(ctx, nature)</code></strong> — variables by nature (<code>backend</code>/<code>frontend</code>). <strong><code>fetchEnvInfo(metaInfo)</code></strong> — assemble env for a request. <code>SESS_*</code> and <code>USERID</code> are always built by the server; any supplied in <code>metaInfo</code> are discarded. <strong><code>stripTrustedKeys(obj)</code></strong> — remove those keys from request input. API key, S2S and time-limited token calls have no login session, so only the identity values (<code>SESS_GUID</code>, <code>SESS_USER_ID</code>, <code>SESS_TENANT_ID</code>, <code>SESS_USER_NAME</code>, <code>SESS_PRIVILEGE_NAME</code>, <code>SESS_ROLE_LIST</code>) are filled. Without a privilege id, <code>SESS_PRIVILEGE_ID</code> is <code>999999</code> (least privileged). <code>SESS_ROLE_LIST</code> renders as <code>a,b</code>; match it with <code>FIND_IN_SET(col, &#39;#SESS_ROLE_LIST#&#39;)</code>.</li>
+<li><strong><code>registerEnvVariable(ctx, module, varName, varValue, varParams={}, varNature=&#39;backend&#39;)</code></strong> — create a variable.</li>
+<li><strong><code>updateEnvVariable(ctx, varCode, varValue, varParams={}, varNature=&#39;backend&#39;, varPrivilege=&#39;admin&#39;)</code></strong> — update one. <strong><code>deleteEnvVariable(ctx, varCode)</code></strong> — delete one.</li>
+<li><strong><code>importEnvVariables(ctx, module, envList)</code></strong> — bulk import. <strong><code>loadEnvironment()</code></strong> / <strong><code>reloadEnvironment()</code></strong> — (re)load from <code>lgks_environment</code>.</li>
+</ul>
+<h3 id="settings--persistent-settings-settingsjs"><code>SETTINGS</code> — persistent settings (<a href="../api/controllers/settings.js">settings.js</a>)</h3>
+<ul>
+<li><strong><code>getAppSettings(guid, appid, setting_key, defaultValue=null, category=&quot;general&quot;)</code></strong> — app-wide setting from <code>lgks_settings</code>.</li>
+<li><strong><code>getModuleSettings(guid, appid, module_name, setting_key, defaultValue=null, params={})</code></strong> — module setting from <code>sys_settings</code>.</li>
+<li><strong><code>loadUserSettings(guid, appId, userId, module_name, setting_key, defaultValue=null, params={})</code></strong> — per-user setting from <code>user_settings</code>.</li>
+</ul>
+<p>Each one returns the stored value (JSON-parsed when possible). When nothing is stored and a <code>defaultValue</code> is given, the default is saved and returned.</p>
+<h3 id="navigator--navigation-menus-navigatorjs"><code>NAVIGATOR</code> — navigation menus (<a href="../api/controllers/navigator.js">navigator.js</a>)</h3>
+<ul>
+<li><strong><code>getNavigation(appID, navID, deviceType, userInfo, filter, ctx)</code></strong> — build a navigation menu filtered by user/device.</li>
+<li><strong><code>addNavigation(appID, navID, menuItems)</code></strong> — add menu items. <strong><code>importNavigtaion(appID, menuArray)</code></strong> — bulk-import navigation.</li>
+</ul>
+<h3 id="geofences--spatial-fences-geofencesjs"><code>GEOFENCES</code> — spatial fences (<a href="../api/controllers/geofences.js">geofences.js</a>)</h3>
+<ul>
+<li><strong><code>findGeofence(guid, geolocation, groupid=&#39;general&#39;, fenceType=&quot;polygon&quot;, limit=10, max_distance=1, geoTable=&quot;lgks_geofences&quot;)</code></strong> — find the fence(s) containing a point (<code>circular</code> uses <code>max_distance</code> in km). <code>geolocation</code> must be <code>&quot;lat,lng&quot;</code> and <code>geoTable</code> a plain table name; anything else throws.</li>
+</ul>
+<p>When <code>security.geofences_enabled</code> (or the <code>SYSTEM.GEOFENCES_ENABLED</code> control) is on, login requires a real location and the user to be inside one of the tenant&#39;s fences. A tenant with no fences configured is not restricted.</p>
+<ul>
+<li><strong><code>listGeofences(guid, geolocation, groupid=&#39;general&#39;, limit=10, geoTable=&quot;lgks_geofences&quot;)</code></strong> — list nearby fences.</li>
+</ul>
+<h3 id="authfederated--federated-sso-authfederatedjs"><code>AUTHFEDERATED</code> — federated SSO (<a href="../api/controllers/authFederated.js">authFederated.js</a>)</h3>
+<ul>
+<li><strong><code>getEngines()</code></strong> — list SSO engines. <strong><code>listFederatedLogins(appId)</code></strong> / <strong><code>getFederatedLogin(appId, federatedLoginID)</code></strong> — configured logins.</li>
+<li><strong><code>getFederatedLoginEndpoint(appid, federatedLoginID, ctx)</code></strong> — build the SSO login/redirect endpoint.</li>
+<li><strong><code>verifyFederatedLoginResponse(appid, federatedLoginID, ctx)</code></strong> — verify an SSO callback. <strong><code>processFederatedLoginResponse(appid, federatedLoginID, ctx)</code></strong> — turn a verified response into a session/user.</li>
+<li><strong><code>resolveTenantByFederation(appId, federatedLoginID, ssoSource)</code></strong> — map an SSO login to a tenant.</li>
+</ul>
+<h3 id="apibox--stored-api-definitions-apiboxjs"><code>APIBOX</code> — stored API definitions (<a href="../api/controllers/apibox.js">apibox.js</a>)</h3>
+<p>Outbound API calls are defined in <code>sys_apibox</code> (endpoint path, method, headers, body/query templates, mock data, cache TTL) and sent to a server registered in <code>sys_providers</code>; the base URL and auth come from the provider (see <code>PROVIDERS</code> below). The old <code>sys_apibox_env</code> table is no longer used.</p>
+<ul>
+<li><strong><code>runAPI(apiCode, payload={}, providerCode=false, ctx)</code></strong> — look up the stored definition by <code>apiCode</code> (rows with <code>guid</code> = <code>global</code> or the caller&#39;s tenant) and send it. <code>providerCode</code> is optional and falls back to the definition&#39;s <code>provider</code> column. Returns <code>false</code> if <code>apiCode</code> is missing. <code>payload</code> is <code>{ query, body, headers }</code>. If the tenant has its own definition for <code>apiCode</code>, it wins over the global one; returns <code>false</code> when no definition matches. There is no public REST route for this; call it from services and microapp code.</li>
+<li><strong><code>sendRequest(providerCode, apiInfo, payload={}, ctx)</code></strong> — send an already-loaded definition. <code>apiInfo</code> needs at least <code>api_code</code>; unset fields default to <code>method: POST</code>, <code>format: json</code>, <code>cache_ttl: 0</code>, <code>use_mock: false</code>. Throws if the provider has no <code>server_url</code>.</li>
+</ul>
+<p>Auth: the provider&#39;s <code>apikey</code> credential and the definition&#39;s <code>token</code> credential are always applied last, and a caller cannot set <code>Authorization</code>, <code>Cookie</code> or <code>X-API-Key</code> through <code>payload.headers</code>. The <code>text</code> JSON columns (<code>headers</code>, <code>body</code>, <code>query_obj</code>, <code>params</code>, <code>mockdata</code>) are parsed on read, and <code>use_mock</code> / <code>debug</code> are the <code>&#39;true&#39;</code>/<code>&#39;false&#39;</code> enum values. Timeout comes from the definition&#39;s <code>params.timeout_ms</code>, then the provider&#39;s, then 30s.</p>
+<p><code>input_validation</code> is a <a href="https://github.com/mikeerickson/validatorjs">validatorjs</a> rule object applied to the merged query and body, for example <code>{&quot;id&quot;: &quot;required|integer&quot;}</code>; a failure throws an error with <code>code: &quot;APIBOX_INPUT_INVALID&quot;</code> and the field messages in <code>errors</code>. <code>output_transformation</code> is an object that builds the result from the response, for example <code>{&quot;total&quot;: &quot;data.summary.total&quot;, &quot;all&quot;: &quot;$&quot;}</code> (values are lodash paths; <code>$</code> is the whole response). <code>format</code> other than <code>json</code> returns the raw text body.</p>
+<p>Behaviour: sensitive headers (<code>Authorization</code>, <code>Cookie</code>, <code>Set-Cookie</code>, <code>X-API-Key</code>) are redacted in <code>log_apibox</code>. <code>use_mock</code> returns the stored <code>mockdata</code> without calling out. When <code>cache_ttl &gt; 0</code>, responses are cached in <code>_CACHE</code> under <code>APIBOX:&lt;sha256 of tenant guid, provider, api_code, subpath, method, query+body&gt;</code> (so tenants never share entries) and served from there until they expire. Every call updates <code>sys_apibox.last_run</code> and writes a <code>log_apibox</code> row (provider, method, endpoint, status, latency, request/response payloads); failures log the HTTP status (or <code>0</code> when there was no response) and rethrow.</p>
+<h3 id="providers--remote-server-registry-providersjs"><code>PROVIDERS</code> — remote server registry (<a href="../api/controllers/providers.js">providers.js</a>)</h3>
+<p>Cluster-public. Manages the remote servers, workers and agents registered in <code>sys_providers</code> (for example <code>sysops</code> or <code>analytics101</code>), scoped to <code>global</code> plus the caller&#39;s <code>guid</code>.</p>
+<ul>
+<li><strong><code>getType()</code></strong> — provider types, from <code>CONFIG.REMOTE_SERVER_TYPE</code> or the default <code>[&quot;sysops&quot;, &quot;analytics101&quot;]</code>.</li>
+<li><strong><code>list(guid, categoryCode=false)</code></strong> — non-blocked providers, optionally filtered by category.</li>
+<li><strong><code>getInfo(guid, providerCode)</code></strong> — one provider row (<code>server_url</code>, <code>params</code>, auth settings), or <code>null</code>.</li>
+<li><strong><code>send(guid, providerCode, endpoint, payload, optionParams={}, method=&quot;POST&quot;)</code></strong> — direct request to a provider using its <code>apikey</code> credential; logged to <code>log_providers</code> with headers redacted and payloads capped at 64 KB.</li>
+<li><strong><code>runControl(guid, providerCode, control, payload={}, optionParams={})</code></strong> — POST to <code>/&lt;control&gt;</code> on the provider through <code>APIBOX.sendRequest</code>. <code>control</code> must be one of: <code>health</code>, <code>restart</code>, <code>status</code>, <code>metrics</code>, <code>logs</code>, <code>config</code>, <code>update</code>, <code>deploy</code>, <code>backup</code>, <code>restore</code>, <code>shutdown</code>.</li>
+</ul>
+<h3 id="singletonmanager--cluster-singleton-election-singletonmanagerjs"><code>SINGLETONMANAGER</code> — cluster-singleton election (<a href="../api/controllers/singletonmanager.js">singletonmanager.js</a>)</h3>
+<ul>
+<li><strong><code>initiateSingleton(activityName, funcToStart, funcOnEnd, options={})</code></strong> — run a task as a cluster-wide singleton (Redis lock + heartbeat); only one node runs it at a time. Returns a <code>Singleton</code> instance whose lifecycle methods (<code>tryAcquire</code>, <code>startHeartbeat</code>, <code>check</code>, <code>release</code>, <code>stop</code>) are managed internally.</li>
+<li><strong><code>listRunning()</code></strong> — list singleton activities running on this node.</li>
+</ul>
+<h3 id="aicore--ai-layer-aicorejs--aicorejs"><code>AICORE</code> — AI layer (<a href="../api/controllers/aicore.js">aicore.js</a> + <a href="../api/controllers/aicore/">aicore/*.js</a>)</h3>
+<p>Always reachable node-to-node via <code>system.controllers</code> (internal broker RPC, gated by cluster membership — <code>TRANSPORTER</code>/<code>NAMESPACE</code>/<code>CLUSTER_TOKEN</code> — not by a user auth token); if <code>CONFIG.aicore.enabled</code> is <code>false</code> or no engines are configured, calling into it is just a no-op. This is unrelated to the HTTP surface: <code>agents</code>/<code>tasks</code>&#39; <code>/ai/*</code> routes are always behind the authenticated <code>/api</code> route (Bearer/API key/<code>tkn</code>/<code>s2stkn</code>) — they&#39;re never whitelisted under <code>/api/public</code>. Key methods: <code>sendMessage(message, sessId, moduleId, params, ctx)</code>, <code>runAgent(agentCode, message, sessId, ctx)</code>, <code>queueAgentRun(agentCode, message, sessId, ctx, taskId?)</code>, <code>sessionHistory(guid, sessId)</code>, plus the <code>personas</code>, <code>agents</code>, and <code>tasks</code> sub-registries and the single-shot utilities (<code>summerize</code>, <code>extract</code>, <code>classify</code>, <code>translate</code>, <code>generate</code>, <code>moderate</code>, <code>describe</code>, <code>ocr</code>, <code>queryNL</code>, <code>embed</code>). See <a href="09-ai-layer.html">§9 AI Layer</a> for the full surface and current status.</p>
+<hr>
+<blockquote>
+<p>This chapter lists the <strong>in-cluster method API</strong>. For the <strong>HTTP</strong> surface (route groups, auth, the OpenAPI spec and explorer), see <a href="06-core-services-and-apis.html">§6 Core Services &amp; APIs</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Next:</strong> <a href="08-event-system.html">§8 Event System</a> — the platform&#39;s eventing model, well-known topics, and distributed messaging patterns.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="06-core-services-and-apis.html"><span>← Previous</span><strong>6. Core Services &amp; APIs</strong></a><a class="pn next" href="08-event-system.html"><span>Next →</span><strong>8. Event System</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#71-calling-these-from-another-node">7.1 Calling these from another node</a></li><li class="lvl2"><a href="#72-helpers">7.2 Helpers</a></li><li class="lvl3"><a href="#_db--database-access-_dbjs">_DB — database access (_db.js)</a></li><li class="lvl3"><a href="#_dblogger--db-log-writer-_dbloggerjs">_DBLOGGER — DB log writer (_dbLogger.js)</a></li><li class="lvl3"><a href="#_hooks--in-process-hook-registry-_hooksjs">_HOOKS — in-process hook registry (_hooks.js)</a></li><li class="lvl3"><a href="#cachemap--per-user-cache-cachemapjs">CACHEMAP — per-user cache (cacheMap.js)</a></li><li class="lvl3"><a href="#datamodels--model-binding-for-json-components-datamodelsjs">DATAMODELS — model binding for JSON components (dataModels.js)</a></li><li class="lvl3"><a href="#dbmigrator--schema-migration-dbmigratorjs">DBMIGRATOR — schema migration (dbMigrator.js)</a></li><li class="lvl3"><a href="#dbops--stored-db-operations-dbopsjs">DBOPS — stored DB operations (dbOps.js)</a></li><li class="lvl3"><a href="#encrypter--crypto-encrypterjs">ENCRYPTER — crypto (encrypter.js)</a></li><li class="lvl3"><a href="#files--file-storage-filesjs">FILES — file storage (files.js)</a></li><li class="lvl3"><a href="#jsonprocessor--json-ui-component-processing-jsonprocessorjs">JSONPROCESSOR — JSON UI component processing (jsonProcessor.js)</a></li><li class="lvl3"><a href="#messaging--outbound-messaging-messagingjs">MESSAGING — outbound messaging (messaging.js)</a></li><li class="lvl3"><a href="#misc--utilities-miscjs">MISC — utilities (misc.js)</a></li><li class="lvl3"><a href="#query--dynamic--saved-queries-queryjs">QUERY — dynamic &amp; saved queries (query.js)</a></li><li class="lvl3"><a href="#logiksrules--business-rules-logiksrulesjs">LOGIKSRULES — business rules (logiksrules.js)</a></li><li class="lvl3"><a href="#sessvar--temporary-session-variables-sessvarjs">SESSVAR — temporary session variables (sessvar.js)</a></li><li class="lvl3"><a href="#templates--template-rendering-templatesjs">TEMPLATES — template rendering (templates.js)</a></li><li class="lvl3"><a href="#uniqueid--id-generation-uniqueidjs">UNIQUEID — id generation (uniqueid.js)</a></li><li class="lvl3"><a href="#validations--input-validation-validationsjs">VALIDATIONS — input validation (validations.js)</a></li><li class="lvl3"><a href="#urlshortner--short-urls-urlshortnerjs">URLSHORTNER — short URLs (urlShortner.js)</a></li><li class="lvl3"><a href="#workers--workerthread-pool-workersjs">WORKERS — worker/thread pool (workers.js)</a></li><li class="lvl3"><a href="#helpers-with-no-cluster-callable-methods">Helpers with no cluster-callable methods</a></li><li class="lvl2"><a href="#73-cluster-public-controllers">7.3 Cluster-public controllers</a></li><li class="lvl3"><a href="#abac--attribute-based-policies-abacjs">ABAC — attribute-based policies (abac.js)</a></li><li class="lvl3"><a href="#rbac--access-control-rbacjs">RBAC — access control (rbac.js)</a></li><li class="lvl3"><a href="#users--user-management-usersjs">USERS — user management (users.js)</a></li><li class="lvl3"><a href="#env--environment-variables-envjs">ENV — environment variables (env.js)</a></li><li class="lvl3"><a href="#settings--persistent-settings-settingsjs">SETTINGS — persistent settings (settings.js)</a></li><li class="lvl3"><a href="#navigator--navigation-menus-navigatorjs">NAVIGATOR — navigation menus (navigator.js)</a></li><li class="lvl3"><a href="#geofences--spatial-fences-geofencesjs">GEOFENCES — spatial fences (geofences.js)</a></li><li class="lvl3"><a href="#authfederated--federated-sso-authfederatedjs">AUTHFEDERATED — federated SSO (authFederated.js)</a></li><li class="lvl3"><a href="#apibox--stored-api-definitions-apiboxjs">APIBOX — stored API definitions (apibox.js)</a></li><li class="lvl3"><a href="#providers--remote-server-registry-providersjs">PROVIDERS — remote server registry (providers.js)</a></li><li class="lvl3"><a href="#singletonmanager--cluster-singleton-election-singletonmanagerjs">SINGLETONMANAGER — cluster-singleton election (singletonmanager.js)</a></li><li class="lvl3"><a href="#aicore--ai-layer-aicorejs--aicorejs">AICORE — AI layer (aicore.js + aicore/*.js)</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

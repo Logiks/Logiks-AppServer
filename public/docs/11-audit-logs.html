@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. Audit &amp; Logs · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="11-audit--logs">11. Audit &amp; Logs</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> and <strong>platform engineers</strong>. This chapter covers what the framework logs, how it logs it, and how a plugin emits and reads logs.</p>
+</blockquote>
+<p>Logiks logs through <strong>three independent layers</strong>. Knowing which layer to reach for — and which log tables are actually wired versus reserved for future use — is the point of this chapter.</p>
+<hr>
+<h2 id="111-the-three-logging-layers">11.1 The Three Logging Layers</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where it writes</th>
+<th>Entry point</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>File logs</strong></td>
+<td>Rotating files on disk + console</td>
+<td><code>LOGGER</code> / <code>_LOGGER</code> (Winston)</td>
+<td>Operational diagnostics, server lifecycle, debugging</td>
+</tr>
+<tr>
+<td><strong>Database logs</strong></td>
+<td><code>logdb</code> tables (<code>log_*</code>)</td>
+<td><code>ctx.emit(&quot;logs.&lt;kind&gt;&quot;, payload)</code> → the <code>logs</code> service</td>
+<td>Durable audit/activity trails, queryable history</td>
+</tr>
+<tr>
+<td><strong>Frontend logs</strong></td>
+<td><code>logdb</code> tables (allow-listed)</td>
+<td><code>_DBLOGGER._log(...)</code> via the log-ingest endpoint</td>
+<td>Client-side activity/errors sent up from the browser</td>
+</tr>
+</tbody></table>
+<p>File logs are always on. Database logs are written by an event-driven service. Frontend logs are ingested through a guarded helper. Each is described below.</p>
+<hr>
+<h2 id="112-file-logs-winston">11.2 File Logs (Winston)</h2>
+<p>File logging lives in <a href="../api/logger.js">api/logger.js</a>. It exposes <strong>named loggers</strong> built from <code>CONFIG.logger</code> and a fallback <code>core</code> logger.</p>
+<p><strong>Levels</strong> (most → least severe): <code>fatal, error, warn, info, debug, trace</code>.</p>
+<p><strong>Getting a logger:</strong></p>
+<pre><code class="language-javascript">LOGGER.get(&quot;server&quot;).info(&quot;Worker registered&quot;, payload);
+LOGGER.get(&quot;server&quot;).error(&quot;Migration failed&quot;, err);
+// _LOGGER is the global &quot;core&quot; logger; LOGGER.get(&lt;unknown&gt;) also falls back to &quot;core&quot;
+</code></pre>
+<p><code>LOGGER.get(key)</code> returns the named logger or the <code>core</code> logger if the key is unknown (<a href="../api/logger.js#L56-L59">api/logger.js:56-59</a>). Named loggers are declared under <code>CONFIG.logger</code> in <code>config.json</code>; each key maps to a list of transports:</p>
+<pre><code class="language-json">&quot;logger&quot;: {
+  &quot;default&quot;: [
+    { &quot;level&quot;: &quot;info&quot;,  &quot;path&quot;: &quot;./logs/info.log&quot; },
+    { &quot;level&quot;: &quot;debug&quot;, &quot;stream&quot;: &quot;stdout&quot; },
+    { &quot;level&quot;: &quot;error&quot;, &quot;path&quot;: &quot;./logs/error.log&quot;, &quot;period&quot;: &quot;1d&quot; }
+  ]
+}
+</code></pre>
+<p><strong>Transport rules</strong> (<a href="../api/logger.js#L65-L129">api/logger.js:65-129</a>):</p>
+<ul>
+<li><code>stream: &quot;stdout&quot;</code> → colorized console output.</li>
+<li><code>path</code> without <code>period</code> → a plain file transport.</li>
+<li><code>path</code> <strong>with</strong> <code>period</code> → a <strong>daily-rotating</strong> file (<code>&lt;name&gt;-YYYY-MM-DD.log</code>), gzip-archived, <code>maxSize: 10m</code>, <code>maxFiles: 10d</code> (10-day retention).</li>
+</ul>
+<p>So files land under <code>./logs/</code> by default and rotate/expire automatically. There is no DB involvement in this layer.</p>
+<hr>
+<h2 id="113-database-logs--the-logs-service">11.3 Database Logs — the <code>logs</code> Service</h2>
+<p>Durable logs are written by the <a href="../api/services/logs.service.js">logs service</a>, which is <strong>event-driven</strong>: producers <code>emit</code> an event on the cluster bus, and the service&#39;s handler writes a row to <code>logdb</code>. There are no public actions — only event handlers.</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Target table</th>
+<th>Payload shape (key fields)</th>
+<th>In-repo producer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>logs.activity</code></td>
+<td><code>log_activities</code></td>
+<td><code>subject, category, subcategory, ref_src, ref_id, message, status, pre_data, post_data, trace_id</code></td>
+<td>✅ <a href="../api/services/dbops.service.js">dbops.service.js</a> emits on create/update/delete</td>
+</tr>
+<tr>
+<td><code>logs.audit</code></td>
+<td><code>log_audit</code></td>
+<td><code>nature, ref_src→entity_type, ref_id→entity_id, pre_data→before_state, data→after_state, trace_id</code></td>
+<td>⚠️ handler ready, <strong>no in-repo emitter</strong></td>
+</tr>
+<tr>
+<td><code>logs.trace</code></td>
+<td><code>log_temp</code></td>
+<td><code>uri, req_body, xtras_1..3</code></td>
+<td>⚠️ handler ready, no in-repo emitter</td>
+</tr>
+<tr>
+<td><code>logs.error</code></td>
+<td><code>log_errors</code></td>
+<td><code>error_key, entity_type, error_code, error_message, stack_trace, request_id, severity</code></td>
+<td>⚠️ handler ready, no in-repo emitter</td>
+</tr>
+</tbody></table>
+<p>&quot;Handler ready, no in-repo emitter&quot; means the plumbing exists and the table is written the moment anything emits the event — it is available to plugins today, just not yet emitted by core code.</p>
+<p>Every row is stamped with <code>appid</code>, <code>guid</code>, <code>created_on/by</code>, <code>edited_on/by</code> from the payload or <code>ctx</code>.</p>
+<hr>
+<h2 id="114-audit--activity-integrity">11.4 Audit &amp; Activity Integrity</h2>
+<p><code>log_audit</code> and <code>log_activities</code> are designed to be <strong>tamper-evident</strong>. Each captures the state on both sides of a change and stores a SHA-1 hash of each side:</p>
+<ul>
+<li><code>log_audit</code> → <code>before_state</code> / <code>after_state</code> with <code>before_hash</code> / <code>after_hash</code>.</li>
+<li><code>log_activities</code> → <code>pre_data</code> / <code>post_data</code> with <code>pre_hash</code> / <code>post_hash</code>.</li>
+</ul>
+<p>The handler inserts the row, then computes the hashes in the database itself (<a href="../api/services/logs.service.js#L47">logs.service.js:47</a>, <a href="../api/services/logs.service.js#L80">logs.service.js:80</a>):</p>
+<pre><code class="language-sql">UPDATE log_audit SET before_hash = sha1(before_state), after_hash = sha1(after_state)
+WHERE before_hash IS NULL OR length(before_hash) &lt;= 0;
+</code></pre>
+<p>Because the hash is derived from the stored JSON, after-the-fact edits to a state column can be detected by recomputing the hash. This is the audit-integrity feature of the platform and the reason audit/activity rows carry both the data and its digest.</p>
+<hr>
+<h2 id="115-frontend-logs--the-_dblogger-helper">11.5 Frontend Logs &amp; the <code>_DBLOGGER</code> Helper</h2>
+<p>Client-submitted logs to the api endpoint <code>/api/log/:logId</code> go through <a href="../api/helpers/_dbLogger.js">_dbLogger.js</a>, exposed as the global <code>_DBLOGGER</code>:</p>
+<pre><code class="language-javascript">_DBLOGGER._log(logID, payload, ctx);   // writes to table log_&lt;logID&gt;
+</code></pre>
+<p>It is deliberately <strong>guarded</strong> — a write succeeds only if both are true:</p>
+<ol>
+<li>The table <code>log_&lt;logID&gt;</code> physically exists (discovered via <code>SHOW TABLES</code> at <code>initialize</code>).</li>
+<li><code>logID</code> is in the <code>ALLOWED_LOGS</code> allowlist — seeded with <code>log_activities_user</code> and <code>log_errors_frontend</code>, plus any <code>*frontend*</code> table found at boot.</li>
+</ol>
+<p>The browser reaches this through the log-ingest action in <a href="../api/services/utils.service.js#L95-L110">utils.service.js</a>: <code>type: &quot;db&quot;</code> routes to <code>_DBLOGGER._log</code>, while <code>type: &quot;local&quot;</code> routes to the file logger (<code>LOGGER.log</code>).</p>
+<blockquote>
+<p><strong>Caveat:</strong> <code>log_activities_user</code> and <code>log_errors_frontend</code> are <strong>not</strong> in the shipped <a href="../misc/dbschema/schema_logdb_100.json">schema_logdb_100.json</a>. Until those tables are created in <code>logdb</code>, <code>_DBLOGGER._log</code> silently returns <code>false</code> (no error). Create them (or ship them in a plugin <code>dbschema</code>) before relying on frontend logging.</p>
+</blockquote>
+<hr>
+<h2 id="116-log-catalogue">11.6 Log Catalogue</h2>
+<p><code>logdb</code> ships <strong>22</strong> <code>log_*</code> tables (<a href="../misc/dbschema/schema_logdb_100.json">schema_logdb_100.json</a>), but most are reserved table definitions with no writer yet. Honest status:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>log_activities</code></td>
+<td><strong>Active</strong> — emitted by <code>dbops</code> on data changes; emit <code>logs.activity</code> to add your own</td>
+</tr>
+<tr>
+<td><code>log_audit</code></td>
+<td><strong>Handler ready</strong> — emit <code>logs.audit</code> to write (tamper-evident)</td>
+</tr>
+<tr>
+<td><code>log_errors</code></td>
+<td><strong>Handler ready</strong> — emit <code>logs.error</code> to write</td>
+</tr>
+<tr>
+<td><code>log_temp</code></td>
+<td><strong>Handler ready</strong> — emit <code>logs.trace</code> to write</td>
+</tr>
+<tr>
+<td><code>log_frontend_activities_user</code>, <code>log_frontend_errors</code>, <code>log_frontend_analytics</code></td>
+<td><strong>Frontend ingest</strong> via <code>_DBLOGGER</code> — <em>table not in shipped schema; create to enable</em></td>
+</tr>
+<tr>
+<td><code>log_apibox</code></td>
+<td><strong>Written by <code>APIBOX</code></strong> on every outbound call (success and error)</td>
+</tr>
+<tr>
+<td><code>log_providers</code></td>
+<td><strong>Written by <code>PROVIDERS.send</code></strong></td>
+</tr>
+<tr>
+<td><code>log_migration</code></td>
+<td>Written by <code>DBMIGRATOR</code> (<code>api/helpers/dbMigrator.js</code>) whenever a schema or plugin migration is imported: dbkey, file name, build version, SHA-1 checksum of the SQL, status (<code>imported</code>, <code>error</code>) and <code>changes</code> (JSON with the applied statements plus anything skipped, inferred, warned or failed)</td>
+</tr>
+<tr>
+<td><code>log_autojobs</code>, <code>log_config_changes</code>, <code>log_data_changes</code>, <code>log_devices</code>, <code>log_rate_limit</code>, <code>log_security_roles</code>, <code>log_logins</code>, <code>log_messages</code>, <code>log_notifications</code>, <code>log_integrations</code>, <code>log_files</code>, <code>log_webhooks</code></td>
+<td><strong>Reserved</strong> — schema defined, no writer; intended to be written by the owning module/plugin</td>
+</tr>
+<tr>
+<td><code>log_export</code>, <code>log_feedbacks</code>, <code>log_system</code>, <code>log_tenant</code></td>
+<td><strong>Planned</strong> — flagged &quot;Waiting&quot; in <a href="../api/services/logs.service.js#L13-L18">logs.service.js:13-18</a></td>
+</tr>
+</tbody></table>
+<p>The &quot;Reserved&quot;/&quot;Planned&quot; rows are real database tables but are <strong>not</strong> populated by the framework today — do not assume data is flowing into them.</p>
+<hr>
+<h2 id="117-how-a-plugin-logs">11.7 How a Plugin Logs</h2>
+<p><strong>Write an activity log</strong> from any handler (controller <code>api.js</code> function or service action):</p>
+<pre><code class="language-javascript">ctx.emit(&quot;logs.activity&quot;, {
+    subject: &quot;invoice_created&quot;,
+    category: &quot;billing&quot;,
+    ref_src: &quot;billing@invoices&quot;,     // entity/source reference
+    ref_id: invoiceId,
+    message: `Invoice ${invoiceId} created`,
+    pre_data: {},                    // hashed → pre_hash
+    post_data: invoice,              // hashed → post_hash
+    appid: ctx.meta.appInfo.appid,
+    guid: ctx.meta.user.guid,
+    userId: ctx.meta.user.userId
+});
+</code></pre>
+<p><strong>Write an audit log</strong> (state-change with tamper-evident hashing):</p>
+<pre><code class="language-javascript">ctx.emit(&quot;logs.audit&quot;, {
+    nature: &quot;update&quot;,
+    ref_src: &quot;billing.invoice&quot;,      // → entity_type
+    ref_id: invoiceId,               // → entity_id
+    pre_data: before,                // → before_state / before_hash
+    data: after,                     // → after_state  / after_hash
+    appid: ctx.meta.appInfo.appid,
+    guid: ctx.meta.user.guid,
+    userId: ctx.meta.user.userId
+});
+</code></pre>
+<p><strong>Write a file log</strong> (operational, not durable):</p>
+<pre><code class="language-javascript">LOGGER.get(&quot;server&quot;).warn(&quot;Slow query&quot;, { ms, sql });
+</code></pre>
+<p><strong>Read logs</strong> like any other table, through the <code>_DB</code> global against <code>logdb</code>:</p>
+<pre><code class="language-javascript">const rows = await _DB.db_selectQ(&quot;logdb&quot;, &quot;log_activities&quot;, &quot;*&quot;,
+    { appid: ctx.meta.appInfo.appid }, { orderby: &quot;created_on DESC&quot;, limit: 50 });
+</code></pre>
+<p>Events fan out across the whole cluster (see <a href="08-event-system.html">§8 Event System</a>), so a plugin on any Worker can emit <code>logs.*</code> and the AppServer&#39;s <code>logs</code> service will persist it.</p>
+<hr>
+<blockquote>
+<p>Logs split cleanly by purpose: <strong>file logs</strong> for diagnostics, <strong><code>logs.*</code> events</strong> for durable audit/activity trails (with SHA-1 integrity), and <strong><code>_DBLOGGER</code></strong> for guarded frontend ingestion. Treat the reserved/planned tables as roadmap, not features.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="10-common-modules.html"><span>← Previous</span><strong>10. Common Modules</strong></a><a class="pn next" href="12-troubleshooting.html"><span>Next →</span><strong>12. Troubleshooting &amp; FAQ</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#111-the-three-logging-layers">11.1 The Three Logging Layers</a></li><li class="lvl2"><a href="#112-file-logs-winston">11.2 File Logs (Winston)</a></li><li class="lvl2"><a href="#113-database-logs--the-logs-service">11.3 Database Logs — the logs Service</a></li><li class="lvl2"><a href="#114-audit--activity-integrity">11.4 Audit &amp; Activity Integrity</a></li><li class="lvl2"><a href="#115-frontend-logs--the-_dblogger-helper">11.5 Frontend Logs &amp; the _DBLOGGER Helper</a></li><li class="lvl2"><a href="#116-log-catalogue">11.6 Log Catalogue</a></li><li class="lvl2"><a href="#117-how-a-plugin-logs">11.7 How a Plugin Logs</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

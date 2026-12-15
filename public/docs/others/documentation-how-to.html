@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation - How Tos · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides" class="no-toc">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="documentation---how-tos">Documentation - How Tos</h1>
+<p>Documentation is not merely a project artifact; it is an investment in the long-term maintainability of a system. Well-documented applications reduce knowledge silos, accelerate onboarding, simplify troubleshooting, and enable teams to evolve software confidently over time. The goal of documentation is not to describe every line of code, but to capture the information future developers, administrators, and stakeholders need to understand, operate, and enhance the system.</p>
+<h4 id="best-practices">Best Practices</h4>
+<p><strong>Document the &quot;Why&quot;, Not Just the &quot;What&quot;</strong>
+Code often explains what a system does, but documentation should explain why it was designed that way. Record business requirements, architectural decisions, assumptions, constraints, and trade-offs to provide context for future maintenance.</p>
+<p><strong>Keep Documentation Close to the Source</strong>
+Documentation should live alongside the code, configuration, APIs, and deployment artifacts it describes. The further documentation is separated from the system, the more likely it is to become outdated.</p>
+<p><strong>Focus on Critical Knowledge</strong>
+Prioritize documenting business rules, workflows, integrations, permissions, configuration settings, deployment procedures, and operational dependencies. These areas are often the most difficult to infer from code alone.</p>
+<p><strong>Maintain Architectural Visibility</strong>
+Provide clear diagrams and descriptions of system components, data flows, integrations, and module relationships. Developers should be able to understand how the system fits together before diving into implementation details.</p>
+<p><strong>Document Interfaces and Contracts</strong>
+APIs, webhooks, events, database schemas, and integration points should have clear documentation describing expected inputs, outputs, validations, and error conditions.</p>
+<p><strong>Treat Documentation as Part of Development</strong>
+Documentation should be updated whenever functionality changes. A feature is not truly complete until its corresponding documentation reflects the latest implementation.</p>
+<p><strong>Make Documentation Discoverable</strong>
+Organize information logically and maintain a consistent structure so that team members can quickly find the answers they need without extensive searching.</p>
+<p><strong>Capture Operational Knowledge</strong>
+Include deployment steps, troubleshooting guides, monitoring requirements, backup procedures, and recovery processes. Operational documentation is often as important as technical documentation in enterprise environments.</p>
+<p><strong>Reduce Dependency on Individuals</strong>
+Documentation should enable another developer to understand, maintain, and extend the system without requiring direct assistance from the original author. Knowledge should reside within the organization, not with a single individual.</p>
+<p><strong>Keep Documentation Practical and Current</strong>
+Outdated documentation can be more harmful than no documentation. Focus on accuracy, relevance, and maintainability rather than producing excessive documentation that becomes difficult to maintain.</p>
+<blockquote>
+<p><em>&quot;If a system cannot be understood, supported, or enhanced without speaking to its original developer, it is not sufficiently documented.&quot;</em></p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../others/critical-thinking.html"><span>← Previous</span><strong>Critical Thinking in the Logiks Framework</strong></a><a class="pn next" href="../others/platform-sop.html"><span>Next →</span><strong>Logiks Platform SOP</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

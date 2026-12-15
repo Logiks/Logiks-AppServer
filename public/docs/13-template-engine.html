@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13. Template Engine · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="13-template-engine">13. Template Engine</h1>
+<p><code>TEMPLATES</code> (<a href="../api/helpers/templates.js">templates.js</a>) renders stored or inline templates into text, usually HTML, for printable documents and outbound messages. A template can pull its own data with JSON queries and combine it with values from the request.</p>
+<h2 id="131-engines">13.1 Engines</h2>
+<table>
+<thead>
+<tr>
+<th><code>template_engine</code></th>
+<th>Library</th>
+<th>Output of values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ejs</code> (column default)</td>
+<td><a href="https://ejs.co">EJS</a></td>
+<td><code>&lt;%= %&gt;</code> escapes, <code>&lt;%- %&gt;</code> does not</td>
+</tr>
+<tr>
+<td><code>handlebars</code></td>
+<td><a href="https://handlebarsjs.com">Handlebars</a></td>
+<td><code>{{ }}</code> escapes, <code>{{{ }}}</code> does not</td>
+</tr>
+<tr>
+<td><code>pug</code></td>
+<td><a href="https://pugjs.org">Pug</a></td>
+<td><code>=</code> escapes, <code>!=</code> does not</td>
+</tr>
+<tr>
+<td><code>liquid</code> or <code>liquidjs</code></td>
+<td><a href="https://liquidjs.com">LiquidJS</a></td>
+<td><code>{{ }}</code> escapes, <code>{{ | raw }}</code> does not</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>built-in <code>_replace</code></td>
+<td>Always escapes</td>
+</tr>
+</tbody></table>
+<p>The engine name is case-insensitive. An empty or unrecognised name falls back to <code>default</code>. <code>TEMPLATES.listEngines()</code> returns the list.</p>
+<h2 id="132-stored-templates">13.2 Stored templates</h2>
+<p>Stored templates live in the <code>do_templates</code> table of <code>appdb</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>template_code</code></td>
+<td>Lookup key</td>
+</tr>
+<tr>
+<td><code>guid</code></td>
+<td>Tenant. Must equal the calling user&#39;s <code>guid</code></td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>Only rows with <code>&#39;false&#39;</code> are loaded. If several rows match, the highest <code>id</code> wins</td>
+</tr>
+<tr>
+<td><code>template_engine</code></td>
+<td>One of the engines above</td>
+</tr>
+<tr>
+<td><code>template_content</code></td>
+<td>The template source</td>
+</tr>
+<tr>
+<td><code>template_style</code></td>
+<td>CSS, prepended to the output inside <code>&lt;style&gt;</code></td>
+</tr>
+<tr>
+<td><code>sql_source</code></td>
+<td>JSON queries, one per line</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>JSON object of default values</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td>Returned as is. It is not rendered</td>
+</tr>
+</tbody></table>
+<p>The <code>engine</code> column (default <code>print</code>) is separate from <code>template_engine</code> and is not read during rendering.</p>
+<h3 id="queries-in-sql_source">Queries in <code>sql_source</code></h3>
+<p>Each line is one complete <a href="07-helpers-and-controllers.html#query--dynamic--saved-queries-queryjs">JSON query</a>. Line 1 becomes result set <code>0</code>, line 2 result set <code>1</code>, and so on.</p>
+<pre><code class="language-text">{&quot;table&quot;:&quot;orders&quot;,&quot;columns&quot;:&quot;id,customer,total&quot;,&quot;where&quot;:{&quot;id&quot;:&quot;#order_id#&quot;}}
+{&quot;table&quot;:&quot;order_items&quot;,&quot;columns&quot;:&quot;name,qty,price&quot;,&quot;where&quot;:{&quot;order_id&quot;:&quot;#order_id#&quot;}}
+</code></pre>
+<ul>
+<li>Blank lines are ignored. A template with no queries can leave <code>sql_source</code> empty or <code>NULL</code>.</li>
+<li>A query cannot span several lines.</li>
+<li>Stored queries always run against <code>appdb</code>.</li>
+</ul>
+<h2 id="133-data-available-to-a-template">13.3 Data available to a template</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0</code>, <code>1</code>, …</td>
+<td>Array of rows from each query</td>
+</tr>
+<tr>
+<td><code>DATA</code></td>
+<td>Merged values: stored <code>params</code>, then <code>data</code>, then request params, then request meta. Later sources win</td>
+</tr>
+</tbody></table>
+<p><code>sessionId</code> and <code>user</code> are removed from the params and data, but request meta is merged afterwards, so <code>DATA</code> can still contain both. Do not dump <code>DATA</code> into output.</p>
+<h3 id="reading-the-data-in-each-engine">Reading the data in each engine</h3>
+<p>Result sets have numeric names, so each engine needs its own syntax. All examples print the <code>name</code> of every row in the first query, then <code>DATA.title</code>.</p>
+<p><strong>EJS</strong></p>
+<pre><code class="language-ejs">&lt;% locals[&quot;0&quot;].forEach(row =&gt; { %&gt;
+  &lt;p&gt;&lt;%= row.name %&gt;&lt;/p&gt;
+&lt;% }) %&gt;
+&lt;h1&gt;&lt;%= DATA.title %&gt;&lt;/h1&gt;
+</code></pre>
+<p><strong>Handlebars</strong></p>
+<pre><code class="language-handlebars">{{#each [0]}}
+  &lt;p&gt;{{name}}&lt;/p&gt;
+{{/each}}
+&lt;h1&gt;{{DATA.title}}&lt;/h1&gt;
+</code></pre>
+<p><strong>Pug</strong></p>
+<pre><code class="language-pug">each row in locals[&quot;0&quot;]
+  p= row.name
+h1= DATA.title
+</code></pre>
+<p><strong>Liquid</strong></p>
+<pre><code class="language-liquid">{% for row in [&quot;0&quot;] %}
+  &lt;p&gt;{{ row.name }}&lt;/p&gt;
+{% endfor %}
+&lt;h1&gt;{{ DATA.title }}&lt;/h1&gt;
+</code></pre>
+<p><strong>Default</strong></p>
+<p>The <code>default</code> engine only substitutes values. It has no loops or conditions. Values in <code>DATA</code> can be named directly, and rows are reached with a JSON path, which starts with <code>$.</code>:</p>
+<pre><code class="language-text">Hello ${$.0[0].name}, your reference is {{title}}
+</code></pre>
+<ul>
+<li><code>{{title}}</code> and <code>{{DATA.title}}</code> read the same value.</li>
+<li><code>{{…}}</code>, <code>${…}</code>, <code>#…#</code> and <code>%…%</code> are interchangeable, except that an unknown <code>%…%</code> is left as written.</li>
+<li>A path that matches several values joins them with commas.</li>
+<li>Every substituted value is HTML escaped, including in plain-text messages. There is no raw form: use another engine to insert HTML.</li>
+<li>Any text between two <code>#</code> characters is treated as a variable, which can damage CSS colours such as <code>#fff</code>. Use another engine for styled HTML. (<code>template_style</code> is added after rendering, so it is not affected.)</li>
+</ul>
+<h2 id="134-calling-the-engine">13.4 Calling the engine</h2>
+<h3 id="over-http">Over HTTP</h3>
+<pre><code>GET /api/template/:templatecode?order_id=42
+</code></pre>
+<p>Request params are passed to the template. The response is:</p>
+<pre><code class="language-json">{ &quot;template&quot;: &quot;&lt;style&gt;…&lt;/style&gt;…&quot;, &quot;subject&quot;: &quot;Your order&quot; }
+</code></pre>
+<h3 id="stored-template-from-server-code">Stored template from server code</h3>
+<pre><code class="language-js">const { content, subject } = await TEMPLATES.loadTemplate(&quot;ORDER_RECEIPT&quot;, { order_id: 42 }, ctx);
+</code></pre>
+<p><code>ctx.meta.user.guid</code> is required. It throws <code>Template not found: &lt;code&gt;</code> when no row matches.</p>
+<h3 id="inline-template">Inline template</h3>
+<pre><code class="language-js">const html = await TEMPLATES.process(
+	&quot;liquid&quot;,                                  // engine
+	&quot;&lt;h1&gt;{{ DATA.title }}&lt;/h1&gt;&quot;,               // template source
+	[],                                        // queries: objects or JSON strings
+	{ title: &quot;Monthly report&quot; },               // data
+	{},                                        // default params
+	ctx
+);
+</code></pre>
+<p>An empty template returns <code>&quot;&quot;</code>. When passing query objects, <code>dbkey</code> selects the database (default <code>appdb</code>). Engine errors are rethrown as <code>Template processing failed [&lt;engine&gt;]: …</code>.</p>
+<h3 id="in-messages">In messages</h3>
+<p>Pass <code>template_code</code> to <code>MESSAGING.sendMessage</code>. The rendered content becomes the body, and the stored <code>subject</code> is used when the message has none.</p>
+<pre><code class="language-js">await MESSAGING.sendMessage(&quot;email&quot;, { template_code: &quot;ORDER_RECEIPT&quot;, data: { order_id: 42 }, /* recipient fields */ }, ctx);
+</code></pre>
+<p>Notification topics (<code>sys_notifications.body_template</code>) do not use these engines. They go through <code>_replace</code> only.</p>
+<h2 id="135-security">13.5 Security</h2>
+<p><strong>Treat anyone who can edit <code>do_templates</code> as having server access.</strong></p>
+<ul>
+<li>EJS and Pug templates can run any JavaScript in the server process.</li>
+<li>Liquid has no file system access: <code>{% include %}</code>, <code>{% render %}</code> and <code>{% layout %}</code> fail.</li>
+<li><code>default</code> escapes the values it inserts. The template source itself is output unchanged.</li>
+</ul>
+<p>Do not accept template source from end users.</p>
+<h2 id="136-limits-and-caching">13.6 Limits and caching</h2>
+<ul>
+<li>Compiled <code>ejs</code>, <code>handlebars</code>, <code>pug</code> and <code>liquid</code> templates are cached in memory, keyed by engine and source. The cache holds 500 entries and drops the least recently used. Editing a template takes effect immediately.</li>
+<li>Queries run on every render, one after another.</li>
+<li>Partials, layouts and includes across stored templates are not supported.</li>
+<li>The engine produces text. It does not create PDF files.</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="12-troubleshooting.html"><span>← Previous</span><strong>12. Troubleshooting &amp; FAQ</strong></a><a class="pn next" href="14-aicore-setup.html"><span>Next →</span><strong>AICore and AICore.extract: Setup Guide</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#131-engines">13.1 Engines</a></li><li class="lvl2"><a href="#132-stored-templates">13.2 Stored templates</a></li><li class="lvl3"><a href="#queries-in-sql_source">Queries in sql_source</a></li><li class="lvl2"><a href="#133-data-available-to-a-template">13.3 Data available to a template</a></li><li class="lvl3"><a href="#reading-the-data-in-each-engine">Reading the data in each engine</a></li><li class="lvl2"><a href="#134-calling-the-engine">13.4 Calling the engine</a></li><li class="lvl3"><a href="#over-http">Over HTTP</a></li><li class="lvl3"><a href="#stored-template-from-server-code">Stored template from server code</a></li><li class="lvl3"><a href="#inline-template">Inline template</a></li><li class="lvl3"><a href="#in-messages">In messages</a></li><li class="lvl2"><a href="#135-security">13.5 Security</a></li><li class="lvl2"><a href="#136-limits-and-caching">13.6 Limits and caching</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

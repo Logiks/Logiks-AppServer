@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release Checklists · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="release-checklists">Release Checklists</h1>
+<p>Three checklists for shipping the MicroApps platform safely:</p>
+<ol>
+<li><a href="#1-first-time-server-deployment">First-time server deployment</a> — standing up a new cluster from nothing.</li>
+<li><a href="#2-subsequent-server-release">Subsequent server release</a> — updating an existing AppServer.</li>
+<li><a href="#3-subsequent-plugin-release">Subsequent plugin release</a> — adding or updating a plugin on a running cluster.</li>
+</ol>
+<p>Work top to bottom. Anything marked <strong>gate</strong> must pass before you continue. Tick boxes as you go and keep the completed list with the release record.</p>
+<blockquote>
+<p>References: deployment in <a href="../02-getting-started.html">§2 Getting Started</a>, configuration in <a href="../03-framework-fundamentals.html">§3 Framework Fundamentals</a>, plugins in <a href="../04-microapps.html">§4 MicroApp / Plugin</a>, migrations in <a href="../04-microapps.html#47-per-plugin-db-migration">§4.7</a>, workers in <a href="../05-workers.html">§5 Workers</a>, logs in <a href="../11-audit-logs.html">§11 Audit &amp; Logs</a>, and common failures in <a href="../12-troubleshooting.html">§12 Troubleshooting</a>.</p>
+</blockquote>
+<hr>
+<h2 id="1-first-time-server-deployment">1. First-Time Server Deployment</h2>
+<p>For bringing up a brand-new cluster. Allow time — this is the longest of the three.</p>
+<h3 id="11-prerequisites--infrastructure">1.1 Prerequisites &amp; infrastructure</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Host(s) provisioned (Linux for production); sizing agreed (start ~2 GB RAM per node).</li>
+<li><input disabled="" type="checkbox"> Node.js installed (18 LTS minimum, 20 LTS recommended).</li>
+<li><input disabled="" type="checkbox"> <strong>MySQL 8</strong> reachable; two empty databases created — <code>appdb</code> and <code>logdb</code>.</li>
+<li><input disabled="" type="checkbox"> <strong>Redis</strong> reachable (used for cache, sessions, locks, and — if chosen — the transporter).</li>
+<li><input disabled="" type="checkbox"> <strong>Transporter</strong> decided and reachable: Redis (default), NATS, MQTT, or TCP.</li>
+<li><input disabled="" type="checkbox"> (If using AI) a <strong>Qdrant</strong> vector store reachable (Docker compose starts it under the <code>ai</code> profile).</li>
+<li><input disabled="" type="checkbox"> DNS / hostnames for the public endpoint decided.</li>
+</ul>
+<h3 id="12-configuration--secrets">1.2 Configuration &amp; secrets</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>cp env_sample .env</code> and <code>cp config_sample.json config.json</code>.</li>
+<li><input disabled="" type="checkbox"> <strong>Required env set:</strong> <code>SERVER_ID</code> (unique), <code>TRANSPORTER</code>, <code>NODE_ENV</code> — startup aborts if these are missing.</li>
+<li><input disabled="" type="checkbox"> Other env reviewed: <code>PORT</code>/<code>HOST</code>, <code>NAMESPACE</code>, <code>CLUSTER_TOKEN</code>, <code>SESSION_SECRET</code>, <code>ENC_SALT</code>, <code>RATE_LIMIT_WINDOW_MS</code> / <code>RATE_LIMIT_MAX</code>.</li>
+<li><input disabled="" type="checkbox"> <code>config.json</code> filled in: <code>dbmysql.appdb</code> and <code>dbmysql.logdb</code>, <code>cache</code> (Redis), <code>cors</code>, <code>authjwt</code>, <code>mail</code>, <code>storage</code>, <code>logger</code>.</li>
+<li><input disabled="" type="checkbox"> <strong>Secrets are strong and unique, and not committed to git:</strong> <code>authjwt.secret</code>, <code>ENC_SALT</code>, <code>SESSION_SECRET</code>, <code>CLUSTER_TOKEN</code>, and all DB passwords. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> <code>CORS</code> tightened from the sample&#39;s permissive defaults; intended origins only.</li>
+</ul>
+<h3 id="13-database--migrations">1.3 Database &amp; migrations</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Back up the (empty) databases or snapshot the instance so you have a known baseline.</li>
+<li><input disabled="" type="checkbox"> Apply the schema: run once with <code>MIGRATION_MODE=IMPORT node index.js</code> and wait for <code>Post Initalization Completed</code>, then stop. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Confirm tables exist in <code>appdb</code> and <code>logdb</code>.</li>
+<li><input disabled="" type="checkbox"> If you intend to use frontend logging, create <code>log_activities_user</code> / <code>log_errors_frontend</code> — they are <strong>not</strong> in the shipped schema (see <a href="../11-audit-logs.html#115-frontend-logs--the-_dblogger-helper">§11.5</a>).</li>
+</ul>
+<h3 id="14-launch">1.4 Launch</h3>
+<p>Choose one path.</p>
+<p><strong>Docker Compose</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> <code>cp .env.docker.sample .env</code>; set ports, DB creds, <code>CLUSTER_TOKEN</code>, <code>SESSION_SECRET</code>, <code>ENC_SALT</code>.</li>
+<li><input disabled="" type="checkbox"> <code>config.json</code> present (it is mounted at runtime, not baked into the image).</li>
+<li><input disabled="" type="checkbox"> <code>docker compose up -d</code> (add <code>--profile ai</code> for Qdrant).</li>
+<li><input disabled="" type="checkbox"> Containers report healthy; the AppServer healthcheck (<code>/api/public/public/ping</code>) passes.</li>
+</ul>
+<p><strong>PM2 / host</strong></p>
+<ul>
+<li><p><input disabled="" type="checkbox"> <code>npm install</code>.</p>
+</li>
+<li><p><input disabled="" type="checkbox"> <code>pm2 start ecosystem.config.js</code>, then <code>pm2 save</code> and <code>pm2 startup</code>.</p>
+</li>
+<li><p><input disabled="" type="checkbox"> For multiple gateway instances, set distinct <code>SERVER_ID</code> per instance.</p>
+</li>
+<li><p><input disabled="" type="checkbox"> A reverse proxy (nginx/HAProxy/ALB) terminates TLS and forwards to the gateway. <strong>(gate for production)</strong></p>
+</li>
+</ul>
+<h3 id="15-workers--cluster">1.5 Workers &amp; cluster</h3>
+<ul>
+<li><input disabled="" type="checkbox"> At least one Worker started with <strong>matching</strong> <code>TRANSPORTER</code>, <code>NAMESPACE</code>, and <code>CLUSTER_TOKEN</code> (mismatched token is rejected).</li>
+<li><input disabled="" type="checkbox"> Worker env set: unique <code>NODE_ID</code>; <code>ENABLE_PLUGINS_INSTALL_DEPS</code> if plugins declare npm deps; <code>ENABLE_DBMIGRATION</code> if plugins ship schema.</li>
+<li><input disabled="" type="checkbox"> Worker appears in the cluster and its services are reachable.</li>
+</ul>
+<h3 id="16-front-end-applications--domains">1.6 Front-end applications &amp; domains</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>applications.json</code> entries created for each front-end application (branding, theme, login). <em>(This is separate from plugins — see <a href="../04-microapps.html#41-what-a-microapp-is">§4.1</a>.)</em></li>
+<li><input disabled="" type="checkbox"> <code>lgks_domains</code> rows bind each <code>domain_host</code> to its <code>appid</code> (unknown/blocked domains are rejected at the gateway).</li>
+</ul>
+<h3 id="17-security-hardening">1.7 Security hardening</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Default/sample credentials all replaced.</li>
+<li><input disabled="" type="checkbox"> CORS, Helmet, and security headers verified on responses.</li>
+<li><input disabled="" type="checkbox"> Rate limits set appropriately for the expected load.</li>
+<li><input disabled="" type="checkbox"> Webhook IP whitelists configured where inbound webhooks are used.</li>
+<li><input disabled="" type="checkbox"> RBAC roles/scopes seeded; an admin account exists and non-admins can&#39;t reach <code>admin.*</code>.</li>
+<li><input disabled="" type="checkbox"> Run <a href="../../">security-review</a> on the release branch. <strong>(gate)</strong></li>
+</ul>
+<h3 id="18-verification-smoke-tests">1.8 Verification (smoke tests)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>curl &lt;host&gt;/api/public/public/ping</code> returns a healthy response. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Login flow works end to end; a JWT is issued and accepted on <code>/api</code>.</li>
+<li><input disabled="" type="checkbox"> An authenticated <code>/api</code> call succeeds; an unauthorized one is correctly rejected.</li>
+<li><input disabled="" type="checkbox"> A plugin route (<code>/api/services/&lt;plugin&gt;/…</code>) responds.</li>
+<li><input disabled="" type="checkbox"> <code>test-api.sh</code> (auth + RBAC smoke test) passes.</li>
+</ul>
+<h3 id="19-post-deployment">1.9 Post-deployment</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Backups</strong> scheduled: <code>appdb</code>, <code>logdb</code>, and the <code>uploads/</code> directory.</li>
+<li><input disabled="" type="checkbox"> Log rotation confirmed (<code>logs/</code> rotates daily, 10-day retention by default).</li>
+<li><input disabled="" type="checkbox"> Metrics/monitoring wired (broker <code>metrics: true</code>; export to Prometheus/Datadog).</li>
+<li><input disabled="" type="checkbox"> Scheduled jobs running on exactly one node (<code>AUTOJOBS</code> via singleton election).</li>
+<li><input disabled="" type="checkbox"> Redis runs with persistence/replication (Sentinel or Cluster) — it is a single point of failure otherwise.</li>
+<li><input disabled="" type="checkbox"> <code>uploads/</code> on shared/persistent storage if more than one gateway replica.</li>
+</ul>
+<h3 id="110-sign-off">1.10 Sign-off</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Release recorded (version, date, who, config snapshot).</li>
+<li><input disabled="" type="checkbox"> Rollback path for the next release understood (snapshot + config backup).</li>
+<li><input disabled="" type="checkbox"> Owner/on-call identified.</li>
+</ul>
+<hr>
+<h2 id="2-subsequent-server-release">2. Subsequent Server Release</h2>
+<p>For updating an existing AppServer. The aim is a smooth update with minimal downtime and a clear way back.</p>
+<h3 id="21-plan--version-control">2.1 Plan &amp; version control</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Release notes / changelog drafted; version tagged in git.</li>
+<li><input disabled="" type="checkbox"> Breaking changes flagged (config keys, env vars, schema, action/event contracts).</li>
+<li><input disabled="" type="checkbox"> Release window agreed; stakeholders notified if any downtime is expected.</li>
+</ul>
+<h3 id="22-pre-release-review--staging">2.2 Pre-release review &amp; staging</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Diff reviewed; run <a href="../../">code-review</a> and <a href="../../">security-review</a> on the release branch.</li>
+<li><input disabled="" type="checkbox"> Deployed to a <strong>staging</strong> cluster that mirrors production. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Smoke + regression tests pass on staging (<code>test-api.sh</code>, key flows, plugin routes).</li>
+<li><input disabled="" type="checkbox"> New/changed env vars and <code>config.json</code> / <code>system.json</code> keys documented and prepared for production.</li>
+</ul>
+<h3 id="23-backups--rollback-prep">2.3 Backups &amp; rollback prep</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Database backup taken immediately before release</strong> (<code>appdb</code> + <code>logdb</code>). <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Current <code>config.json</code> / <code>.env</code> backed up.</li>
+<li><input disabled="" type="checkbox"> Previous release recoverable: keep the prior Docker <code>IMAGE_TAG</code>, or the prior PM2 release/commit.</li>
+<li><input disabled="" type="checkbox"> Rollback trigger criteria written down (what failure means &quot;roll back&quot;).</li>
+</ul>
+<h3 id="24-schema--config-compatibility">2.4 Schema &amp; config compatibility</h3>
+<ul>
+<li><input disabled="" type="checkbox"> If the schema changed: review the migration (<code>DBMIGRATOR</code> diffs the schema against the live DB). Capture the current state first with <code>MIGRATION_MODE=EXPORT</code> as a baseline. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Confirm migrations are non-destructive, or that data loss is intended and backed up.</li>
+<li><input disabled="" type="checkbox"> Node version, transporter, and <code>NAMESPACE</code> unchanged (or a coordinated change planned for every node).</li>
+<li><input disabled="" type="checkbox"> Apply schema with <code>MIGRATION_MODE=IMPORT</code> against the target before/with the rollout.</li>
+</ul>
+<h3 id="25-deploy-minimise-downtime">2.5 Deploy (minimise downtime)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Apply config/env changes to every node.</li>
+<li><input disabled="" type="checkbox"> <strong>Docker:</strong> roll out the new <code>IMAGE_TAG</code> (<code>docker compose up -d</code>); containers go healthy before traffic shifts.</li>
+<li><input disabled="" type="checkbox"> <strong>PM2:</strong> <code>pm2 reload ecosystem.config.js</code> for an instance-by-instance, zero-downtime restart of the gateway.</li>
+<li><input disabled="" type="checkbox"> Workers updated with rolling restarts; they drain on <code>SIGTERM</code> (in-flight calls finish) and re-register on reconnect.</li>
+<li><input disabled="" type="checkbox"> (Optional) Blue/green: bring up the new color (<code>WORKER_COLOR</code>), then cut over with the active-color switch once verified.</li>
+</ul>
+<h3 id="26-verify">2.6 Verify</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Health endpoint passes on every gateway replica. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Workers re-registered; service list complete.</li>
+<li><input disabled="" type="checkbox"> Smoke tests pass against production; logins and <code>/api</code> calls work.</li>
+<li><input disabled="" type="checkbox"> Logs and metrics watched for errors and latency for an agreed soak period.</li>
+</ul>
+<h3 id="27-rollback-procedure">2.7 Rollback procedure</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Re-deploy the previous <code>IMAGE_TAG</code> (Docker) or <code>pm2 reload</code> the previous release.</li>
+<li><input disabled="" type="checkbox"> Restore <code>config.json</code> / <code>.env</code> from backup if they changed.</li>
+<li><input disabled="" type="checkbox"> If a schema migration ran and is incompatible, restore the DB from the pre-release backup.</li>
+<li><input disabled="" type="checkbox"> Verify health and smoke tests on the restored version; record what happened.</li>
+</ul>
+<h3 id="28-sign-off">2.8 Sign-off</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Release recorded; changelog published.</li>
+<li><input disabled="" type="checkbox"> Monitoring stable through the soak period.</li>
+<li><input disabled="" type="checkbox"> Backups from the release retained per policy.</li>
+</ul>
+<hr>
+<h2 id="3-subsequent-plugin-release">3. Subsequent Plugin Release</h2>
+<p>For adding a new plugin or updating one on a running cluster. A plugin is a folder with a <code>logiks.json</code> in a Worker&#39;s <code>plugins/</code> directory (<a href="../04-microapps.html">§4</a>); releasing one means updating that folder and reloading the Worker that hosts it.</p>
+<h3 id="31-plan--versioning">3.1 Plan &amp; versioning</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>logiks.json</code> <code>version</code> bumped; change documented.</li>
+<li><input disabled="" type="checkbox"> Scope clear: new plugin, or an update to an existing one.</li>
+<li><input disabled="" type="checkbox"> Identify which Worker(s) host the plugin.</li>
+</ul>
+<h3 id="32-compatibility-checks">3.2 Compatibility checks</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>pluginID (folder name) is unique</strong> across the cluster — no clash with an existing service name. <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> <code>logiks.json</code> <code>dependencies</code> reviewed; new npm deps will install (<code>ENABLE_PLUGINS_INSTALL_DEPS=true</code> on the Worker).</li>
+<li><input disabled="" type="checkbox"> <code>policies</code> keys don&#39;t collide with another plugin&#39;s; navigation entries are correct.</li>
+<li><input disabled="" type="checkbox"> <strong>Action/event contracts:</strong> if other plugins call this one&#39;s actions (<code>&lt;plugin&gt;.&lt;fn&gt;</code>) or subscribe to its events, signatures and topics are unchanged (or consumers updated in step). <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Routes resolve under <code>/api/services/&lt;plugin&gt;/…</code> without overlapping another plugin.</li>
+</ul>
+<h3 id="33-plugin-schema--data">3.3 Plugin schema &amp; data</h3>
+<ul>
+<li><input disabled="" type="checkbox"> If the plugin owns tables: a new <code>dbschema/schema_*.json</code> is included and reviewed.</li>
+<li><input disabled="" type="checkbox"> Back up the affected database before a schema-bearing release.</li>
+<li><input disabled="" type="checkbox"> Migration applies on Worker boot when <code>ENABLE_DBMIGRATION=true</code> (<code>DBMIGRATOR.pluginMigration</code>); confirm it&#39;s non-destructive or backed up. <strong>(gate)</strong></li>
+</ul>
+<h3 id="34-staging-test">3.4 Staging test</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Load the plugin on a <strong>staging</strong> Worker and confirm it registers (no <code>Plugin not loaded …</code> in the log). <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Routes, <code>source</code>/<code>www</code>, events, RBAC policies, menus, and any dependent dropdowns / <code>datalists</code> all work.</li>
+<li><input disabled="" type="checkbox"> Cross-plugin calls it makes (and that other plugins make to it) still succeed.</li>
+</ul>
+<h3 id="35-deploy--hot-plug">3.5 Deploy / hot-plug</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Place the updated plugin folder in the target Worker&#39;s <code>plugins/</code>.</li>
+<li><input disabled="" type="checkbox"> Restart/reload that Worker so the plugin (and any <code>api.js</code> change) loads — <code>api.js</code> changes require a Worker restart.</li>
+<li><input disabled="" type="checkbox"> For zero user impact, roll one Worker at a time (others keep serving), or deploy to a spare Worker first.</li>
+<li><input disabled="" type="checkbox"> Confirm the Worker re-registers with the cluster after restart.</li>
+</ul>
+<h3 id="36-verify">3.6 Verify</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Plugin is listed cluster-wide (<code>system.plugins</code> / the admin plugins view). <strong>(gate)</strong></li>
+<li><input disabled="" type="checkbox"> Its routes respond; menus/navigation appear; access is correctly gated by policy.</li>
+<li><input disabled="" type="checkbox"> No errors in the Worker or gateway logs; event flows fire as expected.</li>
+</ul>
+<h3 id="37-rollback">3.7 Rollback</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Fast disable: rename the folder with a skipped prefix (<code>z_&lt;plugin&gt;</code> / <code>x_&lt;plugin&gt;</code>) and restart the Worker — the loader ignores it.</li>
+<li><input disabled="" type="checkbox"> Or restore the previous plugin folder version and restart.</li>
+<li><input disabled="" type="checkbox"> If a destructive migration ran, restore the database from the pre-release backup.</li>
+<li><input disabled="" type="checkbox"> Re-verify the cluster and dependent plugins.</li>
+</ul>
+<h3 id="38-sign-off">3.8 Sign-off</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Plugin version and change recorded.</li>
+<li><input disabled="" type="checkbox"> Consumers of its contracts confirmed working.</li>
+<li><input disabled="" type="checkbox"> Backups retained per policy.</li>
+</ul>
+<hr>
+<blockquote>
+<p>Keep the completed checklist with each release.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../others/platform-sop.html"><span>← Previous</span><strong>Logiks Platform SOP</strong></a><a class="pn next" href="../others/requirement-to-functionality.html"><span>Next →</span><strong>Requirement to Functionality</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-first-time-server-deployment">1. First-Time Server Deployment</a></li><li class="lvl3"><a href="#11-prerequisites--infrastructure">1.1 Prerequisites &amp; infrastructure</a></li><li class="lvl3"><a href="#12-configuration--secrets">1.2 Configuration &amp; secrets</a></li><li class="lvl3"><a href="#13-database--migrations">1.3 Database &amp; migrations</a></li><li class="lvl3"><a href="#14-launch">1.4 Launch</a></li><li class="lvl3"><a href="#15-workers--cluster">1.5 Workers &amp; cluster</a></li><li class="lvl3"><a href="#16-front-end-applications--domains">1.6 Front-end applications &amp; domains</a></li><li class="lvl3"><a href="#17-security-hardening">1.7 Security hardening</a></li><li class="lvl3"><a href="#18-verification-smoke-tests">1.8 Verification (smoke tests)</a></li><li class="lvl3"><a href="#19-post-deployment">1.9 Post-deployment</a></li><li class="lvl3"><a href="#110-sign-off">1.10 Sign-off</a></li><li class="lvl2"><a href="#2-subsequent-server-release">2. Subsequent Server Release</a></li><li class="lvl3"><a href="#21-plan--version-control">2.1 Plan &amp; version control</a></li><li class="lvl3"><a href="#22-pre-release-review--staging">2.2 Pre-release review &amp; staging</a></li><li class="lvl3"><a href="#23-backups--rollback-prep">2.3 Backups &amp; rollback prep</a></li><li class="lvl3"><a href="#24-schema--config-compatibility">2.4 Schema &amp; config compatibility</a></li><li class="lvl3"><a href="#25-deploy-minimise-downtime">2.5 Deploy (minimise downtime)</a></li><li class="lvl3"><a href="#26-verify">2.6 Verify</a></li><li class="lvl3"><a href="#27-rollback-procedure">2.7 Rollback procedure</a></li><li class="lvl3"><a href="#28-sign-off">2.8 Sign-off</a></li><li class="lvl2"><a href="#3-subsequent-plugin-release">3. Subsequent Plugin Release</a></li><li class="lvl3"><a href="#31-plan--versioning">3.1 Plan &amp; versioning</a></li><li class="lvl3"><a href="#32-compatibility-checks">3.2 Compatibility checks</a></li><li class="lvl3"><a href="#33-plugin-schema--data">3.3 Plugin schema &amp; data</a></li><li class="lvl3"><a href="#34-staging-test">3.4 Staging test</a></li><li class="lvl3"><a href="#35-deploy--hot-plug">3.5 Deploy / hot-plug</a></li><li class="lvl3"><a href="#36-verify">3.6 Verify</a></li><li class="lvl3"><a href="#37-rollback">3.7 Rollback</a></li><li class="lvl3"><a href="#38-sign-off">3.8 Sign-off</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

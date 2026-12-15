@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Flow Diagram · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="data-flow-diagram">Data Flow Diagram</h1>
+<p>How data moves through the AppServer. Sources: <a href="../api/server.js">api/server.js</a>, <a href="../api/baseapp.js">api/baseapp.js</a>, <a href="../api/controllers/aicore/">api/controllers/aicore/</a>, <a href="05-workers.html">docs/05-workers.md</a>, <a href="09-ai-layer.html">docs/09-ai-layer.md</a>.</p>
+<p>Legend: rectangles are external entities, rounded boxes are processes, cylinders are data stores.</p>
+<h2 id="level-0-context">Level 0: context</h2>
+<pre><code class="language-mermaid">flowchart LR
+    Client[&quot;Browser / Mobile / API client&quot;]
+    Ext[&quot;Third-party systems&lt;br/&gt;(webhook senders, SMTP, vendors)&quot;]
+    LLM[&quot;LLM providers&lt;br/&gt;(Anthropic, OpenAI, LogiksAI)&quot;]
+    Vec[&quot;Vector-Gateway&lt;br/&gt;+ Tooling server&quot;]
+    Worker[&quot;Workers hosting microapps&lt;br/&gt;(plugins)&quot;]
+
+    App((&quot;Logiks&lt;br/&gt;AppServer&quot;))
+
+    Client -- &quot;HTTP requests, uploads,&lt;br/&gt;SSE / fabric streams&quot; --&gt; App
+    App -- &quot;JSON responses, files,&lt;br/&gt;events&quot; --&gt; Client
+    Ext -- &quot;webhook payloads&quot; --&gt; App
+    App -- &quot;email, outbound calls&quot; --&gt; Ext
+    App -- &quot;prompts, tool schemas&quot; --&gt; LLM
+    LLM -- &quot;messages, tool-call requests&quot; --&gt; App
+    App -- &quot;search / extract requests&quot; --&gt; Vec
+    Vec -- &quot;documents, extracted text&quot; --&gt; App
+    App -- &quot;action calls over transporter&quot; --&gt; Worker
+    Worker -- &quot;results, DB access via helpers&quot; --&gt; App
+</code></pre>
+<h2 id="level-1-request-path-and-platform-stores">Level 1: request path and platform stores</h2>
+<pre><code class="language-mermaid">flowchart TB
+    Client[&quot;Client&quot;]
+
+    subgraph GW[&quot;Gateway (api/server.js, Moleculer API service)&quot;]
+        direction TB
+        R1(&quot;1. Route match&lt;br/&gt;/ (auth) · /api · /api/public&lt;br/&gt;/pages · /webhooks · /mcp&lt;br/&gt;/fabric · /api/events&quot;)
+        R2(&quot;2. Domain to app resolve&lt;br/&gt;BASEAPP.getAppForDomain&quot;)
+        R3(&quot;3. Rate limit&lt;br/&gt;Redis counter&quot;)
+        R4(&quot;4. Authenticate&lt;br/&gt;JWT · API key · S2S · TL token · federated&quot;)
+        R5(&quot;5. Authorize&lt;br/&gt;admin namespace, tenant scopes, RBAC&quot;)
+        R1 --&gt; R2 --&gt; R3 --&gt; R4 --&gt; R5
+    end
+
+    Broker(&quot;6. Service broker&lt;br/&gt;Moleculer, transporter, load balancer,&lt;br/&gt;circuit breaker, bulkhead&quot;)
+
+    subgraph SVC[&quot;Gateway services (api/services)&quot;]
+        S1(&quot;auth · me · tenant · application&quot;)
+        S2(&quot;data · query · dbops · pages · modules&quot;)
+        S3(&quot;files · webhooks · sse · logs&quot;)
+        S4(&quot;admin.* · developers.*&quot;)
+        S5(&quot;ai: agents · tasks · knowledge&quot;)
+    end
+
+    subgraph GLOB[&quot;Autoloaded globals (api/helpers, api/controllers)&quot;]
+        G1(&quot;_DB / DBOPS / QUERY&lt;br/&gt;DB helpers&quot;)
+        G2(&quot;RBAC · ABAC · AUTHKEY · AUTHTOKEN&quot;)
+        G3(&quot;QUEUE · MESSAGING · HOOKS&quot;)
+        G4(&quot;AICORE · KNOWLEDGE · TOOLING · MCP&quot;)
+        G5(&quot;FILES · FABRIC · AUTOJOBS&quot;)
+    end
+
+    Worker(&quot;Workers / microapps&lt;br/&gt;plugins with routes.json + api.js&quot;)
+
+    AppDB[(&quot;appdb&lt;br/&gt;sys_*, lgks_*, do_lists&quot;)]
+    LogDB[(&quot;logdb&lt;br/&gt;log_ai_*, audit&quot;)]
+    Redis[(&quot;Redis&lt;br/&gt;sessions, cache, rate limit,&lt;br/&gt;circuit state&quot;)]
+    Queue[(&quot;Queue&lt;br/&gt;NATS / RabbitMQ&quot;)]
+    Files[(&quot;Local storage&lt;br/&gt;uploads/&quot;)]
+    Cfg[(&quot;Config&lt;br/&gt;.env, config.json, system.json,&lt;br/&gt;misc/applications.json&quot;)]
+
+    Client --&gt; R1
+    R5 --&gt; Broker
+    Broker --&gt; SVC
+    Broker -- &quot;action call&quot; --&gt; Worker
+    Worker -- &quot;result&quot; --&gt; Broker
+    Broker -- &quot;response&quot; --&gt; Client
+
+    SVC --&gt; GLOB
+    Worker -. &quot;uses platform globals&lt;br/&gt;via system.helpers / system.controllers&quot; .-&gt; GLOB
+
+    G1 &lt;--&gt; AppDB
+    G1 -- &quot;audit, SQL log&quot; --&gt; LogDB
+    G2 &lt;--&gt; AppDB
+    G2 &lt;--&gt; Redis
+    G3 &lt;--&gt; Queue
+    G5 &lt;--&gt; Files
+    R3 &lt;--&gt; Redis
+    R4 &lt;--&gt; Redis
+    R2 --&gt; Cfg
+    GLOB --&gt; Cfg
+</code></pre>
+<h2 id="level-1-webhook-and-event-paths">Level 1: webhook and event paths</h2>
+<pre><code class="language-mermaid">flowchart LR
+    Ext[&quot;Webhook sender&quot;] --&gt; WH(&quot;/webhooks route&lt;br/&gt;verify, resolve app&quot;)
+    WH --&gt; WS(&quot;webhooks.service&quot;)
+    WS --&gt; Q[(&quot;Queue&quot;)]
+    WS --&gt; AppDB[(&quot;appdb&quot;)]
+    Q --&gt; Sub(&quot;Subscribers&lt;br/&gt;gateway + worker microapps&quot;)
+    Sub --&gt; AppDB
+    Sub --&gt; SSE(&quot;sse.service / /api/events&quot;)
+    SSE --&gt; Client[&quot;Client (live updates)&quot;]
+
+    Cron(&quot;AUTOJOBS&lt;br/&gt;lgks_autojobs, node-cron&quot;) --&gt; Sub
+</code></pre>
+<h2 id="level-2-ai-layer-aicore-the-4th-tier">Level 2: AI layer (AICore, the 4th tier)</h2>
+<pre><code class="language-mermaid">flowchart TB
+    Caller[&quot;Client via /ai/* REST&lt;br/&gt;or microapp calling AICORE.*&quot;]
+
+    subgraph CORE[&quot;AICore (api/controllers/aicore)&quot;]
+        direction TB
+        Entry(&quot;Entry: sendMessage / runAgent /&lt;br/&gt;queueAgentRun / basics&quot;)
+        Load(&quot;Load agent + persona&lt;br/&gt;(allowed tools, knowledge, model)&quot;)
+        Hist(&quot;Load conversation history&lt;br/&gt;conversations.js&quot;)
+        RAG(&quot;RAG delivery&lt;br/&gt;forced / on_demand / both&quot;)
+        Loop(&quot;Agent loop&lt;br/&gt;agentLoop.js, up to max_steps&quot;)
+        Res(&quot;Resilience&lt;br/&gt;retry, timeout, circuit breaker,&lt;br/&gt;fallback by engine priority&quot;)
+        Eng(&quot;Engine adapter&lt;br/&gt;claude · openai · logiksai&quot;)
+        Tool(&quot;Tool dispatch&lt;br/&gt;tooling.js to MCP registry&quot;)
+        Persist(&quot;Persist turn&quot;)
+    end
+
+    Personas[(&quot;appdb&lt;br/&gt;sys_ai_personas · sys_ai_agents&lt;br/&gt;sys_ai_tasks · sys_ai_knowledge&quot;)]
+    Conv[(&quot;logdb&lt;br/&gt;log_ai_conversations · log_ai_messages&quot;)]
+    Hot[(&quot;Redis _CACHE&lt;br/&gt;hot buffer, breaker state&quot;)]
+    Q[(&quot;NATS&lt;br/&gt;aicore.agent.run&quot;)]
+    LLM[&quot;LLM provider&quot;]
+    VG[&quot;Vector-Gateway&lt;br/&gt;(per knowledge base)&quot;]
+    TS[&quot;Tooling server&lt;br/&gt;/list_tools, /run&quot;]
+    MCPTools(&quot;MCP tools&lt;br/&gt;query_schema · query_index&lt;br/&gt;query_analyse · query_results&lt;br/&gt;knowledge_search · create_task&quot;)
+    Data[(&quot;Tenant data&lt;br/&gt;via _DB&quot;)]
+    Jobs(&quot;AUTOJOBS cron row&quot;)
+
+    Caller --&gt; Entry
+    Entry -- &quot;async=true&quot; --&gt; Q
+    Q --&gt; Entry
+    Entry --&gt; Load
+    Load &lt;--&gt; Personas
+    Load --&gt; Hist
+    Hist &lt;--&gt; Hot
+    Hist &lt;--&gt; Conv
+    Hist --&gt; RAG
+    RAG -- &quot;query&quot; --&gt; VG
+    VG -- &quot;matching chunks&quot; --&gt; RAG
+    RAG --&gt; Loop
+    Loop --&gt; Res --&gt; Eng
+    Eng &lt;--&gt; LLM
+    Eng --&gt; Loop
+    Loop -- &quot;tool call&quot; --&gt; Tool
+    Tool --&gt; MCPTools
+    MCPTools &lt;--&gt; Data
+    MCPTools -- &quot;knowledge_search&quot; --&gt; VG
+    MCPTools -- &quot;create_task&quot; --&gt; Personas
+    Personas -. &quot;recurring tasks&quot; .-&gt; Jobs
+    Jobs -. &quot;enqueue run&quot; .-&gt; Q
+    Tool -- &quot;tool result&quot; --&gt; Loop
+    Loop -- &quot;final answer&quot; --&gt; Persist
+    Persist --&gt; Conv
+    Persist --&gt; Hot
+    Persist --&gt; Caller
+
+    KN(&quot;KNOWLEDGE.extract&quot;) --&gt; TS
+    TS -- &quot;extracted text&quot; --&gt; KN
+    KN -- &quot;index counters&quot; --&gt; Personas
+    KN -- &quot;upload to base&quot; --&gt; VG
+</code></pre>
+<h2 id="level-2-plugin-microapp-flow">Level 2: plugin (microapp) flow</h2>
+<p>Plugins live in a Worker&#39;s <code>plugins/</code> folder (Microapps-Worker-NodeJS repo), not in this repo. This repo is the gateway that routes to them and the cluster registry that tracks them. See <a href="04-microapps.html">docs/04-microapps.md</a>.</p>
+<h3 id="startup-how-a-plugin-becomes-a-service">Startup: how a plugin becomes a service</h3>
+<pre><code class="language-mermaid">flowchart TB
+    Folder[(&quot;plugins/&amp;lt;pluginID&amp;gt;/&lt;br/&gt;logiks.json · api.js · routes.json&lt;br/&gt;dbschema/ · forms/ · reports/ · www/&quot;)]
+
+    subgraph WK[&quot;Worker process&quot;]
+        direction TB
+        P1(&quot;1. loadPlugins&lt;br/&gt;read logiks.json, catalog files,&lt;br/&gt;collect policies&quot;)
+        P2(&quot;2. checkDependencies&lt;br/&gt;merge deps, npm install&lt;br/&gt;(if ENABLE_PLUGINS_INSTALL_DEPS)&quot;)
+        P3(&quot;3. activatePlugins&lt;br/&gt;require api.js to APPINDEX.CONTROLLERS&lt;br/&gt;build service from routes.json&quot;)
+        P4(&quot;4. connect&lt;br/&gt;join transporter&quot;)
+        Mig(&quot;DBMIGRATOR.pluginMigration&lt;br/&gt;(if ENABLE_DBMIGRATION)&quot;)
+        P1 --&gt; P2 --&gt; P3 --&gt; P4
+        P3 -. &quot;boot option&quot; .-&gt; Mig
+    end
+
+    Folder --&gt; P1
+    Mig --&gt; DB[(&quot;appdb / logdb&lt;br/&gt;plugin tables&quot;)]
+    Folder -- &quot;dbschema/schema_*.json&quot; --&gt; Mig
+
+    Sys(&quot;AppServer system.service&lt;br/&gt;registerWorker · workerHeartbeat · drainWorker&quot;)
+    Reg[(&quot;Worker registry&lt;br/&gt;nodes, services, plugins,&lt;br/&gt;menus, policies&quot;)]
+
+    P4 -- &quot;system.registerWorker&lt;br/&gt;(CLUSTER_TOKEN, services, menus,&lt;br/&gt;plugins, policies)&quot; --&gt; Sys
+    Sys -- &quot;token check, store&quot; --&gt; Reg
+    Sys -- &quot;worker proxies for helpers&lt;br/&gt;and controllers&quot; --&gt; P4
+    P4 -- &quot;heartbeat every 10s&quot; --&gt; Sys
+    Reg --&gt; Nav(&quot;navigator / menus / system.plugins&lt;br/&gt;consumed by UI and admin.plugins&quot;)
+</code></pre>
+<h3 id="runtime-a-request-to-a-plugin">Runtime: a request to a plugin</h3>
+<pre><code class="language-mermaid">flowchart TB
+    Client[&quot;Client&quot;] -- &quot;GET/POST /api/services/&amp;lt;plugin&amp;gt;/...&quot; --&gt; GW(&quot;Gateway&lt;br/&gt;domain resolve, rate limit,&lt;br/&gt;authenticate, authorize&quot;)
+    GW --&gt; Broker(&quot;Broker&lt;br/&gt;finds a node hosting service &amp;lt;plugin&amp;gt;&lt;br/&gt;load balanced, circuit breaker&quot;)
+    Broker -- &quot;action call over transporter&quot; --&gt; Svc
+
+    subgraph WK[&quot;Worker: plugin service&quot;]
+        direction TB
+        Svc(&quot;Generated action&lt;br/&gt;route · api.js fn · source · www · event&quot;)
+        Run(&quot;runAction&lt;br/&gt;conf.data is a controller string&lt;br/&gt;or static data&quot;)
+        Ctl(&quot;api.js controller&lt;br/&gt;PLUGIN.method(params, ctx)&quot;)
+        Src(&quot;source / www&lt;br/&gt;JIT-compile .jsx, serve JSON defs and assets&quot;)
+        Svc --&gt; Run
+        Svc --&gt; Src
+        Run -- &quot;&#39;DEMO.test1&#39;&quot; --&gt; Ctl
+        Run -- &quot;static data&quot; --&gt; Out(&quot;Result&quot;)
+        Ctl --&gt; Out
+    end
+
+    Ctl -- &quot;_DB / RBAC / MESSAGING / AICORE&lt;br/&gt;proxied via system.helpers&lt;br/&gt;and system.controllers&quot; --&gt; App(&quot;AppServer globals&quot;)
+    App &lt;--&gt; Stores[(&quot;appdb · logdb · Redis · Queue · Files&quot;)]
+    Ctl -- &quot;_call(&#39;other.action&#39;)&quot; --&gt; Other(&quot;Other plugin service&lt;br/&gt;anywhere in the cluster&quot;)
+    Other --&gt; Ctl
+    Src --&gt; Disk[(&quot;plugin folder on Worker&lt;br/&gt;forms/ reports/ component/ www/&quot;)]
+
+    Out --&gt; Broker
+    Broker --&gt; GW
+    GW -- &quot;{status:&#39;okay&#39;, results}&quot; --&gt; Client
+
+    Ev((&quot;Cluster event topic&lt;br/&gt;or AUTOJOBS cron&quot;)) -- &quot;routes.json events&quot; --&gt; Svc
+</code></pre>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>Services and controllers read and write both databases only through the <code>_DB</code> helper family, which picks a driver (MySQL, PgSQL, MSSQL, MongoDB, DynamoDB, DuckDB) from config.</li>
+<li>Workers do not get a separate data path to clients. All client traffic goes through the gateway, which forwards the action call over the transporter and returns the result.</li>
+<li>The <code>local_worker</code> AI lane (<a href="../api/workers/aiagent.worker.js">api/workers/aiagent.worker.js</a>) isn&#39;t shown because nothing dispatches to it yet.</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="14-aicore-setup.html"><span>← Previous</span><strong>AICore and AICore.extract: Setup Guide</strong></a><span class="pn empty"></span></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#level-0-context">Level 0: context</a></li><li class="lvl2"><a href="#level-1-request-path-and-platform-stores">Level 1: request path and platform stores</a></li><li class="lvl2"><a href="#level-1-webhook-and-event-paths">Level 1: webhook and event paths</a></li><li class="lvl2"><a href="#level-2-ai-layer-aicore-the-4th-tier">Level 2: AI layer (AICore, the 4th tier)</a></li><li class="lvl2"><a href="#level-2-plugin-microapp-flow">Level 2: plugin (microapp) flow</a></li><li class="lvl3"><a href="#startup-how-a-plugin-becomes-a-service">Startup: how a plugin becomes a service</a></li><li class="lvl3"><a href="#runtime-a-request-to-a-plugin">Runtime: a request to a plugin</a></li><li class="lvl2"><a href="#notes">Notes</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

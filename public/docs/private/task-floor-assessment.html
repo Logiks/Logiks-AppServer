@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Floor Readiness Assessment · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="task-floor-readiness-assessment">Task Floor Readiness Assessment</h1>
+<p><strong>A scored questionnaire to decide whether a candidate is ready to take real work on the Task Floor.</strong></p>
+<p>Use this after training (any track — <a href="training-technical.html">technical</a>, <a href="training-bcom.html">business builder</a>, or <a href="training-interns.html">intern</a>) to make an objective go/no-go call. It mixes written questions with a hands-on exercise, totals to a percentage, and maps to a decision band. Sections §1–§5 are the questions; §6 is the scorecard; §8 is the assessor&#39;s key and rubric.</p>
+<hr>
+<h2 id="how-to-administer">How to administer</h2>
+<ul>
+<li><strong>Time-box:</strong> ~2.5 hours — about 1 hour written (§1–§3, §5), ~1.5 hours for the practical build (§4).</li>
+<li><strong>Conditions:</strong> the candidate may use the documentation and existing plugins (this mirrors real work) but must build and answer on their own. No copying a finished answer.</li>
+<li><strong>Who scores:</strong> a mentor/assessor, using the key in §8. Open and practical answers are judged against the rubric, not matched word-for-word.</li>
+<li><strong>Track:</strong> decide the candidate&#39;s track first. The <strong>developer</strong> track includes the code section (§3); the <strong>business builder</strong> track skips it and the total is rescaled (see §6).</li>
+</ul>
+<hr>
+<h2 id="section-1--platform-understanding--20-points--2-each">Section 1 — Platform Understanding  (20 points · 2 each)</h2>
+<ol>
+<li>What single file turns a folder into a Logiks plugin, and where must that folder live?</li>
+<li>What is the difference in responsibility between <code>api.js</code> and <code>routes.json</code> in a plugin?</li>
+<li>At what URL pattern is a plugin&#39;s HTTP route exposed?</li>
+<li>How does one plugin call another plugin&#39;s logic across the cluster?</li>
+<li>How does plugin code read and write the database without opening its own connection?</li>
+<li>When would you emit an event versus make a direct call, and why?</li>
+<li>How is access to an action or screen controlled? Name the mechanism and where it&#39;s declared.</li>
+<li>Where do a plugin&#39;s forms/reports/dashboards live, and how does the browser get them?</li>
+<li>True or false, and explain: &quot;A plugin is registered by adding it to <code>applications.json</code>.&quot;</li>
+<li>State the platform&#39;s preference order when deciding how to implement something (the config-first ladder).</li>
+</ol>
+<h2 id="section-2--building-by-configuration--20-points--4-each">Section 2 — Building by Configuration  (20 points · 4 each)</h2>
+<ol start="11">
+<li>Name three form field types, and which field type you&#39;d use for a dropdown sourced from a database table.</li>
+<li>What does <code>forcefill</code> do on a form, and why does it matter for security?</li>
+<li>In a report, how do you (a) add a filter on a column and (b) show a total?</li>
+<li>Name the three form lifecycle hook phases and a typical use for each.</li>
+<li>You need the same &quot;Department&quot; dropdown on five forms. How do you define it once and reuse it?</li>
+</ol>
+<h2 id="section-3--developer-skills--25-points--developer-track-only">Section 3 — Developer Skills  (25 points · developer track only)</h2>
+<blockquote>
+<p>Business-builder candidates skip this section; their total is rescaled in §6.</p>
+</blockquote>
+<ol start="16">
+<li>(5) Given a <code>orders</code> table with <code>customer_id</code>, <code>status</code>, <code>total</code>, write a SQL query that returns the total amount per status, highest first.</li>
+<li>(5) Read this and state the output, then fix the bug:<pre><code class="language-js">const items = [{n:1},{n:2},{n:3}];
+const total = items.reduce((s,i) =&gt; s + i.value, 0);
+console.log(total);
+</code></pre>
+</li>
+<li>(5) Write a minimal React function component that takes a <code>name</code> prop and shows &quot;Hello, {name}&quot;.</li>
+<li>(5) Write a minimal <code>api.js</code> function <code>greet</code> that returns a greeting, and the <code>routes.json</code> entry that exposes it as <code>GET /greet</code>.</li>
+<li>(5) How is a <code>.jsx</code> custom component delivered to the browser, and how is it reused from another plugin?</li>
+</ol>
+<h2 id="section-4--practical-build--25-points--rubric-in-8">Section 4 — Practical Build  (25 points · rubric in §8)</h2>
+<p>Build a small plugin in the sandbox for a simple entity (e.g. a leave request, an asset, or a contact). It must include:</p>
+<ul>
+<li>(5) A plugin that <strong>loads and registers</strong> (valid <code>logiks.json</code>, correct folder).</li>
+<li>(6) A <strong>form</strong> that saves a record, with at least one <strong>validation</strong> and one <strong>dependent dropdown or <code>forcefill</code></strong> value.</li>
+<li>(6) A <strong>report</strong> listing the records, with at least one <strong>filter</strong> and one <strong>total/aggregate</strong>.</li>
+<li>(4) <strong>Access control</strong> so the screen is gated by a policy/role.</li>
+<li>(4) <strong>Clean structure and naming</strong> following the conventions.</li>
+</ul>
+<p>Business-builder candidates do this entirely by configuration. Developer-track candidates may add a small <code>api.js</code> action or <code>.jsx</code> component if the task calls for it.</p>
+<h2 id="section-5--judgment--working-habits--10-points--2-each">Section 5 — Judgment &amp; Working Habits  (10 points · 2 each)</h2>
+<ol start="21">
+<li>You don&#39;t know how to do something. Walk through your steps before asking for help.</li>
+<li>A requested feature would need a custom component and an integration with an external system. How do you proceed?</li>
+<li>Name two things you must never trust from the frontend, and two things you must always do about it.</li>
+<li>You added a route to <code>routes.json</code> but it returns 404. Give two likely causes.</li>
+<li>You call the log/audit write and it returns without error. How do you confirm the entry was actually recorded?</li>
+</ol>
+<hr>
+<h2 id="6-scorecard">6. Scorecard</h2>
+<p>Tally each section, then compute the percentage for the candidate&#39;s track.</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Max (Developer)</th>
+<th>Max (Business)</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 — Platform Understanding</td>
+<td>20</td>
+<td>20</td>
+<td></td>
+</tr>
+<tr>
+<td>2 — Building by Configuration</td>
+<td>20</td>
+<td>20</td>
+<td></td>
+</tr>
+<tr>
+<td>3 — Developer Skills</td>
+<td>25</td>
+<td>— (skip)</td>
+<td></td>
+</tr>
+<tr>
+<td>4 — Practical Build</td>
+<td>25</td>
+<td>25</td>
+<td></td>
+</tr>
+<tr>
+<td>5 — Judgment &amp; Habits</td>
+<td>10</td>
+<td>10</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>/100</strong></td>
+<td><strong>/75</strong></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Percentage</strong> = score ÷ track-max × 100.</p>
+<h3 id="decision-bands">Decision bands</h3>
+<table>
+<thead>
+<tr>
+<th>%</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>85–100</strong></td>
+<td><strong>Task Floor — light review.</strong> Can take real tasks and work with normal review.</td>
+</tr>
+<tr>
+<td><strong>70–84</strong></td>
+<td><strong>Task Floor — supervised.</strong> Takes tasks under close review and mentor sign-off per deliverable.</td>
+</tr>
+<tr>
+<td><strong>55–69</strong></td>
+<td><strong>Conditional.</strong> 1–2 weeks of targeted reinforcement on the weak sections, then reassess.</td>
+</tr>
+<tr>
+<td><strong>below 55</strong></td>
+<td><strong>Not ready.</strong> Return to the relevant part of training.</td>
+</tr>
+</tbody></table>
+<h3 id="knockout-criteria-override-the-band">Knockout criteria (override the band)</h3>
+<p>Apply these regardless of total — a strong total with a critical blind spot does not pass:</p>
+<ul>
+<li><strong>Practical Build (§4) below 15/25</strong> → cap at <strong>Conditional</strong>. They can talk but not build.</li>
+<li><strong>Either security item wrong</strong> (Q12 <code>forcefill</code>, or Q23) → cap at <strong>Conditional</strong> until corrected. Security gaps don&#39;t go to the floor.</li>
+<li><strong>Plugin didn&#39;t load in §4</strong> (Q4-item-1 = 0) → cannot exceed <strong>Conditional</strong>; loading a plugin is table stakes.</li>
+</ul>
+<p>Record the band <strong>and</strong> any knockout applied on the candidate&#39;s sheet, with a one-line note on the weakest area and the recommended next step.</p>
+<hr>
+<h2 id="7-assessor39s-key--rubric">7. Assessor&#39;s Key &amp; Rubric</h2>
+<blockquote>
+<p>For the assessor. Award partial credit where the candidate shows the right idea. Open answers are judged on substance.</p>
+</blockquote>
+<p><strong>Section 1</strong></p>
+<ol>
+<li><code>logiks.json</code>, in a Worker&#39;s <code>plugins/&lt;name&gt;/</code> folder. <em>(2)</em></li>
+<li><code>api.js</code> holds the logic (functions); <code>routes.json</code> declares which HTTP routes/events are exposed and which function each calls. <em>(2)</em></li>
+<li><code>/api/services/&lt;plugin&gt;/&lt;path&gt;</code>. <em>(2)</em></li>
+<li><code>_call(&quot;&lt;plugin&gt;.&lt;fn&gt;&quot;, params)</code>. <em>(2)</em></li>
+<li>The <code>_DB</code> global (e.g. <code>db_selectQ</code>, <code>db_insertQ1</code>). <em>(2)</em></li>
+<li>Event = fan-out, decoupled, no return (&quot;react to this&quot;); direct call = request/response, coupled, returns a value (&quot;I need an answer&quot;). <em>(2)</em></li>
+<li>A <code>policies</code> map in <code>logiks.json</code>, enforced by RBAC; scopes are tenant-aware. <em>(2)</em></li>
+<li>In the plugin&#39;s <code>forms/</code>/<code>reports/</code>/<code>dashboards/</code> folders; served via the <code>source</code> action. <em>(2)</em></li>
+<li>False — <code>applications.json</code> configures a front-end application (branding/domain); a plugin is registered by its <code>logiks.json</code>. <em>(2)</em></li>
+<li>Configuration → Extension → Customisation → Core (prefer the highest rung). <em>(2)</em></li>
+</ol>
+<p><strong>Section 2</strong>
+11. Any three of text/textarea/email/phone/date/select/dataSelector; database-sourced dropdown = <code>dataSelectorFromTable</code>. <em>(4)</em>
+12. <code>forcefill</code> sets columns (owner/tenant/guid) from the session on save regardless of what the client sends; it&#39;s the enforcement point so the browser can&#39;t spoof ownership. <strong>Security item.</strong> <em>(4)</em>
+13. (a) a <code>filter</code> on the report column; (b) an aggregate in the report <code>source</code> (e.g. <code>count</code>/<code>sum … as value</code>) / a total column. <em>(4)</em>
+14. <code>preload</code> (supply data before render), <code>presubmit</code> (validate before save — bizrules), <code>postsubmit</code> (react after save — bizflow/bizlogger). <em>(4)</em>
+15. Define it once as a master list (<code>datalists</code>) and reference it from each form via <code>dataSelector</code> <code>groupid</code>. <em>(4)</em></p>
+<p><strong>Section 3</strong> (developer)
+16. <code>SELECT status, SUM(total) AS total FROM orders GROUP BY status ORDER BY total DESC;</code> <em>(5; partial for GROUP BY/ORDER BY correctness)</em>
+17. Output is <code>NaN</code>; bug is <code>i.value</code> should be <code>i.n</code> → <code>0+1+2+3 = 6</code>. <em>(5; 2 for spotting NaN, 3 for the fix)</em>
+18. <code>function Hello({name}={}){ return &lt;div&gt;Hello, {name}&lt;/div&gt;; }</code> (default export acceptable). <em>(5)</em>
+19. <code>api.js</code>: <code>module.exports={ greet: async (params,ctx)=&gt;({message:&quot;hi&quot;}) }</code>; <code>routes.json</code>: <code>{ &quot;enabled&quot;:true, &quot;routes&quot;:{ &quot;/greet&quot;:{ &quot;method&quot;:&quot;GET&quot;,&quot;data&quot;:&quot;&lt;PLUGIN&gt;.greet&quot; } } }</code>. <em>(5)</em>
+20. <code>.jsx</code> is JIT-compiled and served by the <code>source</code> action; reused from another plugin via <code>comps</code> (dashboards) or <code>widget</code>/<code>module</code> <code>src</code> using the <code>&lt;plugin&gt;.&lt;component&gt;</code> name. <em>(5)</em></p>
+<p><strong>Section 4</strong> — award per listed item; the build must actually run in the sandbox, not just look right. Partial credit per item is fine. Note which items failed.</p>
+<p><strong>Section 5</strong>
+21. Reasonable path: check docs / an existing plugin for a working example, try it, then ask with specifics after a genuine attempt. <em>(2)</em>
+22. Recognise config can&#39;t cover it; scope/estimate it separately; flag for a developer / escalate rather than improvise. <em>(2)</em>
+23. Never trust: input values, claimed identity/ownership, client-side validation. Always: validate via route <code>params</code>, stamp owner/tenant with <code>forcefill</code>, gate by scope/policy, sanitise. <strong>Security item.</strong> <em>(2)</em>
+24. Any two: <code>routes.json</code> not <code>enabled</code> / path wrong; calling <code>/api/&lt;plugin&gt;</code> instead of <code>/api/services/&lt;plugin&gt;</code>; Worker not reloaded; plugin failed to load. <em>(2)</em>
+25. Query the table and confirm the row exists — a returned call isn&#39;t proof; frontend log writes can silently no-op if the table/allowlist isn&#39;t set up. <em>(2)</em></p>
+<hr>
+<h2 id="appendix--what-each-section-maps-to">Appendix — What each section maps to</h2>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Platform understanding</td>
+<td><a href="../04-microapps.html">§4 MicroApp / Plugin</a>, <a href="../01-introduction.html">§1 Introduction</a></td>
+</tr>
+<tr>
+<td>Configuration building</td>
+<td><a href="../training/6-building-blocks.html">training §6 building blocks</a>, <a href="../10-common-modules.html">§10 Common Modules</a></td>
+</tr>
+<tr>
+<td>Developer skills</td>
+<td><a href="../03-framework-fundamentals.html">§3 Fundamentals</a>, <a href="../training/6-building-blocks.html#67-custom-react-components">§6.7 components</a></td>
+</tr>
+<tr>
+<td>Access &amp; security</td>
+<td><a href="../06-core-services-and-apis.html#63-api-gateway">§6.3 API Gateway</a>, <a href="../training/3-design-principles.html">training §9 security</a></td>
+</tr>
+<tr>
+<td>Logging &amp; audit</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a></td>
+</tr>
+<tr>
+<td>Judgment &amp; standards</td>
+<td><a href="../training/2-basic-rules.html">2-basic-rules</a>, <a href="../training/3-design-principles.html">3-design-principles</a>, <a href="../others/self-assessment-checklist.html">self-assessment</a></td>
+</tr>
+</tbody></table>
+</article>
+    
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#how-to-administer">How to administer</a></li><li class="lvl2"><a href="#section-1--platform-understanding--20-points--2-each">Section 1 — Platform Understanding  (20 points · 2 each)</a></li><li class="lvl2"><a href="#section-2--building-by-configuration--20-points--4-each">Section 2 — Building by Configuration  (20 points · 4 each)</a></li><li class="lvl2"><a href="#section-3--developer-skills--25-points--developer-track-only">Section 3 — Developer Skills  (25 points · developer track only)</a></li><li class="lvl2"><a href="#section-4--practical-build--25-points--rubric-in-8">Section 4 — Practical Build  (25 points · rubric in §8)</a></li><li class="lvl2"><a href="#section-5--judgment--working-habits--10-points--2-each">Section 5 — Judgment &amp; Working Habits  (10 points · 2 each)</a></li><li class="lvl2"><a href="#6-scorecard">6. Scorecard</a></li><li class="lvl3"><a href="#decision-bands">Decision bands</a></li><li class="lvl3"><a href="#knockout-criteria-override-the-band">Knockout criteria (override the band)</a></li><li class="lvl2"><a href="#7-assessor39s-key--rubric">7. Assessor&amp;#39;s Key &amp; Rubric</a></li><li class="lvl2"><a href="#appendix--what-each-section-maps-to">Appendix — What each section maps to</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

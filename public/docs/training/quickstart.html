@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Quickstart (for new developers) · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="training-quickstart-for-new-developers">Training Quickstart (for new developers)</h1>
+<p>A one-page rundown of the full plan. New to Logiks? Start here, then go deep with <a href="1-training-plan.html">1-training-plan.md</a>.</p>
+<hr>
+<h2 id="the-big-picture-read-once">The big picture (read once)</h2>
+<ul>
+<li>A <strong>plugin</strong> (a.k.a. microapp) is just a <strong>folder</strong> with a <code>logiks.json</code> inside. Drop it into a Worker&#39;s <code>plugins/</code> folder and it goes live across the cluster. No central registry, no <code>appId</code>. (<a href="../04-microapps.html">§4</a>)</li>
+<li>Inside that folder you build with <strong>four kinds of files</strong>:<ul>
+<li><strong><code>api.js</code></strong> → your logic (functions).</li>
+<li><strong><code>routes.json</code></strong> → which logic is reachable over HTTP + which events you listen to.</li>
+<li><strong><code>forms/</code> <code>reports/</code> <code>dashboards/</code></strong> → UI as <strong>JSON definitions</strong> (no code).</li>
+<li><strong><code>component/</code></strong> → <strong>custom React (<code>.jsx</code>)</strong> when JSON isn&#39;t enough.</li>
+</ul>
+</li>
+<li>You rarely write SQL/HTTP by hand — you use globals like <code>_DB</code> (database) and <code>_call</code> (call another plugin). (<a href="../04-microapps.html#45-cluster-wide-reuse">§4.5</a>)</li>
+</ul>
+<p>That&#39;s the whole model. Everything below is just learning each piece.</p>
+<hr>
+<h2 id="the-6-weeks-in-one-line-each">The 6 weeks in one line each</h2>
+<table>
+<thead>
+<tr>
+<th>Week</th>
+<th>You learn to build…</th>
+<th>Lives in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>A basic CRUD module + API — your first plugin</td>
+<td><a href="../02-getting-started.html">§2 Getting Started</a>, <a href="../04-microapps.html">§4</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Reports</strong> — searchable, sortable, filterable data grids</td>
+<td><a href="6-building-blocks.html#62-reports">§6.2</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Forms</strong> — fields, dependent dropdowns, validation</td>
+<td><a href="6-building-blocks.html#63-forms">§6.3</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Hooks &amp; automation</strong> — workflows, notifications, webhooks</td>
+<td><a href="6-building-blocks.html#65-hooks--workflow-automation">§6.5</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Custom React components</strong> + Excel/bulk data import</td>
+<td><a href="6-building-blocks.html#67-custom-react-components">§6.7</a>, <a href="6-building-blocks.html#66-data-processing">§6.6</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Dashboards, charts &amp; enterprise UI</strong> — the final module</td>
+<td><a href="6-building-blocks.html#64-dashboards--charts">§6.4</a></td>
+</tr>
+</tbody></table>
+<p>Spend ~half your day reading/concepts and half hands-on coding. Build something small each week.</p>
+<hr>
+<h2 id="your-first-day">Your first day</h2>
+<ol>
+<li>Read <a href="../01-introduction.html">§1 Introduction</a> and the &quot;big picture&quot; above.</li>
+<li>Get an AppServer + a Worker running (<a href="../02-getting-started.html">§2.2</a>).</li>
+<li>Create the smallest plugin: a folder + <code>logiks.json</code> + a <code>routes.json</code> that returns <code>{ &quot;message&quot;: &quot;Hello&quot; }</code> (<a href="../02-getting-started.html#hello-world-microapp">§2.3 Hello World</a>).</li>
+<li>Add an <code>api.js</code> function and call it over HTTP (<a href="../02-getting-started.html#api-microapp">§2.3 API MicroApp</a>).</li>
+</ol>
+<p>If those four work, you understand the core loop. The rest is breadth.</p>
+<hr>
+<h2 id="when-you39re-stuck">When you&#39;re stuck</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;What&#39;s the rule for naming / structure?&quot;</td>
+<td><a href="2-basic-rules.html">2-basic-rules.md</a></td>
+</tr>
+<tr>
+<td>&quot;How do I write a form/report/dashboard?&quot;</td>
+<td><a href="6-building-blocks.html">6-building-blocks.md</a></td>
+</tr>
+<tr>
+<td>&quot;How should I <em>think</em> about this (design)?&quot;</td>
+<td><a href="3-design-principles.html">3-design-principles.md</a></td>
+</tr>
+<tr>
+<td>&quot;Do I have the prerequisites?&quot;</td>
+<td><a href="0-prerequisites.html">0-prerequisites.md</a></td>
+</tr>
+<tr>
+<td>&quot;How do logs/audit work?&quot;</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="three-habits-that-matter-most">Three habits that matter most</h2>
+<ol>
+<li><strong>Reuse before you build</strong> — check if a component, helper (<code>_DB</code>), or another plugin&#39;s action already does it.</li>
+<li><strong>Config over code</strong> — prefer <code>logiks.json</code> / <code>routes.json</code> / JSON definitions before writing custom logic.</li>
+<li><strong>Never trust the frontend</strong> — validate with route <code>params</code>, stamp owner/tenant fields with <code>forcefill</code>.</li>
+</ol>
+<blockquote>
+<p>Ready for the full version? → <a href="1-training-plan.html">1-training-plan.md</a></p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/README.html"><span>← Previous</span><strong>Developer Training</strong></a><a class="pn next" href="../training/0-prerequisites.html"><span>Next →</span><strong>Recommended Prerequisites</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#the-big-picture-read-once">The big picture (read once)</a></li><li class="lvl2"><a href="#the-6-weeks-in-one-line-each">The 6 weeks in one line each</a></li><li class="lvl2"><a href="#your-first-day">Your first day</a></li><li class="lvl2"><a href="#when-you39re-stuck">When you&amp;#39;re stuck</a></li><li class="lvl2"><a href="#three-habits-that-matter-most">Three habits that matter most</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

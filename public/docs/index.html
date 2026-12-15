@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00-index · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters" class="no-toc">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h2 id="documentation-index">Documentation Index</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Chapter</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Introduction</td>
+<td><a href="01-introduction.html">01-introduction.md</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Getting Started</td>
+<td><a href="02-getting-started.html">02-getting-started.md</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Framework Fundamentals</td>
+<td><a href="03-framework-fundamentals.html">03-framework-fundamentals.md</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>MicroApp / Plugin</td>
+<td><a href="04-microapps.html">04-microapps.md</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Workers</td>
+<td><a href="05-workers.html">05-workers.md</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Core Services &amp; APIs</td>
+<td><a href="06-core-services-and-apis.html">06-core-services-and-apis.md</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Helpers and Controllers</td>
+<td><a href="07-helpers-and-controllers.html">07-helpers-and-controllers.md</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Event System</td>
+<td><a href="08-event-system.html">08-event-system.md</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>AI Layer</td>
+<td><a href="09-ai-layer.html">09-ai-layer.md</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Common Modules</td>
+<td><a href="10-common-modules.html">10-common-modules.md</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Audit &amp; Logs</td>
+<td><a href="11-audit-logs.html">11-audit-logs.md</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Troubleshooting &amp; FAQ</td>
+<td><a href="12-troubleshooting.html">12-troubleshooting.md</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Template Engine</td>
+<td><a href="13-template-engine.html">13-template-engine.md</a></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Developer Training (onboarding track)</td>
+<td><a href="training/README.html">training/README.md</a></td>
+</tr>
+</tbody></table>
+<p>The chapters are grounded in the source under <a href="../api/">../api/</a> and <a href="../misc/">../misc/</a>. Chapter 9 (AI Layer) documents <strong>AICore</strong> — personas/agents, the tool-calling agent loop, tasks/scheduling, and two LLM engines (Claude, OpenAI) are built and runnable; the main open piece is the knowledge/vector-retrieval backend. That chapter&#39;s closing table tracks exactly what&#39;s built versus what&#39;s still open.</p>
+</article>
+    <nav class="prevnext"><span class="pn empty"></span><a class="pn next" href="01-introduction.html"><span>Next →</span><strong>1. Introduction</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

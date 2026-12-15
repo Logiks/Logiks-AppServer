@@ -79,7 +79,6 @@ typings/
 todos.txt
 temp/
 tmp/
-public/docs/
 
 api/config.js
 *.code-workspace

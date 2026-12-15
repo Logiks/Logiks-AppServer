@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Core Services &amp; APIs · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="6-core-services--apis">6. Core Services &amp; APIs</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> primarily; <strong>platform engineers</strong> for §6.3.</p>
+</blockquote>
+<p>This chapter documents the service layer (how code is organised), the API system (what&#39;s exposed to clients), and the API gateway (how HTTP becomes a service call). It also serves as the <strong>API reference</strong> — authentication, calling conventions, examples, and the live OpenAPI spec and explorer (§6.4).</p>
+<p>Base URL in development is <code>http://localhost:9999</code>; replace it with your deployment host throughout.</p>
+<hr>
+<h2 id="61-service-layer">6.1 Service Layer</h2>
+<h3 id="internal-services">Internal Services</h3>
+<p>The AppServer ships a set of platform services in <a href="../api/services/">api/services/</a>. They form the backbone every microapp can call.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Purpose</th>
+<th>Notable actions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>auth</code></td>
+<td>Login, logout, token issuance, verification</td>
+<td><code>login</code>, <code>logout</code>, <code>logout-all</code>, <code>refresh</code>, <code>tltoken</code>, <code>s2stoken</code>, <code>verifyAccessToken</code>, <code>verifyS2SToken</code>, <code>verifyTLToken</code></td>
+</tr>
+<tr>
+<td><code>agents</code></td>
+<td>AICore persona/agent registries and runs (<a href="09-ai-layer.html#93-ai-agents">§9.3</a>)</td>
+<td><code>listPersonas</code>, <code>upsertPersona</code>, <code>removePersona</code>, <code>listAgents</code>, <code>upsertAgent</code>, <code>removeAgent</code>, <code>runAgent</code>, <code>sessionHistory</code></td>
+</tr>
+<tr>
+<td><code>tasks</code></td>
+<td>AICore background/recurring agent tasks (<a href="09-ai-layer.html#93-ai-agents">§9.3</a>)</td>
+<td><code>listTasks</code>, <code>getTask</code>, <code>createTask</code>, <code>cancelTask</code></td>
+</tr>
+<tr>
+<td><code>tenant</code></td>
+<td>Multi-tenant data</td>
+<td><code>fetch</code>, <code>list</code>, <code>create</code>, <code>update</code></td>
+</tr>
+<tr>
+<td><code>application</code></td>
+<td>App metadata, theme, pages</td>
+<td><code>fetch</code>, <code>settings</code>, <code>pages</code>, <code>theme</code></td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>Generic list management (do_lists)</td>
+<td><code>listGroups</code>, <code>fetch</code>, <code>fetchFiltered</code>, <code>upsert</code></td>
+</tr>
+<tr>
+<td><code>dbops</code></td>
+<td>Stored parameterized DB queries</td>
+<td><code>storeDBOpsQuery</code>, <code>fetchQuery</code>, <code>executeQuery</code></td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td>Ad-hoc SQL builder/executor</td>
+<td><code>execute</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>File CRUD</td>
+<td><code>upload</code>, <code>download</code>, <code>delete</code>, <code>list</code></td>
+</tr>
+<tr>
+<td><code>logs</code></td>
+<td>Audit / activity / security logging</td>
+<td>events: <code>logs.audit</code>, <code>logs.activity</code>, <code>logs.security</code></td>
+</tr>
+<tr>
+<td><code>me</code></td>
+<td>Current user context</td>
+<td><code>info</code>, <code>update</code>, <code>devices</code></td>
+</tr>
+<tr>
+<td><code>modules</code></td>
+<td>Core module catalog (forms, reports, dashboards)</td>
+<td><code>list</code>, <code>fetch</code></td>
+</tr>
+<tr>
+<td><code>pages</code></td>
+<td>EJS/HTML page rendering</td>
+<td><code>render</code></td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>Unauthenticated utility endpoints</td>
+<td><code>ping</code>, <code>health</code></td>
+</tr>
+<tr>
+<td><code>system</code></td>
+<td>Cluster metadata</td>
+<td><code>plugins</code>, <code>policyCatalog</code>, <code>config</code></td>
+</tr>
+<tr>
+<td><code>userstates</code></td>
+<td>User preference persistence</td>
+<td><code>set</code>, <code>get</code></td>
+</tr>
+<tr>
+<td><code>utils</code></td>
+<td>Validation / transformation helpers</td>
+<td><code>validate</code>, <code>transform</code></td>
+</tr>
+<tr>
+<td><code>webhooks</code></td>
+<td>Inbound webhook execution</td>
+<td><code>runWebhook</code> (GET/POST)</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>Test/demo endpoints</td>
+<td>varies</td>
+</tr>
+</tbody></table>
+<p>Admin services under <a href="../api/services/admin/">api/services/admin/</a>. They serve two kinds of admin, depending on who is logged in:</p>
+<ul>
+<li><strong>Platform admin</strong> — operates the whole cluster. Decided by <code>_isPlatformAdmin</code> (<a href="../api/commons.js">api/commons.js</a>): privilege <code>root</code> / <code>devroot</code>, or a role listed in <code>CONFIG.platform_admin.roles</code>.</li>
+<li><strong>Tenant admin</strong> — role <code>admin</code> or privilege <code>admin</code>. Limited to their own app.</li>
+</ul>
+<p>A platform admin can do everything a tenant admin can. Every action starts with <code>admin.verifyAdmin({ level })</code>, which throws <code>403</code> (<code>FORBIDDEN_ADMIN_ONLY</code> / <code>FORBIDDEN_PLATFORM_ADMIN_ONLY</code>) when the caller is below that level.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Tenant admin</th>
+<th>Platform admin</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>admin</code></td>
+<td><code>info</code>, <code>buildPolicy</code></td>
+<td>+ <code>overview</code></td>
+<td>Who am I and which sections can I use; cluster summary; build the RBAC policy rows of the app from the policies the workers declared</td>
+</tr>
+<tr>
+<td><code>admin.nodes</code></td>
+<td>—</td>
+<td>all</td>
+<td>List and inspect gateways and workers, services of the cluster, restart one node or all (rolling), list all events of the cluster, and read and control the long jobs and scheduled tasks of the workers (start a job, schedule or remove a task)</td>
+</tr>
+<tr>
+<td><code>admin.plugins</code></td>
+<td><code>list</code> (names only)</td>
+<td>all</td>
+<td>Plugins of all workers, their files (with versions kept by the worker), tables, copy / move / delete / restore</td>
+</tr>
+<tr>
+<td><code>admin.dev</code></td>
+<td>—</td>
+<td>all</td>
+<td>Validate plugins, find risky queries, read PM2 logs of a worker</td>
+</tr>
+<tr>
+<td><code>admin.events</code></td>
+<td>—</td>
+<td>all</td>
+<td>The event log (<code>log_sysevents</code>): <code>log</code> with filters, <code>summary</code> per event, <code>purge</code> old rows</td>
+</tr>
+<tr>
+<td><code>admin.apps</code></td>
+<td>own app (<code>list</code>, <code>info</code>, <code>domains</code>)</td>
+<td>all, + <code>create</code>, <code>register</code>, <code>unregister</code>, <code>delete</code>, <code>restore</code>, <code>domains</code>, <code>addDomain</code>, <code>removeDomain</code></td>
+<td>App folders under <code>misc/apps/</code>, their entries in <code>applications.json</code>, and the domains (<code>lgks_domains</code>) that open them</td>
+</tr>
+<tr>
+<td><code>admin.files</code></td>
+<td>files of own app</td>
+<td>+ themes, webhelpers, automators</td>
+<td>Files under <code>misc/</code>, with versions (see below)</td>
+</tr>
+<tr>
+<td><code>admin.media</code></td>
+<td><code>list</code>, <code>preview</code></td>
+<td>+ <code>upload</code>, <code>delete</code></td>
+<td>Files under <code>public/media/</code></td>
+</tr>
+<tr>
+<td><code>admin.dashboard</code></td>
+<td>—</td>
+<td><code>get</code></td>
+<td>Everything the admin home page shows in one call: CPU and RAM (average of the nodes which answered, and the change since an hour ago), disk, processes, plugins, failed jobs, database size, uptime, recent errors. A part which fails is <code>null</code> and named under <code>problems</code>; the rest still comes</td>
+</tr>
+<tr>
+<td><code>admin.monitor</code></td>
+<td>—</td>
+<td>internal</td>
+<td>No HTTP actions. Takes a sample of every node (CPU, RAM, heap) on a timer, one gateway at a time (a Redis lock decides), keeps 24 hours of samples in Redis (in memory without Redis) and checks them against the alert rules. The interval is <code>SAMPLE_EVERY</code> in <a href="../api/services/admin/monitor.service.js">monitor.service.js</a></td>
+</tr>
+<tr>
+<td><code>admin.alerts</code></td>
+<td>—</td>
+<td><code>list</code>, <code>rules</code></td>
+<td>Alert rules (<code>cpu</code>, <code>ram</code>, <code>heap</code>, <code>errorRate</code>, <code>unreachable</code>), the active alerts and the recent ones. <code>rules</code> changes a threshold, severity or on/off; a percent above 100 is refused. A raised or cleared alert fires the event <code>admin.alert.raised</code> / <code>admin.alert.cleared</code>, and a raised one is audited</td>
+</tr>
+<tr>
+<td><code>admin.audit</code></td>
+<td><code>list</code>, <code>verify</code> (own app)</td>
+<td>all, can filter by <code>appid</code></td>
+<td>Reads <code>log_audit</code> (changes through the admin layer) or <code>log_activities</code> (data changes by dbops), newest first, at most 500 rows. <code>verify</code> recomputes the SHA-1 of the before/after state and lists rows which no longer match what was stored</td>
+</tr>
+<tr>
+<td><code>admin.sessions</code></td>
+<td><code>list</code>, <code>revoke</code> (own tenant)</td>
+<td>all, can filter by <code>tenantId</code></td>
+<td>Logged-in users: the refresh tokens still valid in Redis. <code>revoke</code> ends one session at once. A tenant admin asking for another tenant&#39;s session gets <code>SESSION_NOT_FOUND</code>, the same as for a missing one</td>
+</tr>
+<tr>
+<td><code>admin.cache</code></td>
+<td>—</td>
+<td><code>status</code>, <code>flush</code></td>
+<td>Redis: memory, hit rate, keys by prefix. <code>flush</code> deletes the keys of a prefix (text, not a pattern, at least 2 characters). Sessions and cluster data (<code>user:</code>, <code>refresh:</code>, <code>user_sessions:</code>, <code>revoked_before:</code>, <code>blacklist:</code>, <code>cluster:</code>, <code>admin:</code>) need <code>force: true</code></td>
+</tr>
+<tr>
+<td><code>admin.config</code></td>
+<td>—</td>
+<td><code>get</code>, <code>update</code></td>
+<td>The configuration the gateways run with, secrets shown as <code>********</code>. <code>update</code> changes <code>debug</code>, <code>log_requests</code> or <code>log_sql</code> on all gateways at once, in memory only (<code>config.json</code> is not touched, a restart brings the old value back)</td>
+</tr>
+<tr>
+<td><code>admin.workerconfig</code></td>
+<td>—</td>
+<td><code>get</code>, <code>set</code>, <code>schema</code>, <code>running</code>, <code>effective</code></td>
+<td>Settings of the workers (plugin install, jobs, update, event list), kept in <code>lgks_workers</code>. Scope <code>global</code> is for all workers, scope <code>node</code> for the workers started with one <code>NODE_ID</code>, which override the global ones. A worker uses a new value within one heartbeat (10 s); settings marked <code>restart</code> are read at its next start</td>
+</tr>
+<tr>
+<td><code>admin.logs</code></td>
+<td>—</td>
+<td><code>files</code>, <code>read</code>, <code>errors</code></td>
+<td>The log files of this gateway (<code>logs/</code>): file list, last lines with a search, latest error lines of all files. Only files inside <code>logs/</code> can be read</td>
+</tr>
+<tr>
+<td><code>admin.system</code></td>
+<td>—</td>
+<td><code>info</code>, <code>packages</code>, <code>database</code></td>
+<td>What the gateway runs on: runtime, OS, build, disk, packages, database sizes. Secrets in environment variables and URLs are always hidden</td>
+</tr>
+<tr>
+<td><code>admin.network</code></td>
+<td>—</td>
+<td><code>overview</code>, <code>requests</code></td>
+<td>Traffic per second (from the monitor samples), open sockets per node, the links between nodes and their services, and the latest requests of all gateways</td>
+</tr>
+<tr>
+<td><code>admin.pm2</code></td>
+<td>—</td>
+<td><code>list</code>, <code>control</code></td>
+<td>PM2 processes on the host of every gateway; restart, reload, stop, start or scale one. Needs the <code>pm2</code> command. A gateway cannot stop its own process from here</td>
+</tr>
+<tr>
+<td><code>admin.thirdparty</code></td>
+<td>—</td>
+<td><code>list</code>, <code>add</code>, <code>update</code>, <code>remove</code>, <code>check</code>, <code>history</code></td>
+<td>Outside servers (payment, mail, SMS, partner APIs) checked with a GET every minute: status <code>up</code> / <code>degraded</code> / <code>down</code>, uptime, latency. See <strong>Third-party checks</strong> below</td>
+</tr>
+<tr>
+<td><code>admin.update</code></td>
+<td>—</td>
+<td><code>list</code>, <code>check</code>, <code>apply</code>, <code>rollback</code></td>
+<td>Updates the code of a gateway or worker from its git repository (fast-forward, <code>npm install</code> if <code>package.json</code> changed, restart). A failure before the restart puts the code back. Needs <code>ENABLE_APP_UPDATE=true</code> and PM2, Docker or Kubernetes</td>
+</tr>
+<tr>
+<td><code>admin.plugins.install</code></td>
+<td>—</td>
+<td><code>install</code>, <code>chunk</code>, <code>records</code>, <code>rollback</code>, <code>transfer</code></td>
+<td>Installs plugins on workers from a git repository, a URL or an uploaded file (sent in parts of 512 KB with <code>chunk</code>), and copies or moves them between workers. The worker needs <code>ENABLE_PLUGIN_INSTALL=true</code> and <code>ENABLE_FILE_EDIT=true</code></td>
+</tr>
+<tr>
+<td><code>admin.plugins.updates</code></td>
+<td>—</td>
+<td><code>check</code>, <code>apply</code>, <code>rollback</code></td>
+<td>Updates of plugins installed from git: which are behind, bring one up to date (back to its old commit if anything fails), put one back to a commit</td>
+</tr>
+</tbody></table>
+<p><strong>Third-party checks.</strong> <code>admin.thirdparty</code> makes the gateway fetch a URL an admin typed, so it refuses what could reach your own network: only <code>http</code> and <code>https</code>, no user or password in the URL, and no private address (<code>127.x</code>, <code>10.x</code>, <code>172.16-31.x</code>, <code>192.168.x</code>, <code>100.64-127.x</code>, link-local such as the cloud metadata address <code>169.254.169.254</code>, IPv6 loopback / private / link-local, and an IPv4 address written inside IPv6, e.g. <code>[::ffff:127.0.0.1]</code>). The address is checked when the server is added or changed, and again when the connection is made, so a name whose address changes later is caught too. Set <code>ALLOW_PRIVATE_PROBES=true</code> to check servers on your own network. Any answer under 500 counts as reachable; a timeout, no answer or a 5xx is a failed check. A server is <code>down</code> when the last check failed, <code>degraded</code> when less than 90% of the last 100 worked or the average latency is over 2 s. The registry and results are in Redis (in memory without it); at most 100 servers.</p>
+<p><strong>Audit of admin changes.</strong> Besides the writes listed under <strong>Audit</strong> below, changing an alert rule, flushing the cache, changing the config, ending a session and adding, changing or removing a third-party server are written to <code>log_audit</code> (<code>ADMIN_ALERT_RULE</code>, <code>ADMIN_CACHE_FLUSHED</code>, <code>ADMIN_CONFIG_CHANGED</code>, <code>ADMIN_SESSION_REVOKED</code>, <code>ADMIN_THIRDPARTY_*</code>). <code>admin.audit.verify</code> shows whether any of those rows were edited afterwards.</p>
+<p><strong>Work on the workers.</strong> Actions of <code>admin.nodes</code>, <code>admin.plugins</code> and <code>admin.dev</code> call the <code>worker.*</code> services of a worker, named in <code>nodeId</code>; actions which read can leave <code>nodeId</code> out to ask all online workers (an answer per worker, so one dead worker does not hide the rest). Only a gateway may call <code>worker.*</code>.</p>
+<p><strong>Files of the gateway.</strong> <code>admin.files</code>, <code>admin.apps</code> and <code>admin.media</code> work on files of the gateway they run on. Each gateway server has its own <code>misc/</code> and <code>public/</code> folders, so they accept <code>nodeId</code> (a gateway) to work on another one. <code>admin.files.syncFiles</code> copies one file, or a whole area or app (up to 10000 files), from one gateway to another in the background, one sync at a time in the cluster (<code>syncStatus</code> shows the progress, and <code>stalled</code> when the gateway which ran it stopped) (only files which differ; with <code>deleteMissing</code> the files only the target has are deleted there, and stay in its versions); git or shared storage works too.</p>
+<p><strong>Versions.</strong> Before <code>admin.files</code> changes or deletes a file, the old content goes to <code>temp/files/&lt;area&gt;/&lt;app&gt;/&lt;file&gt;/&lt;time&gt;</code>. The newest 20 are kept, <code>versions</code> lists them and <code>revertFile</code> restores one (a revert is itself kept, so it can be undone). A file deleted through <code>admin.apps</code> or <code>admin.media</code> is moved to <code>temp/apps/</code> or <code>temp/media/</code>.</p>
+<p><strong>Caches.</strong> After every change the event <code>admin.files.changed</code> is sent to all gateways. <a href="../api/services/application.service.js">application.service.js</a> drops the cached theme and pages, and the navigator its menus, of what changed. Browsers may still hold copies they were sent earlier.</p>
+<p><strong>Switching writes on.</strong> All writing needs <code>ENABLE_FILE_EDIT=true</code> in the <code>.env</code> of the gateway (and of a worker, for plugin files). It is off by default. Files of webhelpers and automators are read when the server starts, so the response says <code>restartRequired: true</code>. File paths are checked by <code>SAFEPATH.resolve</code>: nothing outside the folder, no hidden files, no <code>node_modules</code>, no symbolic links.</p>
+<p>Developer services under <a href="../api/services/developers/">api/services/developers/</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>developers</code></td>
+<td>API explorer, test console</td>
+</tr>
+<tr>
+<td><code>developers.swagger</code></td>
+<td>OpenAPI/Swagger spec derived from broker action catalog</td>
+</tr>
+</tbody></table>
+<h3 id="shared-services">Shared Services</h3>
+<p>There is no distinction at the framework level between &quot;shared&quot; and &quot;private&quot; services — every service registered with the broker is reachable from any node. The convention is:</p>
+<ul>
+<li>Services named with no prefix or with a platform-owned prefix (<code>auth</code>, <code>tenant</code>, <code>admin.*</code>, <code>developers.*</code>) are platform services.</li>
+<li>Services prefixed with a microapp&#39;s <code>appid</code> (e.g., <code>billing.*</code>) belong to that microapp.</li>
+</ul>
+<p>Use this namespaces across microapps.</p>
+<h3 id="stateless-vs-stateful-services">Stateless vs Stateful Services</h3>
+<p>Most services in Logiks are <strong>stateless</strong> — every action reads its inputs and any persistent state from DB or cache, computes, and returns. Stateless services scale linearly: run more instances, the broker round-robins.</p>
+<p><strong>Stateful services</strong> keep in-process state. Examples in this repo include:</p>
+<ul>
+<li>Service classes that hold a long-lived DB pool or queue handle.</li>
+<li>The Singleton-pattern jobs (cron leader).</li>
+</ul>
+<p>Stateful services must either:</p>
+<ol>
+<li>Be deployed as a singleton (use <code>SINGLETONMANAGER</code>), or</li>
+<li>Externalize their state to Redis / DB.</li>
+</ol>
+<p>A stateful service that runs on multiple nodes without coordination is a correctness bug.</p>
+<hr>
+<h2 id="62-api-system">6.2 API System</h2>
+<h3 id="rest-apis">REST APIs</h3>
+<p>REST is the primary API style in Logiks. Actions become REST endpoints in two ways:</p>
+<p><strong>1. Auto-aliasing.</strong> Routes with <code>autoAliases: true</code> (the default on <code>/api</code>, <code>/api/public</code>, <code>/</code>, <code>/webhooks</code>) pick up <code>rest:</code> annotations from actions:</p>
+<pre><code class="language-javascript">actions: {
+    listInvoices: {
+        rest: &quot;GET /invoices&quot;,
+        meta: { scopes: [&quot;billing:read&quot;] },
+        async handler(ctx) { /* … */ }
+    }
+}
+</code></pre>
+<p>Exposes <code>GET /api/billing/invoices</code> automatically.</p>
+<p><strong>2. Explicit aliases.</strong> Routes can map URLs to actions directly:</p>
+<pre><code class="language-javascript">aliases: {
+    &quot;POST /webhook/:webhookid&quot;: &quot;webhooks.runWebhook&quot;
+}
+</code></pre>
+<p>The five route groups defined in <a href="../api/server.js#L262-L996">api/server.js:262-996</a> and their auth posture:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Auth</th>
+<th>Whitelist</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/</code></td>
+<td>No (auth.* only)</td>
+<td><code>auth.*</code></td>
+<td>Login surface; rate-limited 10/min</td>
+</tr>
+<tr>
+<td><code>/webhooks</code></td>
+<td>No</td>
+<td><code>webhooks.*</code></td>
+<td>Inbound webhooks; IP whitelisted per webhook</td>
+</tr>
+<tr>
+<td><code>/pages</code></td>
+<td>No</td>
+<td><code>pages.*</code></td>
+<td>Page rendering for SEO/public pages</td>
+</tr>
+<tr>
+<td><code>/api/public</code></td>
+<td>No</td>
+<td><code>CONFIG.noauth</code></td>
+<td>Public utility actions; rate-limited 10/min</td>
+</tr>
+<tr>
+<td><code>/api</code></td>
+<td><strong>Yes</strong></td>
+<td><code>**</code></td>
+<td>Authenticated, RBAC-checked surface</td>
+</tr>
+</tbody></table>
+<p>The URL under a group follows <code>&lt;group&gt;/&lt;service&gt;/&lt;action-path&gt;</code> — e.g. the <code>public.ping</code> health check is reached at <code>GET /api/public/public/ping</code>.</p>
+<p><strong>Plugin endpoints.</strong> A plugin&#39;s own routes are exposed under <code>/api/services/&lt;plugin&gt;/&lt;path&gt;</code> (each route declared in its <code>routes.json</code>; results are wrapped as <code>{ &quot;status&quot;: &quot;okay&quot;, &quot;results&quot;: … }</code>). Every plugin also gets two auto-generated endpoints — <code>source</code> (its UI definitions/components) and <code>www</code> (its static assets) — which are excluded from the OpenAPI spec. See <a href="../04-microapps.html#44-how-a-microapp-runtime-service-works">§4.4</a>.</p>
+<p>REST conventions:</p>
+<ul>
+<li><code>GET /resource</code> — list</li>
+<li><code>GET /resource/:id</code> — fetch one</li>
+<li><code>POST /resource</code> — create</li>
+<li><code>PUT /resource/:id</code> — update</li>
+<li><code>DELETE /resource/:id</code> — delete</li>
+</ul>
+<p>Express-style routing parameters (<code>:id</code>) become <code>ctx.params.id</code> inside the action.</p>
+<h3 id="graphql">GraphQL</h3>
+<p>Not implemented in this release. Action contracts are surfaced as OpenAPI; if you need a GraphQL surface, build a GraphQL microapp that introspects the broker and projects a schema.</p>
+<h3 id="rpc">RPC</h3>
+<p>Internal communication between Workers <em>is</em> RPC — every <code>ctx.call(&quot;service.action&quot;, params)</code> is an RPC call routed through Shared transporter. There is no separate public RPC endpoint (no JSON-RPC, no gRPC). REST is the public surface.</p>
+<h3 id="websockets">WebSockets</h3>
+<p>A roadmap item; not present today.</p>
+<h3 id="streaming-apis">Streaming APIs</h3>
+<p>A roadmap item; not present today.</p>
+<p>File downloads do support streaming via the <code>files</code> service.</p>
+<hr>
+<h2 id="63-api-gateway">6.3 API Gateway</h2>
+<h3 id="routing">Routing</h3>
+<p>All HTTP requests enter through the gateway service created in <a href="../api/server.js#L194">api/server.js:194</a>. The gateway:</p>
+<ol>
+<li>Applies global middleware (cookie parser, helmet CSP).</li>
+<li>Matches the request path against route group prefixes.</li>
+<li>Runs the route&#39;s <code>onBeforeCall</code> hook for domain resolution, IP whitelist, headers.</li>
+<li>Authenticates (if <code>authentication: true</code>).</li>
+<li>Authorizes (if <code>authorization: true</code>).</li>
+<li>Applies rate-limiting (on <code>/api</code>).</li>
+<li>Dispatches to the action.</li>
+<li>Runs <code>onAfterCall</code> to emit <code>system.request_completed</code>.</li>
+</ol>
+<h3 id="authentication">Authentication</h3>
+<p>The <code>authenticate</code> method (<a href="../api/server.js#L1011-L1172">api/server.js:1011-1172</a>) supports five credentials types, checked in this order:</p>
+<ol>
+<li><strong>TL Token</strong> (<code>?tkn=…</code>) — Time-Limited token; IP-pinned, scope-limited (typically <code>/api/tenant:*</code>). Used for short-lived delegated access.</li>
+<li><strong>S2S Token</strong> (<code>?s2stkn=…</code>) — Server-to-server; IP-pinned; identifies machine clients. Max 10 active per user.</li>
+<li><strong>API Key</strong> (<code>X-API-Key</code> header or <code>?api_key=…</code>) — Long-lived key from <code>lgks_apikeys</code> table. Carries roles and scopes.</li>
+<li><strong>JWT Bearer</strong> (<code>Authorization: Bearer &lt;token&gt;</code>) — Standard user session token. Verified via <code>auth.verifyAccessToken</code>; subject to blacklist check on logout.</li>
+<li><strong>None</strong> — only valid on routes with <code>authentication: false</code> or <code>route.opts.authRequired === false</code>.</li>
+</ol>
+<p>A request can carry multiple credentials. Later credentials overlay earlier ones on the <code>user</code> object — useful for, e.g., an API key plus a JWT representing the acting user.</p>
+<p>Authentication result is attached to <code>ctx.meta.user</code>:</p>
+<pre><code class="language-javascript">{
+    id, userId, sessionId, username, privilege,
+    tenantId, roles: [], scopes: [], secure_hash
+}
+</code></pre>
+<p><strong>Getting a token.</strong> Log in through the <code>auth</code> service to receive an access token (and a refresh token); <code>auth</code> also issues <code>tltoken</code> and <code>s2stoken</code>. Then present it on <code>/api</code>:</p>
+<pre><code class="language-bash"># log in — returns an access token
+curl -X POST http://localhost:9999/auth/login -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{ &quot;username&quot;: &quot;you@example.com&quot;, &quot;password&quot;: &quot;••••••&quot; }&#39;
+
+# call an authenticated endpoint with it
+curl http://localhost:9999/api/me/info -H &quot;Authorization: Bearer &lt;access_token&gt;&quot;
+</code></pre>
+<h3 id="authorization">Authorization</h3>
+<p>The <code>authorize</code> method (<a href="../api/server.js#L1178-L1209">api/server.js:1178-1209</a>) does three checks:</p>
+<ol>
+<li><strong>Admin namespace gate</strong> — actions named <code>admin.*</code> require role <code>admin</code>, privilege <code>root</code> / <code>devroot</code> / <code>admin</code>, or a platform admin (<code>_isPlatformAdmin</code>). Each action then asks <code>admin.verifyAdmin</code> for the level it needs, see §6.1.</li>
+<li><strong>Scope match</strong> — every required scope on the action (<code>meta.scopes</code>) must match the user&#39;s scopes after tenant expansion.</li>
+<li><strong>Tenant-aware matching</strong> — the scope <code>billing:read</code> declared on an action matches user scopes <code>&lt;tenantId&gt;:billing:read</code>, <code>*:billing:read</code>, <code>&lt;tenantId&gt;:billing:read:*</code>, <code>*:billing:read:*</code>, or the bare <code>billing:read</code>.</li>
+</ol>
+<p>Wildcards work in scopes. <code>*:billing:*</code> grants read+write on billing across all tenants — typically reserved for admin service accounts.</p>
+<h3 id="rate-limiting">Rate Limiting</h3>
+<p>Two layers:</p>
+<ol>
+<li><strong>Per-route static limits</strong> — set per route (e.g., 10/min on <code>/</code> and <code>/api/public</code> in <a href="../api/server.js#L284-L287">api/server.js:284-287</a>). With built-in limiter, in-memory per node.</li>
+<li><strong>Distributed limit</strong> — the <code>applyDistributedRateLimit</code> method (<a href="../api/server.js#L1242-L1281">api/server.js:1242-1281</a>) increments a Redis counter keyed by user / API key / IP. Window: <code>RATE_LIMIT_WINDOW_MS</code> env (default 60s). Cap: <code>RATE_LIMIT_MAX</code> (default 300). Sets <code>Retry-After</code> header on 429.</li>
+</ol>
+<p>Distributed limiting is enabled on <code>/api</code> only — public/login routes use the static per-node limiter.</p>
+<h3 id="service-discovery">Service Discovery</h3>
+<p>Service discovery from outside the cluster is via <code>developers.swagger</code>, which serialises the broker action catalog as OpenAPI 3. AI agents and client SDKs can consume this to learn what&#39;s callable.</p>
+<p>Inside the cluster, services discover each other through the Central registry. <code>ctx.call</code> resolves names; <code>$node.services</code> and <code>$node.actions</code> enumerate the catalogue programmatically.</p>
+<h3 id="api-versioning">API Versioning</h3>
+<p>Three patterns are used in practice:</p>
+<ol>
+<li><strong>Action namespace versioning</strong> — <code>billing.v2.createInvoice</code> vs <code>billing.createInvoice</code>. Both are routed via auto-aliasing; clients pick the path that suits them.</li>
+<li><strong>Application <code>vers</code> field</strong> — <code>applications.json.vers</code> advertises the front-end application&#39;s version, surfaced in <code>/api/application/fetch</code> responses so clients can branch on it. (A plugin&#39;s own version lives in its <code>logiks.json</code>.)</li>
+<li><strong>Cluster <code>CONFIG.VERSION</code></strong> — overall AppServer version, exposed in headers via <code>X-Powered-By: Logiks Microapps AppServer</code> and via <code>system.config</code>.</li>
+</ol>
+<p>There is no automatic Accept-Version header negotiation today. If you need version coexistence, ship both action names from the same microapp and deprecate over time.</p>
+<h3 id="error-handling">Error Handling</h3>
+<p>Errors thrown from actions become HTTP responses through central error handler. The framework provides a <code>LogiksError</code> class (<a href="../api/server.js#L56-L62">api/server.js:56-62</a>) for consistent shaping:</p>
+<pre><code class="language-javascript">throw new LogiksError(&quot;Insufficient stock&quot;, 409, &quot;OUT_OF_STOCK&quot;, { sku: ctx.params.sku });
+</code></pre>
+<p>Becomes:</p>
+<pre><code class="language-http">HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ &quot;name&quot;: &quot;LogiksError&quot;, &quot;message&quot;: &quot;Insufficient stock&quot;, &quot;code&quot;: 409, &quot;type&quot;: &quot;OUT_OF_STOCK&quot;, &quot;data&quot;: { &quot;sku&quot;: &quot;…&quot; } }
+</code></pre>
+<p>Use stable <code>type</code> codes (<code>OUT_OF_STOCK</code>, <code>INVALID_INPUT</code>) — they are how clients distinguish error classes.</p>
+<h3 id="security-headers">Security Headers</h3>
+<p>Every response gets the following headers set in route <code>onBeforeCall</code> hooks:</p>
+<ul>
+<li><code>X-Content-Type-Options: nosniff</code></li>
+<li><code>X-Frame-Options: DENY</code></li>
+<li><code>X-XSS-Protection: 1; mode=block</code></li>
+<li><code>X-Powered-By: Logiks Microapps AppServer</code></li>
+</ul>
+<p>Plus Helmet&#39;s CSP, HSTS, Referrer-Policy, and Cross-Origin policies applied globally (<a href="../api/server.js#L201-L225">api/server.js:201-225</a>).</p>
+<h3 id="cors">CORS</h3>
+<p>CORS is configured per <code>CONFIG.cors</code> and applied globally to the gateway. The sample config allows any origin and any header — tighten it for production.</p>
+<h3 id="file-uploads">File Uploads</h3>
+<p>The <code>/api</code> route includes a multer middleware (<a href="../api/server.js#L840-L903">api/server.js:840-903</a>) that handles three upload modes:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>POST /api/files/upload</code></td>
+<td>Single file, field <code>file</code></td>
+</tr>
+<tr>
+<td><code>POST /api/files/uploadbulk</code></td>
+<td>Array, field <code>files</code>, max 50</td>
+</tr>
+<tr>
+<td>Other <code>POST /api/*</code></td>
+<td>Any files, fields keyed dynamically</td>
+</tr>
+</tbody></table>
+<p>Uploaded paths are exposed on <code>ctx.meta.file</code>, <code>ctx.meta.files</code>, or <code>ctx.meta[fieldname]</code>.</p>
+<hr>
+<h2 id="64-api-reference-examples--explorer">6.4 API Reference, Examples &amp; Explorer</h2>
+<p>The endpoint reference is generated, not hand-written, so it never drifts out of date. The <code>developers.swagger</code> service (<a href="../api/services/developers/swagger.service.js">api/services/developers/swagger.service.js</a>) builds an OpenAPI 3 document from the API Gateway&#39;s own resolved route aliases (<code>listAliases</code>, moleculer-web&#39;s built-in alias introspection) rather than re-deriving paths from each action&#39;s raw <code>rest:</code> definition — so the documented paths, including route-mount prefixes and optional-segment routes, match what&#39;s actually reachable. It includes a plugin&#39;s routes as soon as the Worker hosting them joins.</p>
+<p><strong>Live spec</strong> (development/staging — disabled in production):</p>
+<pre><code>GET /api/developers/swagger/openapi.json          (authenticated mount)
+GET /api/public/developers/swagger/openapi.json   (public mount)
+</code></pre>
+<p>Load that JSON into Swagger UI, Postman, or an SDK generator for a browsable, always-current reference.</p>
+<p><strong>Interactive explorer.</strong> Open <strong><a href="/explorer">/explorer</a></strong> — a same-origin tool that loads the spec, lets you paste a Bearer token or API key, and call endpoints with &quot;Try it out&quot;. Being same-origin, there are no cross-origin issues. The spec is off in production (<code>isProd</code>/<code>isStaging</code>); point the explorer at a dev/staging host to use it.</p>
+<p><strong>Examples</strong></p>
+<pre><code class="language-bash"># Unauthenticated health check
+curl http://localhost:9999/api/public/public/ping
+
+# Authenticated call with an API key
+curl http://localhost:9999/api/me/info -H &quot;X-API-Key: &lt;your-key&gt;&quot;
+
+# A plugin route
+curl &quot;http://localhost:9999/api/services/demo/&quot; -H &quot;Authorization: Bearer &lt;token&gt;&quot;
+</code></pre>
+<p>To make your actions read well in the reference, give them a clear <code>name</code>, populated <code>params</code>, and a short <code>description</code>. Note this is a separate catalogue from AICore&#39;s agent tools (<a href="09-ai-layer.html#93-ai-agents">§9.3</a>) — those come from the MCP tool registry (built-in system tools, plus plugin <code>tools.json</code> manifests), not from this OpenAPI spec.</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="07-helpers-and-controllers.html">§7 Helpers and Controllers</a> — the helpers and controllers callable across the cluster, function by function.</p>
+</blockquote>
+<p><strong>Audit.</strong> Every change made through the admin services (files, apps, domains, media, node restarts, and the writes sent to workers: files, plugins, jobs, tasks) is written to <code>log_audit</code> through the <code>logs.audit</code> event, with the admin&#39;s name and what was sent. File content is not kept in the log; the versions hold it.</p>
+<p><strong>Event log.</strong> With <code>ENABLE_EVENT_LOG=true</code> every event fired in the cluster is recorded in <code>log_sysevents</code> (logdb): its name, <code>emit</code> or <code>broadcast</code>, the node, service and action that fired it, the plugin, the app, the user, the trace id and the payload. It is a Moleculer middleware (<code>api/helpers/eventtap.js</code> on the gateways, <code>helpers/eventtap.js</code> on the workers). The workers send their rows to a gateway in the event <code>logs.event</code>, and rows are written in the background every 2 seconds. Events starting with <code>$</code> (Moleculer&#39;s own) and <code>logs.event</code> are never recorded, and <code>EVENT_LOG_EXCLUDE</code> (default <code>logs.*,system.request_completed</code>, <code>*</code> is a wildcard) leaves out the busy ones. Passwords, tokens and keys, and personal data, are hidden in a payload: fields named like <code>password</code>, <code>firstName</code>, <code>token</code>, <code>apiKey</code>, <code>email</code>, <code>phone</code>, <code>address</code>, <code>card</code> become <code>***</code>, and inside any text emails, phone numbers, card numbers (Luhn-checked), JWTs, <code>Bearer</code> tokens, long keys (40 or more letters and digits in a row, with both), Indian mobile numbers and national ids become <code>[email]</code>, <code>[phone]</code>, <code>[card]</code>, <code>[token]</code>, <code>[id]</code>. A payload is cut at <code>EVENT_LOG_PAYLOAD_BYTES</code> (8000). Rows are written many to one <code>INSERT</code>, and events older than <code>EVENT_LOG_DAYS</code> (default 30, <code>0</code> keeps them) are deleted by each gateway every 6 hours. The table is created by the DB migration from <code>misc/dbschema/schema_logdb_100.json</code>; read it with <code>admin.events</code> and clean it with <code>admin.events.purge</code>. An event fired with <code>broker.emit</code> outside an action has no service, action or user, only the node. A <code>broadcastLocal</code> is not recorded.</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="05-workers.html"><span>← Previous</span><strong>5. Workers</strong></a><a class="pn next" href="07-helpers-and-controllers.html"><span>Next →</span><strong>7. Helpers and Controllers</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#61-service-layer">6.1 Service Layer</a></li><li class="lvl3"><a href="#internal-services">Internal Services</a></li><li class="lvl3"><a href="#shared-services">Shared Services</a></li><li class="lvl3"><a href="#stateless-vs-stateful-services">Stateless vs Stateful Services</a></li><li class="lvl2"><a href="#62-api-system">6.2 API System</a></li><li class="lvl3"><a href="#rest-apis">REST APIs</a></li><li class="lvl3"><a href="#graphql">GraphQL</a></li><li class="lvl3"><a href="#rpc">RPC</a></li><li class="lvl3"><a href="#websockets">WebSockets</a></li><li class="lvl3"><a href="#streaming-apis">Streaming APIs</a></li><li class="lvl2"><a href="#63-api-gateway">6.3 API Gateway</a></li><li class="lvl3"><a href="#routing">Routing</a></li><li class="lvl3"><a href="#authentication">Authentication</a></li><li class="lvl3"><a href="#authorization">Authorization</a></li><li class="lvl3"><a href="#rate-limiting">Rate Limiting</a></li><li class="lvl3"><a href="#service-discovery">Service Discovery</a></li><li class="lvl3"><a href="#api-versioning">API Versioning</a></li><li class="lvl3"><a href="#error-handling">Error Handling</a></li><li class="lvl3"><a href="#security-headers">Security Headers</a></li><li class="lvl3"><a href="#cors">CORS</a></li><li class="lvl3"><a href="#file-uploads">File Uploads</a></li><li class="lvl2"><a href="#64-api-reference-examples--explorer">6.4 API Reference, Examples &amp; Explorer</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

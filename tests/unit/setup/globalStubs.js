@@ -47,3 +47,8 @@ global._CACHE = global._CACHE || {
 	initialize: async () => {},
 	fetchDataSync: async () => ({})
 };
+
+// Logging globals defined in api/logger.js in the real app; silent here so unit output stays clean
+global.log_boot = global.log_boot || (() => {});
+global.log_throttled = global.log_throttled || (() => {});
+global.log_system = global.log_system || (() => {});

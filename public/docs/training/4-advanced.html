@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Design Principles · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="advanced-design-principles">Advanced Design Principles</h1>
+<p>To become a true framework developer — someone who can independently design enterprise solutions on Logiks MicroApps — a developer needs several higher-level concepts that are often missed in training plans.</p>
+<blockquote>
+<p>These principles continue the sequence from <a href="3-design-principles.html">§3 Design Principles</a> (1–16); this chapter covers 17–33.</p>
+</blockquote>
+<hr>
+<h1 id="17-domain-modeling">17. Domain Modeling</h1>
+<p>Before creating forms and reports, understand:</p>
+<h3 id="entities">Entities</h3>
+<ul>
+<li>User</li>
+<li>Contractor</li>
+<li>Site</li>
+<li>Department</li>
+<li>Training</li>
+<li>Incident</li>
+<li>Audit</li>
+</ul>
+<h3 id="relationships">Relationships</h3>
+<pre><code class="language-text">Contractor
+    |
+    +--- Site
+              |
+              +--- Employee
+                        |
+                        +--- Training
+</code></pre>
+<h3 id="skills-required">Skills Required</h3>
+<ul>
+<li>One-to-One</li>
+<li>One-to-Many</li>
+<li>Many-to-Many</li>
+<li>Master-Detail relationships</li>
+</ul>
+<p>Most enterprise application mistakes happen because the data model is wrong before coding starts.</p>
+<hr>
+<h1 id="18-requirements-analysis">18. Requirements Analysis</h1>
+<p>Before development:</p>
+<h3 id="learn-to-ask">Learn to ask:</h3>
+<ul>
+<li>What problem are we solving?</li>
+<li>Who are the users?</li>
+<li>What are the workflows?</li>
+<li>What reports are required?</li>
+<li>What approvals are required?</li>
+<li>What notifications are required?</li>
+</ul>
+<h3 id="example">Example</h3>
+<p>Wrong:</p>
+<blockquote>
+<p>Create Training Form</p>
+</blockquote>
+<p>Right:</p>
+<blockquote>
+<p>Training Request → Approval → Scheduling → Completion → Certificate Generation</p>
+</blockquote>
+<p>This becomes a solution instead of a screen.</p>
+<hr>
+<h1 id="19-process-mapping">19. Process Mapping</h1>
+<p>Every enterprise solution should first be drawn.</p>
+<p>Example:</p>
+<pre><code class="language-text">Create Request
+      ↓
+Manager Approval
+      ↓
+Safety Approval
+      ↓
+Training Scheduled
+      ↓
+Training Completed
+      ↓
+Certificate Issued
+</code></pre>
+<p>Before coding:</p>
+<ul>
+<li>Draw the process</li>
+<li>Identify actors</li>
+<li>Identify states</li>
+<li>Identify transitions</li>
+</ul>
+<hr>
+<h1 id="20-state-machine-thinking">20. State Machine Thinking</h1>
+<p>Most business systems are state machines.</p>
+<p>Example:</p>
+<pre><code class="language-text">Draft
+↓
+Submitted
+↓
+Approved
+↓
+Rejected
+↓
+Closed
+</code></pre>
+<p>Each state defines:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Allowed Actions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Draft</td>
+<td>Edit</td>
+</tr>
+<tr>
+<td>Submitted</td>
+<td>Review</td>
+</tr>
+<tr>
+<td>Approved</td>
+<td>Close</td>
+</tr>
+<tr>
+<td>Closed</td>
+<td>Read Only</td>
+</tr>
+</tbody></table>
+<p>This mindset is critical for workflows.</p>
+<hr>
+<h1 id="21-role-based-access-control-rbac">21. Role-Based Access Control (RBAC)</h1>
+<p>Training should include:</p>
+<h3 id="users">Users</h3>
+<h3 id="roles">Roles</h3>
+<h3 id="permissions">Permissions</h3>
+<p>Example:</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Create</th>
+<th>Edit</th>
+<th>Delete</th>
+<th>Approve</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>User</td>
+<td>Yes</td>
+<td>Own</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Manager</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p>Every form, report and API should be designed with permissions in mind.</p>
+<blockquote>
+<p><strong>In Logiks:</strong> a plugin declares its access keys in the <code>logiks.json</code> <code>policies</code> map; these are reported to the AppServer at registration and enforced through the <code>RBAC</code> controller. Reference them from <code>navigation[].to_check</code> (<code>policy#&lt;key&gt;</code>) to gate menus and from handlers to gate actions.</p>
+</blockquote>
+<hr>
+<h1 id="22-auditability">22. Auditability</h1>
+<p>Enterprise systems require traceability.</p>
+<p>Must understand:</p>
+<h3 id="who-changed">Who changed?</h3>
+<h3 id="what-changed">What changed?</h3>
+<h3 id="when-changed">When changed?</h3>
+<h3 id="why-changed">Why changed?</h3>
+<p>Examples:</p>
+<ul>
+<li>History Popup</li>
+<li>Audit Trail</li>
+<li>Activity Log</li>
+<li>Version Tracking</li>
+</ul>
+<hr>
+<h1 id="23-data-integrity-principles">23. Data Integrity Principles</h1>
+<p>Never trust user input.</p>
+<p>Must understand:</p>
+<h3 id="required-fields">Required Fields</h3>
+<h3 id="referential-integrity">Referential Integrity</h3>
+<h3 id="duplicate-prevention">Duplicate Prevention</h3>
+<h3 id="unique-constraints">Unique Constraints</h3>
+<h3 id="transaction-safety">Transaction Safety</h3>
+<p>Example:</p>
+<p>Do not allow:</p>
+<pre><code class="language-text">Training Record
+without Employee
+</code></pre>
+<p>even if UI allows it.</p>
+<hr>
+<h1 id="24-enterprise-integration-thinking">24. Enterprise Integration Thinking</h1>
+<p>Most projects eventually integrate with:</p>
+<ul>
+<li>SAP</li>
+<li>Oracle</li>
+<li>HRMS</li>
+<li>ERP</li>
+<li>Active Directory</li>
+<li>Email systems</li>
+<li>WhatsApp</li>
+<li>SMS</li>
+<li>External APIs</li>
+</ul>
+<p>Must understand:</p>
+<h3 id="inbound-integration">Inbound Integration</h3>
+<p>External system → Your system</p>
+<h3 id="outbound-integration">Outbound Integration</h3>
+<p>Your system → External system</p>
+<hr>
+<h1 id="25-error-recovery-design">25. Error Recovery Design</h1>
+<p>Most developers think:</p>
+<pre><code class="language-text">Success
+or
+Failure
+</code></pre>
+<p>Enterprise systems need:</p>
+<pre><code class="language-text">Success
+Retry
+Rollback
+Manual Intervention
+Escalation
+</code></pre>
+<p>Example:</p>
+<p>Email sending fails.</p>
+<p>Do not lose the notification.</p>
+<p>Queue it.</p>
+<p>Retry later.</p>
+<hr>
+<h1 id="26-batch-processing-concepts">26. Batch Processing Concepts</h1>
+<p>Relevant because of:</p>
+<ul>
+<li>Excel imports</li>
+<li>Notifications</li>
+<li>Automation</li>
+</ul>
+<p>Must understand:</p>
+<h3 id="bulk-operations">Bulk operations</h3>
+<h3 id="queues">Queues</h3>
+<h3 id="background-jobs">Background jobs</h3>
+<h3 id="scheduled-jobs">Scheduled jobs</h3>
+<p>Example:</p>
+<p>Importing 100,000 records should not happen in browser request.</p>
+<hr>
+<h1 id="27-scalability-awareness">27. Scalability Awareness</h1>
+<p>Even if current deployment is small.</p>
+<p>Understand:</p>
+<h3 id="what-happens-when">What happens when:</h3>
+<ul>
+<li>100 users become 5,000?</li>
+<li>10 records become 5 million?</li>
+</ul>
+<p>Must know:</p>
+<ul>
+<li>indexing</li>
+<li>pagination</li>
+<li>caching</li>
+<li>query optimization</li>
+</ul>
+<hr>
+<h1 id="28-observability">28. Observability</h1>
+<p>Developers should learn:</p>
+<h3 id="logs">Logs</h3>
+<h3 id="metrics">Metrics</h3>
+<h3 id="monitoring">Monitoring</h3>
+<h3 id="alerts">Alerts</h3>
+<p>Example:</p>
+<pre><code class="language-text">User submits form
+↓
+API called
+↓
+Webhook fired
+↓
+Email sent
+</code></pre>
+<p>Can you trace the entire journey?</p>
+<hr>
+<h1 id="29-configuration-vs-customization">29. Configuration vs Customization</h1>
+<p>A common mistake.</p>
+<p>Always ask:</p>
+<blockquote>
+<p>Can this be configured?</p>
+</blockquote>
+<p>Before:</p>
+<blockquote>
+<p>Should I write custom code?</p>
+</blockquote>
+<p>Priority:</p>
+<pre><code class="language-text">Configuration
+↓
+Extension
+↓
+Customization
+↓
+Core Modification (avoid)
+</code></pre>
+<p>This is especially important in framework-based development.</p>
+<blockquote>
+<p><strong>In Logiks:</strong> prefer <code>logiks.json</code> / <code>routes.json</code> config first; then extend by adding <code>api.js</code> functions in your own plugin; then reuse other plugins&#39; actions via <code>_call</code>. Avoid modifying the AppServer or Worker core — a plugin is the extension point, so capabilities can be hot-plugged without touching the runtime.</p>
+</blockquote>
+<hr>
+<h1 id="30-product-thinking">30. Product Thinking</h1>
+<p>Not every feature request is a good feature.</p>
+<p>Must learn:</p>
+<h3 id="value-vs-complexity">Value vs Complexity</h3>
+<p>A simple matrix:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Business Value</th>
+<th>Development Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High Value</td>
+<td>Build</td>
+<td></td>
+</tr>
+<tr>
+<td>Low Value</td>
+<td>Challenge Requirement</td>
+<td></td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="31-documentation-discipline">31. Documentation Discipline</h1>
+<p>Every module should have:</p>
+<h3 id="functional-documentation">Functional Documentation</h3>
+<ul>
+<li>What it does</li>
+</ul>
+<h3 id="technical-documentation">Technical Documentation</h3>
+<ul>
+<li>APIs</li>
+<li>Hooks</li>
+<li>Automations</li>
+</ul>
+<h3 id="user-documentation">User Documentation</h3>
+<ul>
+<li>How to use</li>
+</ul>
+<p>A developer who documents becomes far more effective in enterprise projects.</p>
+<hr>
+<h1 id="32-testing-mindset">32. Testing Mindset</h1>
+<p>The training plan currently focuses on building.</p>
+<p>It should also include testing.</p>
+<h3 id="unit-testing">Unit Testing</h3>
+<p>Validation logic</p>
+<h3 id="integration-testing">Integration Testing</h3>
+<p>API interactions</p>
+<h3 id="user-acceptance-testing">User Acceptance Testing</h3>
+<p>Business scenarios</p>
+<h3 id="regression-testing">Regression Testing</h3>
+<p>Ensure existing functionality still works</p>
+<p>Automated testing and AI-assisted quality assurance are increasingly part of enterprise delivery and should be built into the workflow.</p>
+<hr>
+<h1 id="33-solution-architecture-fundamentals">33. Solution Architecture Fundamentals</h1>
+<p>By the end of training, the developer should be able to answer:</p>
+<h3 id="functional-view">Functional View</h3>
+<ul>
+<li>What does the solution do?</li>
+</ul>
+<h3 id="data-view">Data View</h3>
+<ul>
+<li>What entities exist?</li>
+</ul>
+<h3 id="workflow-view">Workflow View</h3>
+<ul>
+<li>What processes exist?</li>
+</ul>
+<h3 id="integration-view">Integration View</h3>
+<ul>
+<li>What systems interact?</li>
+</ul>
+<h3 id="security-view">Security View</h3>
+<ul>
+<li>Who can do what?</li>
+</ul>
+<h3 id="deployment-view">Deployment View</h3>
+<ul>
+<li>Where does it run?</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/3-design-principles.html"><span>← Previous</span><strong>Design Principles</strong></a><a class="pn next" href="../training/6-building-blocks.html"><span>Next →</span><strong>Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl3"><a href="#entities">Entities</a></li><li class="lvl3"><a href="#relationships">Relationships</a></li><li class="lvl3"><a href="#skills-required">Skills Required</a></li><li class="lvl3"><a href="#learn-to-ask">Learn to ask:</a></li><li class="lvl3"><a href="#example">Example</a></li><li class="lvl3"><a href="#users">Users</a></li><li class="lvl3"><a href="#roles">Roles</a></li><li class="lvl3"><a href="#permissions">Permissions</a></li><li class="lvl3"><a href="#who-changed">Who changed?</a></li><li class="lvl3"><a href="#what-changed">What changed?</a></li><li class="lvl3"><a href="#when-changed">When changed?</a></li><li class="lvl3"><a href="#why-changed">Why changed?</a></li><li class="lvl3"><a href="#required-fields">Required Fields</a></li><li class="lvl3"><a href="#referential-integrity">Referential Integrity</a></li><li class="lvl3"><a href="#duplicate-prevention">Duplicate Prevention</a></li><li class="lvl3"><a href="#unique-constraints">Unique Constraints</a></li><li class="lvl3"><a href="#transaction-safety">Transaction Safety</a></li><li class="lvl3"><a href="#inbound-integration">Inbound Integration</a></li><li class="lvl3"><a href="#outbound-integration">Outbound Integration</a></li><li class="lvl3"><a href="#bulk-operations">Bulk operations</a></li><li class="lvl3"><a href="#queues">Queues</a></li><li class="lvl3"><a href="#background-jobs">Background jobs</a></li><li class="lvl3"><a href="#scheduled-jobs">Scheduled jobs</a></li><li class="lvl3"><a href="#what-happens-when">What happens when:</a></li><li class="lvl3"><a href="#logs">Logs</a></li><li class="lvl3"><a href="#metrics">Metrics</a></li><li class="lvl3"><a href="#monitoring">Monitoring</a></li><li class="lvl3"><a href="#alerts">Alerts</a></li><li class="lvl3"><a href="#value-vs-complexity">Value vs Complexity</a></li><li class="lvl3"><a href="#functional-documentation">Functional Documentation</a></li><li class="lvl3"><a href="#technical-documentation">Technical Documentation</a></li><li class="lvl3"><a href="#user-documentation">User Documentation</a></li><li class="lvl3"><a href="#unit-testing">Unit Testing</a></li><li class="lvl3"><a href="#integration-testing">Integration Testing</a></li><li class="lvl3"><a href="#user-acceptance-testing">User Acceptance Testing</a></li><li class="lvl3"><a href="#regression-testing">Regression Testing</a></li><li class="lvl3"><a href="#functional-view">Functional View</a></li><li class="lvl3"><a href="#data-view">Data View</a></li><li class="lvl3"><a href="#workflow-view">Workflow View</a></li><li class="lvl3"><a href="#integration-view">Integration View</a></li><li class="lvl3"><a href="#security-view">Security View</a></li><li class="lvl3"><a href="#deployment-view">Deployment View</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

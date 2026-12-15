@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer Training Plan · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Training">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter training…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/README.html">Developer Training</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/quickstart.html">Training Quickstart (for new developers)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/0-prerequisites.html">Recommended Prerequisites</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../training/1-training-plan.html">Developer Training Plan</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/2-basic-rules.html">Basic Rules to Work in the Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/3-design-principles.html">Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/4-advanced.html">Advanced Design Principles</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/6-building-blocks.html">Framework Building Blocks — Reports, Forms, Dashboards &amp; Automation</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../training/more.html">Advanced Topics (Future Roadmap)</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="developer-training-plan">Developer Training Plan</h1>
+<blockquote>
+<p><strong>Reference:</strong> the definition syntax for the reports, forms, dashboards, hooks and automation used in Phases 2–6 is documented in <a href="6-building-blocks.html">6-building-blocks.md</a>. Keep it open while doing the hands-on tasks.</p>
+</blockquote>
+<h2 id="phase-1--foundation--framework-basics-week-1">Phase 1 — Foundation &amp; Framework Basics (Week 1)</h2>
+<h3 id="objectives">Objectives</h3>
+<ul>
+<li>Understand framework architecture</li>
+<li>Learn report and form lifecycle</li>
+<li>Understand API-driven development flow</li>
+</ul>
+<h3 id="topics">Topics</h3>
+<ol>
+<li>Framework Overview</li>
+<li>Module Structure</li>
+<li>Report vs Form Architecture</li>
+<li>API Integration Basics</li>
+<li>Database Binding</li>
+<li>AJAX Fundamentals</li>
+<li>Event Lifecycle</li>
+</ol>
+<h3 id="hands-on-tasks">Hands-on Tasks</h3>
+<ul>
+<li>Create a basic report page</li>
+<li>Connect report to API</li>
+<li>Create a simple learner form</li>
+<li>Submit data using framework API</li>
+</ul>
+<h3 id="deliverables">Deliverables</h3>
+<ul>
+<li>Working CRUD module</li>
+<li>Basic API integration</li>
+<li>Simple searchable report</li>
+</ul>
+<hr>
+<h1 id="phase-2--report-development-mastery-week-2">Phase 2 — Report Development Mastery (Week 2)</h1>
+<h3 id="objectives-1">Objectives</h3>
+<ul>
+<li>Build dynamic reports</li>
+<li>Implement advanced report operations</li>
+</ul>
+<h3 id="topics-covered">Topics Covered</h3>
+<ul>
+<li>Search</li>
+<li>Sorting</li>
+<li>Filters</li>
+<li>Toolbar customization</li>
+<li>Sidebar integration</li>
+<li>Report types</li>
+<li>Aggregate functions</li>
+<li>Custom formatters</li>
+<li>Script execution</li>
+<li>Custom API actions</li>
+<li>Alert/Confirm/Prompt handling</li>
+</ul>
+<h3 id="hands-on-tasks-1">Hands-on Tasks</h3>
+<ol>
+<li><p>Create employee report</p>
+</li>
+<li><p>Add:</p>
+<ul>
+<li>Search</li>
+<li>Sort</li>
+<li>Multi-filter</li>
+<li>Aggregate totals</li>
+</ul>
+</li>
+<li><p>Create:</p>
+<ul>
+<li>Button-triggered API calls</li>
+<li>Custom formatter</li>
+<li>Dynamic script execution</li>
+</ul>
+</li>
+</ol>
+<h3 id="mini-project">Mini Project</h3>
+<p>Build:</p>
+<blockquote>
+<p>“Training Analytics Report”</p>
+</blockquote>
+<p>Including:</p>
+<ul>
+<li>totals</li>
+<li>grouped reports</li>
+<li>action buttons</li>
+<li>dynamic UI behavior</li>
+</ul>
+<hr>
+<h1 id="phase-3--form-development--dynamic-logic-week-3">Phase 3 — Form Development &amp; Dynamic Logic (Week 3)</h1>
+<h3 id="objectives-2">Objectives</h3>
+<ul>
+<li>Build enterprise-level forms</li>
+<li>Implement conditional logic</li>
+</ul>
+<h3 id="topics-covered-1">Topics Covered</h3>
+<ul>
+<li>Text fields</li>
+<li>Select dropdowns</li>
+<li>Searchable dropdowns</li>
+<li>Dependent AJAX chains</li>
+<li>Radio-based field control</li>
+<li>Image/File upload</li>
+<li>Geolocation fields</li>
+<li>API-driven dropdowns</li>
+<li>Validation engine</li>
+<li>onLoad events</li>
+<li>Script execution</li>
+<li>Session variables</li>
+<li>Force fill logic</li>
+</ul>
+<h3 id="hands-on-tasks-2">Hands-on Tasks</h3>
+<p>Build:</p>
+<blockquote>
+<p>“Learner Registration System”</p>
+</blockquote>
+<p>Features:</p>
+<ul>
+<li>Contractor → Site dependent dropdown</li>
+<li>Dynamic enable/disable</li>
+<li>File uploads</li>
+<li>Geolocation capture</li>
+<li>Form validations</li>
+<li>Pre-filled session data</li>
+</ul>
+<h3 id="practical-exercises">Practical Exercises</h3>
+<ul>
+<li>Create custom validations</li>
+<li>Create form onLoad scripts</li>
+<li>Add dynamic dropdown API calls</li>
+</ul>
+<hr>
+<h1 id="phase-4--actions-hooks--workflow-automation-week-4">Phase 4 — Actions, Hooks &amp; Workflow Automation (Week 4)</h1>
+<h3 id="objectives-3">Objectives</h3>
+<ul>
+<li>Learn backend workflow execution</li>
+<li>Implement lifecycle hooks</li>
+</ul>
+<h3 id="topics-covered-2">Topics Covered</h3>
+<ul>
+<li>Action buttons</li>
+<li>InfoView types</li>
+<li>Edit/Delete actions</li>
+<li>History popup</li>
+<li>Pre-hooks</li>
+<li>Post-hooks</li>
+<li>Webhooks</li>
+<li>Notification Matrix</li>
+<li>Email automation</li>
+<li>API invocation inside hooks</li>
+</ul>
+<h3 id="hands-on-tasks-3">Hands-on Tasks</h3>
+<ol>
+<li>Create workflow approval form</li>
+<li>Send email on status change</li>
+<li>Trigger webhook after submission</li>
+<li>Maintain history logs</li>
+</ol>
+<h3 id="mini-project-1">Mini Project</h3>
+<p>Build:</p>
+<blockquote>
+<p>“Approval Workflow Module”</p>
+</blockquote>
+<p>Including:</p>
+<ul>
+<li>notifications</li>
+<li>history</li>
+<li>approval lifecycle</li>
+<li>automated email triggers</li>
+</ul>
+<hr>
+<h1 id="phase-5--advanced-components--data-processing-week-5">Phase 5 — Advanced Components &amp; Data Processing (Week 5)</h1>
+<h3 id="objectives-4">Objectives</h3>
+<ul>
+<li>Build reusable custom React components</li>
+<li>Reuse a component across plugins</li>
+<li>Process external datasets</li>
+</ul>
+<h3 id="topics-covered-3">Topics Covered</h3>
+<ul>
+<li>Custom React (<code>.jsx</code>) components — authoring, default export, props</li>
+<li>JIT compilation &amp; delivery via the <code>source</code> action</li>
+<li>Cross-plugin reuse — <code>comps</code> (dashboards) and <code>widget</code>/<code>module</code> (forms), <code>&lt;plugin&gt;.&lt;component&gt;</code></li>
+<li>Component authoring caveats — no <code>import</code>s, default props, classic JSX runtime, <code>recache</code></li>
+<li>Excel import</li>
+<li>Bulk database insert</li>
+<li>Data mapping</li>
+<li>Data preview</li>
+<li>Report integration</li>
+</ul>
+<blockquote>
+<p>Reference: <a href="6-building-blocks.html#67-custom-react-components">6-building-blocks.md §6.7 Custom React Components</a> and §6.6 Data Processing.</p>
+</blockquote>
+<h3 id="hands-on-tasks-4">Hands-on Tasks</h3>
+<ol>
+<li><p>Build a custom React component (<code>.jsx</code>) in your plugin&#39;s <code>component/</code> folder and render it on a page.</p>
+</li>
+<li><p>Embed that component in a <strong>dashboard card</strong> (<code>comps</code>) and in a <strong>form/InfoView</strong> (<code>widget</code> with <code>config</code> props).</p>
+</li>
+<li><p>Reference a component owned by <strong>another plugin</strong> by its <code>&lt;plugin&gt;.&lt;component&gt;</code> name to prove cross-plugin reuse.</p>
+</li>
+<li><p>Build:</p>
+<blockquote>
+<p>“Excel Import Utility”</p>
+</blockquote>
+<p>Features:</p>
+<ul>
+<li>Upload Excel</li>
+<li>Parse records</li>
+<li>Validate data</li>
+<li>Insert into DB</li>
+<li>Show imported records</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h1 id="phase-6--advanced-ui--enterprise-features-week-6">Phase 6 — Advanced UI &amp; Enterprise Features (Week 6)</h1>
+<h3 id="objectives-5">Objectives</h3>
+<ul>
+<li>Build enterprise dashboards</li>
+<li>Create highly dynamic UI flows</li>
+</ul>
+<h3 id="topics-covered-4">Topics Covered</h3>
+<ul>
+<li>Tabs</li>
+<li>Complex popup forms</li>
+<li>Embedded report+form layouts</li>
+<li>Dashboard</li>
+<li>Charts</li>
+<li>QR Code generation</li>
+<li>Automator</li>
+</ul>
+<h3 id="hands-on-tasks-5">Hands-on Tasks</h3>
+<ol>
+<li>Create HSE-style popup</li>
+<li>Add embedded reports</li>
+<li>Build dashboard widgets</li>
+<li>Generate QR codes</li>
+<li>Create automation flows</li>
+</ol>
+<h3 id="final-project">Final Project</h3>
+<p>Build:</p>
+<blockquote>
+<p>“Enterprise Training Management System”</p>
+</blockquote>
+<p>Modules:</p>
+<ul>
+<li>Dashboard</li>
+<li>Reports</li>
+<li>Forms</li>
+<li>Notifications</li>
+<li>Charts</li>
+<li>QR Codes</li>
+<li>Import Utility</li>
+<li>Workflow automation</li>
+</ul>
+<hr>
+<h1 id="weekly-assessment-structure">Weekly Assessment Structure</h1>
+<table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Basic CRUD + API</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Advanced Reports</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Dynamic Forms</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Workflow Automation</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Custom Component + Excel Import System</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Final Enterprise Module</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="recommended-daily-schedule">Recommended Daily Schedule</h1>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Activity</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 Hour</td>
+<td>Concept Learning</td>
+</tr>
+<tr>
+<td>2 Hours</td>
+<td>Hands-on Coding</td>
+</tr>
+<tr>
+<td>1 Hour</td>
+<td>Debugging &amp; Review</td>
+</tr>
+<tr>
+<td>30 Min</td>
+<td>Documentation Reading</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="skill-progression-matrix">Skill Progression Matrix</h1>
+<table>
+<thead>
+<tr>
+<th>Skill Area</th>
+<th>Beginner</th>
+<th>Intermediate</th>
+<th>Advanced</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reports</td>
+<td>Basic list</td>
+<td>Filters &amp; sort</td>
+<td>Scripted reports</td>
+</tr>
+<tr>
+<td>Forms</td>
+<td>Static</td>
+<td>Dynamic</td>
+<td>Enterprise workflows</td>
+</tr>
+<tr>
+<td>APIs</td>
+<td>CRUD</td>
+<td>Chained APIs</td>
+<td>Hook integrations</td>
+</tr>
+<tr>
+<td>Automation</td>
+<td>Manual</td>
+<td>Notifications</td>
+<td>Full automator</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>Simple forms</td>
+<td>Tabs &amp; popups</td>
+<td>Dashboards</td>
+</tr>
+<tr>
+<td>Components</td>
+<td>Use existing</td>
+<td>Author <code>.jsx</code></td>
+<td>Cross-plugin reuse</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="expected-outcome-after-completion">Expected Outcome After Completion</h1>
+<p>Developer should be able to:</p>
+<ul>
+<li>Independently build complete modules</li>
+<li>Develop enterprise-grade forms/reports</li>
+<li>Create workflow automations</li>
+<li>Integrate APIs efficiently</li>
+<li>Build dashboards and charts</li>
+<li>Handle dynamic scripting/hooks</li>
+<li>Author custom React components and reuse them across plugins</li>
+<li>Create reusable framework components</li>
+<li>Implement production-ready business flows</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../training/0-prerequisites.html"><span>← Previous</span><strong>Recommended Prerequisites</strong></a><a class="pn next" href="../training/2-basic-rules.html"><span>Next →</span><strong>Basic Rules to Work in the Framework</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#phase-1--foundation--framework-basics-week-1">Phase 1 — Foundation &amp; Framework Basics (Week 1)</a></li><li class="lvl3"><a href="#objectives">Objectives</a></li><li class="lvl3"><a href="#topics">Topics</a></li><li class="lvl3"><a href="#hands-on-tasks">Hands-on Tasks</a></li><li class="lvl3"><a href="#deliverables">Deliverables</a></li><li class="lvl3"><a href="#objectives-1">Objectives</a></li><li class="lvl3"><a href="#topics-covered">Topics Covered</a></li><li class="lvl3"><a href="#hands-on-tasks-1">Hands-on Tasks</a></li><li class="lvl3"><a href="#mini-project">Mini Project</a></li><li class="lvl3"><a href="#objectives-2">Objectives</a></li><li class="lvl3"><a href="#topics-covered-1">Topics Covered</a></li><li class="lvl3"><a href="#hands-on-tasks-2">Hands-on Tasks</a></li><li class="lvl3"><a href="#practical-exercises">Practical Exercises</a></li><li class="lvl3"><a href="#objectives-3">Objectives</a></li><li class="lvl3"><a href="#topics-covered-2">Topics Covered</a></li><li class="lvl3"><a href="#hands-on-tasks-3">Hands-on Tasks</a></li><li class="lvl3"><a href="#mini-project-1">Mini Project</a></li><li class="lvl3"><a href="#objectives-4">Objectives</a></li><li class="lvl3"><a href="#topics-covered-3">Topics Covered</a></li><li class="lvl3"><a href="#hands-on-tasks-4">Hands-on Tasks</a></li><li class="lvl3"><a href="#objectives-5">Objectives</a></li><li class="lvl3"><a href="#topics-covered-4">Topics Covered</a></li><li class="lvl3"><a href="#hands-on-tasks-5">Hands-on Tasks</a></li><li class="lvl3"><a href="#final-project">Final Project</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

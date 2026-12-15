@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. MicroApp / Plugin · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="4-microapp--plugin">4. MicroApp / Plugin</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> — this is the main chapter for the people building on Logiks.</p>
+</blockquote>
+<hr>
+<h2 id="41-what-a-microapp-is">4.1 What a MicroApp Is</h2>
+<p>A <strong>MicroApp</strong> (used interchangeably with <strong>plugin</strong> in this codebase) is a self-contained folder that holds everything one unit of business capability needs — its server logic, its routes, its UI source, its DB schema, and its manifest. A MicroApp is <em>not</em> a database row, a tenant, or an entry in a central registry. It is a directory on disk.</p>
+<p>The single thing that makes a folder a plugin is a <strong><code>logiks.json</code></strong> file at its root. That file is the manifest and the registration. If <code>logiks.json</code> is missing or unparseable, the folder is skipped at load time and never becomes a plugin.</p>
+<pre><code>plugins/
+  demo/                ← the folder name &quot;demo&quot; is the plugin&#39;s identity (its pluginID)
+    logiks.json        ← REQUIRED — without this the folder is ignored
+    api.js
+    routes.json
+    dbschema/
+    www/
+    pages/  forms/  component/  dashboards/  reports/  menu/
+</code></pre>
+<p>Plugins live under the <code>plugins/</code> directory of a <strong>Worker Node</strong> (the <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a> runtime). When a Worker starts, it discovers and loads every plugin in <code>plugins/</code>, turns each one into a live <strong>MicroApp Runtime service</strong> on the shared cluster bus, and then any other plugin or the AppServer can call it. That is the whole model: drop a folder in, restart (or hot-add) the Worker, and the capability is available cluster-wide.</p>
+<p>The pluginID (the folder name) is also a namespace. Folders whose names start with <code>.</code>, <code>z_</code>, <code>x_</code>, or <code>temp_</code> are deliberately skipped by the loader — use those prefixes to park a plugin without deleting it.</p>
+<hr>
+<h2 id="42-anatomy-of-a-plugin-folder">4.2 Anatomy of a Plugin Folder</h2>
+<p>Everything below is grounded in the shipped <code>demo</code> plugin at <a href="../../Microapps-Worker-NodeJS/plugins/demo">plugins/demo/</a>.</p>
+<h3 id="logiksjson--the-manifest"><code>logiks.json</code> — the manifest</h3>
+<p>The manifest both registers the plugin and describes it. From <a href="../../Microapps-Worker-NodeJS/plugins/demo/logiks.json">plugins/demo/logiks.json</a>:</p>
+<pre><code class="language-json">{
+    &quot;name&quot;: &quot;Demo&quot;,
+    &quot;version&quot;: &quot;1.0&quot;,
+    &quot;status&quot;: &quot;stable&quot;,
+    &quot;type&quot;: &quot;modules&quot;,
+    &quot;package&quot;: &quot;com.smartinfologiks.demo&quot;,
+    &quot;description&quot;: &quot;Plugin for Demo&quot;,
+    &quot;keywords&quot;: &quot;logiks,demo&quot;,
+    &quot;license&quot;: &quot;SILK&quot;,
+    &quot;marketid&quot;: &quot;com.smartinfologiks.demo&quot;,
+    &quot;private&quot;: true,
+    &quot;dependencies&quot;: {
+        &quot;core&quot;: &quot;+4.0.0&quot;
+    },
+    &quot;policies&quot;: {
+        &quot;demo.allow.access&quot;: &quot;true&quot;,
+        &quot;demo.tab.access&quot;: &quot;false&quot;,
+        &quot;demo.create.access&quot;: &quot;false&quot;
+    },
+    &quot;authors&quot;: [ { &quot;name&quot;: &quot;...&quot;, &quot;email&quot;: &quot;...&quot;, &quot;authorid&quot;: &quot;...&quot; } ],
+    &quot;navigation&quot;: [
+        {
+            &quot;title&quot;: &quot;Demo&quot;,
+            &quot;link&quot;: &quot;modules/demo&quot;,
+            &quot;iconpath&quot;: &quot;fa fa-address-book&quot;,
+            &quot;tips&quot;: &quot;&quot;,
+            &quot;to_check&quot;: &quot;policy#demo.allow.access&quot;
+        }
+    ]
+}
+</code></pre>
+<p>Fields that the runtime actually consumes:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What the runtime does with it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dependencies</code></td>
+<td>npm packages the plugin needs. During <code>checkDependencies</code> these are aggregated across all plugins and installed into <code>plugins/package.json</code>. The pseudo-dependency <code>core</code> is dropped (it means &quot;the platform core&quot;, not a real npm package).</td>
+</tr>
+<tr>
+<td><code>policies</code></td>
+<td>A flat map of <code>policy.key → &quot;true&quot;/&quot;false&quot;</code>. Collected into the Worker&#39;s policy catalog and reported to the AppServer at registration. RBAC and navigation gating read these.</td>
+</tr>
+<tr>
+<td><code>navigation</code></td>
+<td>Menu entries this plugin contributes. Each entry&#39;s <code>to_check</code> (<code>policy#&lt;key&gt;</code>) ties visibility to a policy.</td>
+</tr>
+</tbody></table>
+<p>The remaining fields (<code>name</code>, <code>version</code>, <code>package</code>, <code>marketid</code>, <code>authors</code>, <code>repository</code>, <code>homepage</code>, etc.) are descriptive metadata for cataloguing and the marketplace.</p>
+<h3 id="apijs--the-controller"><code>api.js</code> — the controller</h3>
+<p><code>api.js</code> exports a plain object of async functions. Each function receives <code>(params, ctx)</code>. From <a href="../../Microapps-Worker-NodeJS/plugins/demo/api.js">plugins/demo/api.js</a>:</p>
+<pre><code class="language-javascript">module.exports = {
+  test1: async function(params, ctx) {
+    return { status: &quot;ok&quot;, data: &quot;Demo Test1 - Demo&quot;, params: params };
+  },
+  test2: async function(params, ctx) {
+    return { status: &quot;ok&quot;, data: &quot;Demo Test2 - Demo&quot;, params: params };
+  }
+};
+</code></pre>
+<p>At activation the whole module is <code>require</code>d and exposed two ways:</p>
+<ol>
+<li>As an <strong>UPPERCASE global</strong> named after the pluginID — <code>DEMO</code> here — so other plugins&#39; route definitions can target <code>DEMO.test1</code> (see §4.4).</li>
+<li>As <strong>non-REST service actions</strong> on the plugin&#39;s service — <code>demo.test1</code>, <code>demo.test2</code> — callable across the cluster but <strong>not</strong> exposed over HTTP.</li>
+</ol>
+<p>Note that <code>test2</code> is callable as a service action even though it has no HTTP route. <code>api.js</code> defines <em>what the plugin can do</em>; <code>routes.json</code> decides <em>what is reachable over HTTP</em>.</p>
+<h3 id="routesjson--http-routes-and-event-subscriptions"><code>routes.json</code> — HTTP routes and event subscriptions</h3>
+<p>From <a href="../../Microapps-Worker-NodeJS/plugins/demo/routes.json">plugins/demo/routes.json</a>:</p>
+<pre><code class="language-json">{
+    &quot;enabled&quot;: true,
+    &quot;descs&quot;: &quot;Action manager&quot;,
+    &quot;routes&quot;: {
+        &quot;/&quot;: {
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;data&quot;: &quot;DEMO.test1&quot;,
+            &quot;format&quot;: &quot;json&quot;
+        }
+    },
+    &quot;events&quot;: {
+        &quot;event1.test1&quot;: {
+            &quot;data&quot;: &quot;DEMO.test1&quot;
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>enabled</code> — if <code>false</code>, no HTTP routes are generated for the plugin (it can still be called as a service and via events).</li>
+<li><code>routes</code> — a map of <code>path → { method, data, ... }</code>. <code>data</code> is the controller reference (<code>CONTROLLER.method</code>) or a static value. See §4.4 for exactly how each route becomes an action.</li>
+<li><code>events</code> — a map of <code>eventTopic → { data }</code>. Each entry subscribes the plugin to a cluster event topic and runs the referenced controller when it fires. <code>demo</code> listens for <code>event1.test1</code>.</li>
+</ul>
+<p>A plugin with <strong>no</strong> <code>routes.json</code> still loads — the loader registers it with an empty, enabled route set, so its <code>api.js</code> actions, <code>source</code>, and <code>www</code> endpoints still exist.</p>
+<h3 id="dbschema--per-plugin-database-schema"><code>dbschema/</code> — per-plugin database schema</h3>
+<p><code>dbschema/schema_&lt;build&gt;.json</code> holds the plugin&#39;s table definitions, split by DB key (<code>appdb</code>, <code>logdb</code>). The shipped demo schema is empty:</p>
+<pre><code class="language-json">{ &quot;appdb&quot;: {}, &quot;logdb&quot;: {} }
+</code></pre>
+<p>When <code>ENABLE_DBMIGRATION=true</code>, the Worker runs each plugin&#39;s newest <code>schema_*.json</code> through <code>DBMIGRATOR.pluginMigration(pluginID, schema)</code> at startup. See §4.7.</p>
+<h3 id="www-and-the-ui-folders"><code>www/</code> and the UI folders</h3>
+<ul>
+<li><code>www/</code> holds static assets (<code>index.html</code>, <code>assets/script.js</code>, …) served verbatim through the plugin&#39;s <code>www</code> action.</li>
+<li><code>pages/</code>, <code>forms/</code>, <code>component/</code>, <code>dashboards/</code>, <code>reports/</code>, <code>menu/</code> hold UI source (JSON definitions, <code>.jsx</code>, raw files). These are fetched on demand through the plugin&#39;s <code>source</code> action, which JIT-compiles <code>.jsx</code> and can inline a sibling <code>.js</code> script for JSON definitions.</li>
+<li><code>component/</code> (or <code>components/</code>) specifically holds <strong>custom React components</strong> (<code>.jsx</code>). They are compiled on the fly and can be embedded <strong>across plugins</strong> — see §4.5 and the full authoring guide in <a href="training/6-building-blocks.html#67-custom-react-components">training §6.7</a>.</li>
+</ul>
+<p>Both <code>source</code> and <code>www</code> are generated automatically for every plugin (§4.4) — you do not wire them up.</p>
+<hr>
+<h2 id="43-how-a-worker-loads-plugins">4.3 How a Worker Loads Plugins</h2>
+<p>Plugin loading is driven by <a href="../../Microapps-Worker-NodeJS/helpers/plugins.js">helpers/plugins.js</a> and orchestrated from the Worker&#39;s <a href="../../Microapps-Worker-NodeJS/index.js">index.js</a>:</p>
+<pre><code class="language-javascript">async function main() {
+    const broker = await BOOSTRAP.start();      // build the MicroApp Runtime broker, load ./services
+    await PLUGINS.loadPlugins(broker);          // 1. discover + catalog
+    await PLUGINS.checkDependencies(broker);    // 2. install npm deps
+    await PLUGINS.activatePlugins(broker);      // 3. turn each plugin into a live service
+    BOOSTRAP.connect(broker, async (connected) =&gt; { /* 4. join the cluster */ });
+}
+</code></pre>
+<p>Before <code>main()</code> runs, the Worker autoloads everything in <code>helpers/</code> and <code>controllers/</code> as UPPERCASE globals (<code>PLUGINS</code>, <code>BOOSTRAP</code>, <code>BASEAPP</code>, …) — the same global-autoload pattern the AppServer uses. The four phases:</p>
+<h3 id="phase-1--loadplugins-discover--catalog">Phase 1 — <code>loadPlugins</code> (discover + catalog)</h3>
+<ol>
+<li>Reads <code>plugins/</code>, filtering out hidden entries and <code>z_*</code> / <code>x_*</code> / <code>temp_*</code> folders.</li>
+<li>For each remaining folder, looks for <code>logiks.json</code>. <strong>No manifest → the plugin is skipped</strong> with <code>Plugin not loaded &lt;name&gt; due to missing config - logiks.json</code>. A corrupt manifest is skipped the same way.</li>
+<li>Records <code>logiks.json.policies</code> into the Worker&#39;s policy catalog.</li>
+<li>Walks the folder one level deep (<code>catalogPlugins</code>, capped at depth 1) to build a file/folder catalog, and stores <code>{ CONFIG, CATALOG }</code> per plugin.</li>
+</ol>
+<p>At this point the platform <em>knows</em> about the plugins but has not run any of their code.</p>
+<h3 id="phase-2--checkdependencies-npm-install">Phase 2 — <code>checkDependencies</code> (npm install)</h3>
+<p>Gated behind <code>ENABLE_PLUGINS_INSTALL_DEPS=true</code> (otherwise skipped with a notice). It merges every plugin&#39;s <code>logiks.json.dependencies</code> (minus <code>core</code>), writes a single <code>plugins/package.json</code>, runs <code>npm install --only=prod</code> in <code>plugins/</code>, and builds a plugin-scoped <code>require</code> exposed as the global <code>_require(pkgId)</code> / <code>PLUGINS.getPluginRequire(pkgId)</code>. This is a <em>secondary</em> <code>package.json</code> for plugin deps — it does not touch the Worker&#39;s own.</p>
+<h3 id="phase-3--activateplugins-build-the-services">Phase 3 — <code>activatePlugins</code> (build the services)</h3>
+<p>For each plugin:</p>
+<ol>
+<li>If <code>api.js</code> exists, <code>require</code> it, store it as <code>APPINDEX.CONTROLLERS[&lt;PLUGINID&gt;]</code>, and also expose it as the global <code>&lt;PLUGINID&gt;</code>.</li>
+<li>Read <code>routes.json</code> (or default to <code>{ enabled: true, routes: {} }</code>) and call <code>loadPluginRoutes(broker, pluginID, config)</code> — this is where the MicroApp Runtime service is actually constructed (§4.4).</li>
+</ol>
+<h3 id="phase-4--connect-join-the-cluster">Phase 4 — <code>connect</code> (join the cluster)</h3>
+<p><a href="../../Microapps-Worker-NodeJS/helpers/boostrap.js">helpers/boostrap.js</a> starts the broker and registers the Worker with the AppServer by calling <code>system.registerWorker</code> with the payload:</p>
+<pre><code class="language-javascript">{
+    nodeID, token: process.env.CLUSTER_TOKEN, role: &quot;worker&quot;,
+    host, pid, pwd, color,
+    services: getLocalServiceNames(broker),   // every service this Worker hosts
+    menus:    await PLUGINS.getMenus(),        // navigation contributed by plugins
+    plugins:  PLUGINS.listPlugins(),           // plugin IDs
+    policies: PLUGINS.listPluginPolicies()     // merged policy catalog
+}
+</code></pre>
+<p>The AppServer validates <code>CLUSTER_TOKEN</code> (mismatch → the node is rejected and removed) and stores the worker record. The Worker then heartbeats every 10s via <code>system.workerHeartbeat</code>, re-registers automatically on transporter reconnect, and drains gracefully on <code>SIGINT</code>/<code>SIGTERM</code> by calling <code>system.drainWorker</code>. Finally <code>BASEAPP.connect</code> wires up the cross-cluster call globals described in §4.5.</p>
+<hr>
+<h2 id="44-how-a-microapp-runtime-service-works">4.4 How a MicroApp Runtime Service Works</h2>
+<p>This is the heart of the system. <code>loadPluginRoutes</code> (in <a href="../../Microapps-Worker-NodeJS/helpers/plugins.js">helpers/plugins.js</a>) turns one plugin into one runtime service schema:</p>
+<pre><code class="language-javascript">const serviceSchema = { name: pluginName, actions: {}, methods: {}, events: {} };
+</code></pre>
+<p>It then populates <code>actions</code> and <code>events</code> from four sources and registers the service on the broker. <strong>Two copies are registered</strong> — the schema as-is and a lowercase-named clone — so the service resolves regardless of case.</p>
+<h3 id="1-http-routes--rest-actions">1. HTTP routes → REST actions</h3>
+<p>For each entry in <code>routes.json.routes</code> (when <code>enabled</code>), an action is generated. The route path is normalised into an action name, and the public REST path is fixed under <code>/api/services/&lt;plugin&gt;</code>:</p>
+<pre><code>plugin &quot;demo&quot;, route &quot;/:actionid&quot;
+  → action name : demo_actionid     (slashes → &quot;_&quot;, &quot;:&quot; stripped, leading/trailing &quot;_&quot; trimmed)
+  → REST method : conf.method (defaults to GET)
+  → REST path   : /api/services/demo/:actionid
+</code></pre>
+<p>The generated handler runs the route&#39;s <code>data</code> reference through <code>runAction</code> and wraps the result:</p>
+<pre><code class="language-javascript">async handler(ctx) {
+    return { status: &quot;okay&quot;, results: await runAction(ctx, conf, path, rPath) };
+}
+</code></pre>
+<p><code>conf.params</code>, <code>conf.meta</code>, <code>conf.cache</code>, and <code>conf.description</code> are copied onto the action when present — so a route can declare parameter validation, metadata, caching, and docs.</p>
+<h3 id="2-apijs-functions--non-rest-actions">2. <code>api.js</code> functions → non-REST actions</h3>
+<p>Every function exported from <code>api.js</code> is added as an action with <code>rest: false</code>, so it is callable across the cluster by name (<code>demo.test1</code>) but never exposed over HTTP:</p>
+<pre><code class="language-javascript">serviceSchema.actions[fnName] = {
+    rest: false,
+    async handler(ctx) {
+        return APPINDEX.CONTROLLERS[&lt;PLUGINID&gt;][fnName](ctx.params, ctx);
+    }
+};
+</code></pre>
+<h3 id="3-built-in-source-and-www-actions">3. Built-in <code>source</code> and <code>www</code> actions</h3>
+<p>Every plugin automatically gets two GET actions:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>REST path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>source</code></td>
+<td><code>/api/services/&lt;plugin&gt;/source?folder=&amp;file=</code></td>
+<td>Serves UI source from the plugin folder. <code>.jsx</code> is JIT-compiled (<code>JITCOMPILER.compileJSX</code>); JSON definitions can carry a base64-inlined sibling <code>.js</code>; everything else is returned raw. Missing files raise <code>INVALID_SOURCE_FILE</code> unless <code>silent=true</code>.</td>
+</tr>
+<tr>
+<td><code>www</code></td>
+<td><code>/api/services/&lt;plugin&gt;/www?folder=&amp;file=</code></td>
+<td>Serves static assets from the plugin&#39;s <code>www/</code> folder verbatim.</td>
+</tr>
+</tbody></table>
+<h3 id="4-routesjson-events--event-handlers">4. <code>routes.json</code> events → event handlers</h3>
+<p>Each <code>events</code> entry subscribes the service to a cluster topic; when the event fires, the referenced <code>data</code> controller runs through the same <code>runAction</code> path:</p>
+<pre><code class="language-javascript">serviceSchema.events[&quot;event1.test1&quot;] = {
+    async handler(ctx) { return await runAction(ctx, eventConf, &quot;event1.test1&quot;, &quot;event1.test1&quot;); }
+};
+</code></pre>
+<h3 id="runaction--resolving-data"><code>runAction</code> — resolving <code>data</code></h3>
+<p><code>runAction</code> is the dispatcher shared by routes and events. It inspects <code>conf.data</code>:</p>
+<ul>
+<li><strong>String like <code>&quot;DEMO.test1&quot;</code></strong> → treated as a <strong>controller call</strong>. The first segment is upper-cased and looked up in <code>APPINDEX.CONTROLLERS</code>, the second is the method. The method is invoked as <code>fn(mergedParams, ctx, config, path, rPath)</code>, where <code>mergedParams</code> is <code>ctx.params</code> + <code>ctx.query</code>. Because <code>APPINDEX.CONTROLLERS</code> is keyed by pluginID globally, <strong>one plugin&#39;s route can target another plugin&#39;s <code>api.js</code> function</strong> — that is the cross-plugin reuse primitive. An optional <code>conf.processor</code> (<code>PROC.method</code>) post-processes the controller&#39;s return value.</li>
+<li><strong>Anything non-string (object/array/scalar)</strong> → treated as <strong>static DATA</strong> and returned as-is. This lets a route serve a fixed payload with no code.</li>
+<li><strong>Unresolved controller/method</strong> → an <code>ERROR</code> string is returned and the failure is logged (the route still responds rather than crashing).</li>
+</ul>
+<p>So the full set of callable surfaces a single plugin exposes is: its HTTP routes (<code>/api/services/&lt;plugin&gt;/…</code>), its <code>api.js</code> actions (<code>&lt;plugin&gt;.&lt;fn&gt;</code>, non-HTTP), <code>source</code>, <code>www</code>, and any subscribed events.</p>
+<hr>
+<h2 id="45-cluster-wide-reuse">4.5 Cluster-Wide Reuse</h2>
+<p>Once a Worker has joined the cluster, its plugin services are addressable from anywhere on the shared transporter (the cluster bus). The Worker exposes a set of globals (defined in <a href="../../Microapps-Worker-NodeJS/helpers/baseapp.js">helpers/baseapp.js</a>) so plugin code can reach the rest of the platform without caring where a target physically runs:</p>
+<table>
+<thead>
+<tr>
+<th>Global</th>
+<th>Reaches</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_call(serviceString, params)</code></td>
+<td>Any service action anywhere in the cluster</td>
+<td>Thin wrapper over <code>broker.call</code>. Use it to invoke another plugin&#39;s actions.</td>
+</tr>
+<tr>
+<td><code>_helper(&quot;_DB.db_selectQ&quot;, …)</code></td>
+<td>AppServer <strong>helpers</strong></td>
+<td>Proxied over the bus via <code>system.helpers</code>.</td>
+</tr>
+<tr>
+<td><code>_controller(&quot;RBAC.check&quot;, …)</code></td>
+<td>AppServer <strong>controllers</strong></td>
+<td>Proxied over the bus via <code>system.controllers</code>.</td>
+</tr>
+<tr>
+<td><code>_require(pkgId)</code></td>
+<td>Plugin-scoped npm modules</td>
+<td>Resolves against <code>plugins/package.json</code>.</td>
+</tr>
+</tbody></table>
+<p>On connect, the Worker also mirrors every AppServer helper and controller as a <strong>local global proxy</strong>. That is why plugin code can simply write <code>_DB.db_selectQ(...)</code> or <code>RBAC.check(...)</code> — those globals are <code>UniversalAPI</code> proxies that transparently forward the call across the bus to the AppServer and return the result. The plugin author writes ordinary-looking calls; the runtime handles the remoting.</p>
+<p>On the AppServer side, the <a href="../api/services/system.service.js">system service</a> keeps a registry of every connected Worker (<code>registerWorker</code> / <code>workerHeartbeat</code> / <code>drainWorker</code>) and aggregates their plugins, services, menus, and policies. <code>system.plugins</code> returns the merged or per-node view, and the admin endpoint <a href="../api/services/admin/plugins.service.js">admin.plugins.listNodes</a> (<code>GET /</code> under the admin route) surfaces it to operators.</p>
+<h3 id="ui-reuse--components-across-plugins">UI reuse — components across plugins</h3>
+<p>Reuse has a <strong>UI counterpart</strong>: just as server logic is shared via <code>_call</code>, custom UI is shared via React components. A plugin authors a <code>.jsx</code> component in its <code>component/</code> folder; the <code>source</code> action JIT-compiles it (<code>JITCOMPILER.compileJSX</code>) and serves it. Any other plugin can then embed it by its <code>&lt;plugin&gt;.&lt;component&gt;</code> name — through a dashboard card&#39;s <code>comps</code>, or a form/InfoView <code>widget</code>/<code>module</code> field&#39;s <code>src</code> (with props passed via <code>config</code>). Real shipped examples include <code>accounts.ledger</code>, <code>docman.docs</code>, and <code>bizlogger.logs</code> — each owned by one plugin and rendered by others. Full authoring guide: <a href="training/6-building-blocks.html#67-custom-react-components">training §6.7 Custom React Components</a>.</p>
+<hr>
+<h2 id="46-creating-a-microapp">4.6 Creating a MicroApp</h2>
+<p>There is no scaffolding command and no build step required by the framework. A minimal plugin is three files.</p>
+<pre><code class="language-bash"># 1. Pick a pluginID (lowercase, no spaces) and create the folder in a Worker
+cd Microapps-Worker-NodeJS/plugins
+mkdir -p billing/{dbschema,www}
+
+# 2. Write the manifest — this is what registers the plugin
+cat &gt; billing/logiks.json &lt;&lt;&#39;JSON&#39;
+{
+  &quot;name&quot;: &quot;Billing&quot;,
+  &quot;version&quot;: &quot;1.0&quot;,
+  &quot;status&quot;: &quot;stable&quot;,
+  &quot;type&quot;: &quot;modules&quot;,
+  &quot;package&quot;: &quot;com.example.billing&quot;,
+  &quot;private&quot;: true,
+  &quot;dependencies&quot;: { &quot;core&quot;: &quot;+4.0.0&quot; },
+  &quot;policies&quot;: { &quot;billing.allow.access&quot;: &quot;true&quot; },
+  &quot;navigation&quot;: [
+    { &quot;title&quot;: &quot;Billing&quot;, &quot;link&quot;: &quot;modules/billing&quot;, &quot;iconpath&quot;: &quot;fa fa-file-invoice&quot;,
+      &quot;to_check&quot;: &quot;policy#billing.allow.access&quot; }
+  ]
+}
+JSON
+
+# 3. Write the controller
+cat &gt; billing/api.js &lt;&lt;&#39;JS&#39;
+module.exports = {
+  listInvoices: async function(params, ctx) {
+    const res = await _DB.db_selectQ(&quot;appdb&quot;, &quot;billing_invoices&quot;, &quot;*&quot;, {}, {});
+    return { status: &quot;ok&quot;, results: res.results };
+  }
+};
+JS
+
+# 4. Expose it over HTTP
+cat &gt; billing/routes.json &lt;&lt;&#39;JSON&#39;
+{
+  &quot;enabled&quot;: true,
+  &quot;routes&quot;: {
+    &quot;/invoices&quot;: { &quot;method&quot;: &quot;GET&quot;, &quot;data&quot;: &quot;BILLING.listInvoices&quot;, &quot;format&quot;: &quot;json&quot; }
+  }
+}
+JSON
+</code></pre>
+<p>Restart the Worker (or hot-add it — see §4.8). The plugin is now live:</p>
+<ul>
+<li>HTTP: <code>GET /api/services/billing/invoices</code></li>
+<li>Cross-cluster: <code>_call(&quot;billing.listInvoices&quot;, {...})</code> from any other plugin.</li>
+</ul>
+<h3 id="conventions-worth-following">Conventions worth following</h3>
+<ol>
+<li><strong>Namespace your tables by pluginID</strong> — <code>billing_invoices</code>, <code>billing_settings</code> — so plugins never collide in shared databases.</li>
+<li><strong>Use the platform globals</strong> (<code>_DB</code>, <code>_call</code>, <code>_helper</code>, <code>_controller</code>, plus mirrored AppServer controllers like <code>RBAC</code>) instead of pulling your own DB/HTTP clients — they integrate with logging, the bus, and RBAC.</li>
+<li><strong>Gate features with <code>policies</code></strong> in <code>logiks.json</code> and reference them from <code>navigation[].to_check</code> (<code>policy#&lt;key&gt;</code>).</li>
+<li><strong>Keep <code>api.js</code> the single source of behaviour.</strong> <code>routes.json</code> only decides what is exposed and how it is addressed.</li>
+<li><strong>Point <code>data</code> at controller methods</strong>, not inline logic — a route&#39;s <code>data: &quot;BILLING.listInvoices&quot;</code> keeps the route declarative and the logic testable.</li>
+</ol>
+<hr>
+<h2 id="47-per-plugin-db-migration">4.7 Per-Plugin DB Migration</h2>
+<p>When the Worker boots with <code>ENABLE_DBMIGRATION=true</code>, <code>BASEAPP.runPluginMigration</code> (<a href="../../Microapps-Worker-NodeJS/helpers/baseapp.js">helpers/baseapp.js</a>) iterates every loaded plugin and:</p>
+<ol>
+<li>Ensures the plugin&#39;s <code>dbschema/</code> directory exists.</li>
+<li>Picks the <strong>newest</strong> <code>schema_*.json</code> (by file mtime) as the active schema.</li>
+<li>Calls <code>DBMIGRATOR.pluginMigration(pluginID, schema)</code> — which compares the declared schema against the live DB.</li>
+<li>In <strong>EXPORT</strong> mode, writes the live schema back to <code>dbschema/schema_&lt;BUILD&gt;.json</code>; in <strong>IMPORT</strong> mode, applies the migration.</li>
+</ol>
+<p>Schemas are keyed by DB (<code>appdb</code>, <code>logdb</code>) → table → column/index definitions, mirroring the AppServer&#39;s own schema files. Ship your tables in <code>dbschema/</code> and the plugin migrates itself on deploy.</p>
+<hr>
+<h2 id="48-hot-plugging">4.8 Hot-Plugging</h2>
+<p>Because a plugin is just a folder loaded into a Worker, plugins can be added or removed without restarting the whole cluster — the Worker re-catalogs <code>plugins/</code>, registers/derigsters the affected services, and re-announces itself to the AppServer (which updates its worker registry on the next <code>registerWorker</code>). Heartbeats keep the AppServer&#39;s view current, and a draining Worker (<code>SIGINT</code>/<code>SIGTERM</code>) tells the AppServer to stop routing to it before it exits. This is what lets you ship and retire capabilities live, without a full stack restart.</p>
+<hr>
+<h2 id="49-contributing-to-the-ai-layer">4.9 Contributing to the AI Layer</h2>
+<p>A plugin participates in the agentic (4th-tier) layer primarily by defining personas and agents for its own use case (<code>AICORE.personas.upsert</code>/<code>AICORE.agents.upsert</code>, or the <code>/ai/personas</code>, <code>/ai/agents</code> routes) and calling <code>AICORE.sendMessage</code>/<code>runAgent</code> — see <a href="09-ai-layer.html#93-ai-agents">§9.3</a>. Contributing new <strong>tools</strong> the agent loop can call is the intended extension point (a <code>tools.json</code> manifest next to the plugin&#39;s <code>logiks.json</code>, registered into the MCP tool registry AICore&#39;s agent loop dispatches against), but that pipeline isn&#39;t fully wired end-to-end yet — see <a href="09-ai-layer.html#93-ai-agents">§9.3 Tool Calling</a> for exactly what&#39;s missing. The agent loop, resilience, conversation memory, and task scheduling are <strong>AICore&#39;s</strong> responsibility, not the plugin&#39;s.</p>
+<p>The full AI design and its current build status live in <a href="09-ai-layer.html">§9 AI Layer</a>.</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="05-workers.html">§5 Workers</a> — the runtime substrate that hosts plugins.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="03-framework-fundamentals.html"><span>← Previous</span><strong>3. Framework Fundamentals</strong></a><a class="pn next" href="05-workers.html"><span>Next →</span><strong>5. Workers</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#41-what-a-microapp-is">4.1 What a MicroApp Is</a></li><li class="lvl2"><a href="#42-anatomy-of-a-plugin-folder">4.2 Anatomy of a Plugin Folder</a></li><li class="lvl3"><a href="#logiksjson--the-manifest">logiks.json — the manifest</a></li><li class="lvl3"><a href="#apijs--the-controller">api.js — the controller</a></li><li class="lvl3"><a href="#routesjson--http-routes-and-event-subscriptions">routes.json — HTTP routes and event subscriptions</a></li><li class="lvl3"><a href="#dbschema--per-plugin-database-schema">dbschema/ — per-plugin database schema</a></li><li class="lvl3"><a href="#www-and-the-ui-folders">www/ and the UI folders</a></li><li class="lvl2"><a href="#43-how-a-worker-loads-plugins">4.3 How a Worker Loads Plugins</a></li><li class="lvl3"><a href="#phase-1--loadplugins-discover--catalog">Phase 1 — loadPlugins (discover + catalog)</a></li><li class="lvl3"><a href="#phase-2--checkdependencies-npm-install">Phase 2 — checkDependencies (npm install)</a></li><li class="lvl3"><a href="#phase-3--activateplugins-build-the-services">Phase 3 — activatePlugins (build the services)</a></li><li class="lvl3"><a href="#phase-4--connect-join-the-cluster">Phase 4 — connect (join the cluster)</a></li><li class="lvl2"><a href="#44-how-a-microapp-runtime-service-works">4.4 How a MicroApp Runtime Service Works</a></li><li class="lvl3"><a href="#1-http-routes--rest-actions">1. HTTP routes → REST actions</a></li><li class="lvl3"><a href="#2-apijs-functions--non-rest-actions">2. api.js functions → non-REST actions</a></li><li class="lvl3"><a href="#3-built-in-source-and-www-actions">3. Built-in source and www actions</a></li><li class="lvl3"><a href="#4-routesjson-events--event-handlers">4. routes.json events → event handlers</a></li><li class="lvl3"><a href="#runaction--resolving-data">runAction — resolving data</a></li><li class="lvl2"><a href="#45-cluster-wide-reuse">4.5 Cluster-Wide Reuse</a></li><li class="lvl3"><a href="#ui-reuse--components-across-plugins">UI reuse — components across plugins</a></li><li class="lvl2"><a href="#46-creating-a-microapp">4.6 Creating a MicroApp</a></li><li class="lvl3"><a href="#conventions-worth-following">Conventions worth following</a></li><li class="lvl2"><a href="#47-per-plugin-db-migration">4.7 Per-Plugin DB Migration</a></li><li class="lvl2"><a href="#48-hot-plugging">4.8 Hot-Plugging</a></li><li class="lvl2"><a href="#49-contributing-to-the-ai-layer">4.9 Contributing to the AI Layer</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

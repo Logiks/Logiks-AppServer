@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Event System · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="8-event-system">8. Event System</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> primarily; <strong>platform engineers</strong> for §8.3.</p>
+</blockquote>
+<p>Events are how microapps loosely couple themselves. Action calls handle synchronous request/response between exactly two parties; events handle fan-out — one emitter, many subscribers — across the whole cluster.</p>
+<hr>
+<h2 id="81-event-architecture">8.1 Event Architecture</h2>
+<h3 id="event-driven-design">Event-Driven Design</h3>
+<p>Logiks events are <em>typed topics</em> with <em>structured payloads</em>. A microapp emits a topic name and a payload object; any subscriber on any node can receive it. Subscriptions are declared statically inside a service definition, so the broker can register them at startup.</p>
+<p>Event delivery is <strong>fire-and-forget</strong> by default — the emitter does not learn whether subscribers handled the event successfully. Use action calls when you need a return value or a delivery guarantee.</p>
+<h3 id="event-bus">Event Bus</h3>
+<p>The &quot;event bus&quot; in Logiks is the MicroApp broker itself, plus the configured transporter. Events emitted on one node are propagated to peer nodes through the transporter and dispatched to subscribers there.</p>
+<p>The broker provides three emission primitives:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ctx.emit(&quot;topic&quot;, payload)</code></td>
+<td>Balanced — one instance per service group receives the event (load-balanced like an action call)</td>
+</tr>
+<tr>
+<td><code>ctx.broadcast(&quot;topic&quot;, payload)</code></td>
+<td>Broadcast — every subscribing service instance on every node receives it</td>
+</tr>
+<tr>
+<td><code>ctx.broadcastLocal(&quot;topic&quot;, payload)</code></td>
+<td>Local — only services on the current node receive it</td>
+</tr>
+</tbody></table>
+<p>Choose deliberately. For &quot;invoice created → send email&quot; semantics, <code>emit</code> is right (one email per invoice, even if you scaled the notifier). For &quot;config reloaded → drop caches everywhere&quot; semantics, <code>broadcast</code> is right.</p>
+<h3 id="message-brokers">Message Brokers</h3>
+<p>Logiks does not introduce its own message broker — it uses whatever MicroApp transporter you configure. Supported transporters (via <code>process.env.TRANSPORTER</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Transporter</th>
+<th>URL scheme</th>
+<th>Persistence</th>
+<th>Use case</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Redis</strong></td>
+<td><code>redis://host:port</code></td>
+<td>None (PubSub)</td>
+<td>Default; integrated with Redis you already need for cache</td>
+</tr>
+<tr>
+<td><strong>NATS</strong></td>
+<td><code>nats://host:port</code></td>
+<td>None unless JetStream</td>
+<td>High-throughput, low-latency clusters</td>
+</tr>
+<tr>
+<td><strong>MQTT</strong></td>
+<td><code>mqtt://host:port</code></td>
+<td>Broker-dependent</td>
+<td>IoT-style fan-out</td>
+</tr>
+<tr>
+<td><strong>TCP</strong></td>
+<td><code>tcp://</code></td>
+<td>None</td>
+<td>Direct node-to-node, no broker</td>
+</tr>
+<tr>
+<td><strong>AMQP / Kafka / others</strong></td>
+<td>Per MicroApp adapter</td>
+<td>Varies</td>
+<td>Heavier infra; commit log semantics</td>
+</tr>
+</tbody></table>
+<p>The shipped sample uses Redis (<code>TRANSPORTER=redis://127.0.0.1:6379</code> in <code>env_sample</code>). Production deployments can switch to NATS or AMQP without code changes — only the env var changes.</p>
+<blockquote>
+<p><strong>Note on durability.</strong> None of the default transporters persist events. If an event is emitted while a subscriber is down, that subscriber misses it. For durable event handling, use a transporter with persistence (NATS JetStream, AMQP with durable queues, Kafka) or pair emission with a DB write that subscribers can replay.</p>
+</blockquote>
+<hr>
+<h2 id="82-working-with-events">8.2 Working with Events</h2>
+<h3 id="publishing-events">Publishing Events</h3>
+<p>From any service action or controller, emit through the broker:</p>
+<pre><code class="language-javascript">// inside an action handler
+ctx.emit(&quot;billing.invoice.created&quot;, {
+    invoiceId: result.guid,
+    customerId: ctx.params.customerId,
+    amount: ctx.params.amount,
+    tenantId: ctx.meta.user.tenantId,
+    timestamp: Date.now()
+});
+</code></pre>
+<p>From a global controller (no <code>ctx</code> in scope), use the broker reference from <code>SERVER</code>:</p>
+<pre><code class="language-javascript">SERVER.getBroker().emit(&quot;billing.invoice.created&quot;, payload);
+</code></pre>
+<p><strong>Naming convention:</strong> <code>&lt;microapp&gt;.&lt;entity&gt;.&lt;action&gt;</code>. Use past-tense verbs for &quot;something happened&quot; events (<code>created</code>, <code>updated</code>, <code>deleted</code>, <code>paid</code>, <code>expired</code>). Use imperative for commands (<code>billing.invoice.send</code>) but prefer action calls for those.</p>
+<h3 id="subscribing-to-events">Subscribing to Events</h3>
+<p>Declare an <code>events</code> block inside a service definition:</p>
+<pre><code class="language-javascript">module.exports = {
+    name: &quot;notifier&quot;,
+    events: {
+        &quot;billing.invoice.created&quot;(payload, sender, eventName) {
+            this.logger.info(&quot;New invoice&quot;, payload.invoiceId);
+            return this.actions.notifyCustomer(payload);
+        },
+
+        &quot;billing.invoice.paid&quot;: {
+            group: &quot;ledger&quot;,
+            async handler(payload) {
+                await this.actions.recordPayment(payload);
+            }
+        }
+    }
+};
+</code></pre>
+<p>Two forms:</p>
+<ul>
+<li><strong>Shorthand</strong> — <code>topic: handler(payload, sender, eventName)</code>. Subscribes with the service name as its group.</li>
+<li><strong>Object form</strong> — <code>topic: { group, handler }</code>. Lets you set the group explicitly. Subscribers in the same group share events round-robin; subscribers in different groups each get a copy.</li>
+</ul>
+<p>Wildcards are supported: <code>&quot;billing.invoice.*&quot;</code> matches <code>created</code>, <code>updated</code>, <code>deleted</code>, etc. Use <code>&quot;**&quot;</code> to subscribe to all events (typically only for audit/observability services).</p>
+<h3 id="event-pipelines">Event Pipelines</h3>
+<p>For multi-step processing, chain events with intermediate emit/subscribe pairs:</p>
+<pre><code>billing.invoice.created
+    → notifier emits  notifications.email.queued
+        → email-worker emits  notifications.email.sent
+            → logs.audit (terminal)
+</code></pre>
+<p>This pattern lets you insert new steps without touching upstream code. Each step is observable independently (each has its own topic).</p>
+<h3 id="event-replay">Event Replay</h3>
+<p>Logiks does not provide built-in event replay (the default transporters are non-persistent). To replay:</p>
+<ol>
+<li>Persist event payloads to DB at emit time (a &quot;transactional outbox&quot; pattern).</li>
+<li>Provide an admin action that re-emits historical events from the DB, scoped by topic or time window.</li>
+</ol>
+<p>The <code>logs</code> services partially fulfill this for audit-class events — they store payloads in <code>logdb</code> and can be queried directly.</p>
+<h3 id="dead-letter-queues">Dead Letter Queues</h3>
+<p>There is no DLQ infrastructure in this release. A subscriber that throws inside an event handler logs the error and continues; the event is lost. For at-least-once semantics, use a durable transporter (NATS JetStream, Kafka, AMQP) and wire your subscriber&#39;s failure path to a poison queue.</p>
+<h3 id="well-known-platform-events">Well-Known Platform Events</h3>
+<p>The platform emits these topics; subscribe to them in your microapps:</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>When</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>system.request_completed</code></td>
+<td>After every HTTP route call</td>
+<td><code>{ method, path, status, duration }</code></td>
+</tr>
+<tr>
+<td><code>logs.audit</code></td>
+<td>Caller-driven (any service)</td>
+<td>Audit row data → written to <code>logdb.log_audit</code></td>
+</tr>
+<tr>
+<td><code>logs.activity</code></td>
+<td>Caller-driven</td>
+<td>Activity row data → <code>logdb.log_activities</code></td>
+</tr>
+<tr>
+<td><code>logs.security</code></td>
+<td>Caller-driven</td>
+<td>Security row data → security log tables</td>
+</tr>
+<tr>
+<td><code>system.error</code></td>
+<td>When critical errors occur (convention)</td>
+<td>Error context</td>
+</tr>
+</tbody></table>
+<p>The <code>logs.*</code> topics are consumed by <a href="../api/services/logs.service.js#L23">api/services/logs.service.js</a>. Microapps should emit them rather than writing to <code>logdb</code> directly so that future routing changes (e.g., dual-writing to an external SIEM) are transparent.</p>
+<h3 id="audit-and-activity-pattern">Audit and Activity Pattern</h3>
+<p>Recommended emission inside any state-changing action:</p>
+<pre><code class="language-javascript">async handler(ctx) {
+    const result = await /* … do the work … */;
+
+    ctx.emit(&quot;logs.audit&quot;, {
+        appid: ctx.meta.appInfo.appid,
+        userid: ctx.meta.user.userId,
+        category: &quot;billing&quot;,
+        subcategory: &quot;invoice.created&quot;,
+        ref_id: result.guid,
+        ip: ctx.meta.remoteIP,
+        metadata: { amount: ctx.params.amount }
+    });
+
+    return result;
+}
+</code></pre>
+<p>The logs service handles the DB write idempotently and adds timestamps via <code>MISC.generateDefaultDBRecord</code>.</p>
+<hr>
+<h2 id="83-distributed-messaging">8.3 Distributed Messaging</h2>
+<h3 id="queue-systems">Queue Systems</h3>
+<p>Logiks does not bundle a job queue. The <code>config_sample.json</code> includes a stubbed <code>queue: { enable: false, host: &quot;amqp://…&quot; }</code> block; the framework does not wire it. To run background jobs:</p>
+<ol>
+<li><strong>Scheduled jobs</strong> — use <code>AUTOJOBS</code> (cron-style, leader-elected via Redis lock).</li>
+<li><strong>Async work from requests</strong> — emit an event and subscribe asynchronously, or persist a &quot;todo&quot; row and have a worker poll it.</li>
+<li><strong>External queue integration</strong> — install BullMQ / RabbitMQ client in your microapp&#39;s Worker; subscribe to events that enqueue work.</li>
+</ol>
+<h3 id="streaming">Streaming</h3>
+<p>Two unrelated meanings:</p>
+<ol>
+<li><strong>HTTP response streaming</strong> — see <a href="06-core-services-and-apis.html#streaming-apis">§6.2 Streaming APIs</a>. Not specifically tooled in this release.</li>
+<li><strong>Event streaming</strong> — relevant when using a streaming transporter (Kafka, NATS JetStream). Logiks events become commit-log records; subscribers can replay from any offset. Not enabled by default; switch the transporter to opt in.</li>
+</ol>
+<h3 id="pubsub">Pub/Sub</h3>
+<p>Pub/sub is the default mode of Logiks events. <code>broker.emit</code> is balanced pub/sub (one instance per group); <code>broker.broadcast</code> is full fan-out pub/sub.</p>
+<p>Topic patterns:</p>
+<ul>
+<li><strong>Notification fan-out</strong> — <code>&lt;microapp&gt;.notify.&lt;channel&gt;</code> (email, sms, in-app) → subscribers per channel.</li>
+<li><strong>Domain events</strong> — <code>&lt;microapp&gt;.&lt;entity&gt;.&lt;verb&gt;</code> → multiple subscribers (audit, search index, analytics) each react independently.</li>
+<li><strong>System events</strong> — <code>system.*</code> reserved for the platform.</li>
+</ul>
+<h3 id="priority-queues">Priority Queues</h3>
+<p>Not natively supported. MicroApp events do not carry priority. If you need priority semantics:</p>
+<ol>
+<li>Use multiple topics (<code>billing.invoice.created.high</code>, <code>billing.invoice.created.low</code>) and let subscribers process them in priority order.</li>
+<li>Or write events to a DB queue with a priority column and have a worker poll by priority.</li>
+</ol>
+<h3 id="delivery-guarantees-reference">Delivery Guarantees Reference</h3>
+<table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>How to achieve in Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>At-most-once</td>
+<td>Default — <code>broker.emit</code> over Redis transporter</td>
+</tr>
+<tr>
+<td>At-least-once</td>
+<td>Durable transporter (NATS JetStream, Kafka, AMQP) + idempotent subscribers</td>
+</tr>
+<tr>
+<td>Exactly-once</td>
+<td>Idempotent subscribers + dedup key + transactional outbox; not provided as a primitive</td>
+</tr>
+<tr>
+<td>Ordered</td>
+<td>Use a single subscriber per topic per partition; rely on transporter&#39;s ordering (Kafka, NATS streams)</td>
+</tr>
+</tbody></table>
+<h3 id="observability-of-events">Observability of Events</h3>
+<p>Built-in observability for events:</p>
+<ul>
+<li>MicroApp logs each event emission and delivery at <code>debug</code> level (visible if <code>CORE_LOGGER_LEVEL=debug</code>).</li>
+<li>The broker&#39;s <code>metrics: true</code> setting exports event throughput and error rates per topic.</li>
+<li>Subscribing a wildcard handler in a dev/staging microapp gives you a live tap on every event.</li>
+</ul>
+<p>For production observability, ship MicroApp metrics to Prometheus / Datadog and add a <code>**</code> subscriber that writes a sampled stream of events to your APM.</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="09-ai-layer.html">§9 AI Layer</a> — the agentic tier microapps build on. The full chapter list is in the <a href="00-index.html">Documentation Index</a>.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="07-helpers-and-controllers.html"><span>← Previous</span><strong>7. Helpers and Controllers</strong></a><a class="pn next" href="09-ai-layer.html"><span>Next →</span><strong>9. AI Layer</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#81-event-architecture">8.1 Event Architecture</a></li><li class="lvl3"><a href="#event-driven-design">Event-Driven Design</a></li><li class="lvl3"><a href="#event-bus">Event Bus</a></li><li class="lvl3"><a href="#message-brokers">Message Brokers</a></li><li class="lvl2"><a href="#82-working-with-events">8.2 Working with Events</a></li><li class="lvl3"><a href="#publishing-events">Publishing Events</a></li><li class="lvl3"><a href="#subscribing-to-events">Subscribing to Events</a></li><li class="lvl3"><a href="#event-pipelines">Event Pipelines</a></li><li class="lvl3"><a href="#event-replay">Event Replay</a></li><li class="lvl3"><a href="#dead-letter-queues">Dead Letter Queues</a></li><li class="lvl3"><a href="#well-known-platform-events">Well-Known Platform Events</a></li><li class="lvl3"><a href="#audit-and-activity-pattern">Audit and Activity Pattern</a></li><li class="lvl2"><a href="#83-distributed-messaging">8.3 Distributed Messaging</a></li><li class="lvl3"><a href="#queue-systems">Queue Systems</a></li><li class="lvl3"><a href="#streaming">Streaming</a></li><li class="lvl3"><a href="#pubsub">Pub/Sub</a></li><li class="lvl3"><a href="#priority-queues">Priority Queues</a></li><li class="lvl3"><a href="#delivery-guarantees-reference">Delivery Guarantees Reference</a></li><li class="lvl3"><a href="#observability-of-events">Observability of Events</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

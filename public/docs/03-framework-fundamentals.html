@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Framework Fundamentals · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="3-framework-fundamentals">3. Framework Fundamentals</h1>
+<blockquote>
+<p>Audience: <strong>platform engineers</strong> primarily; <strong>app developers</strong> should still read §3.1 and §3.2 to understand the runtime they are deploying into.</p>
+</blockquote>
+<hr>
+<h2 id="31-application-structure">3.1 Application Structure</h2>
+<h3 id="appserver-gateway-layout">AppServer (Gateway) Layout</h3>
+<pre><code>Microapps-AppServer/
+├── index.js                  Process entry: env validation, globals, main()
+├── package.json              Dependencies and npm scripts
+├── ecosystem.config.js       PM2 cluster definition
+├── config.json               Application config (CONFIG.* keys)
+├── config_sample.json        Template for config.json
+├── system.json               Core module catalog (forms, reports, dashboards…)
+├── .env / env_sample         Process environment
+├── api/
+│   ├── baseapp.js            Bootstraps helpers, controllers, applications.json
+│   ├── server.js             Main broker, API routes, auth/authorize/rate-limit
+│   ├── commons.js            Global helpers (DBKEYS, printObj, _dbkeys())
+│   ├── cache.js              Redis client and CACHESTORE map
+│   ├── logger.js             Winston logger registry
+│   ├── helpers/              Loaded as uppercased globals (_DB, MISC, ENCRYPTER…)
+│   ├── controllers/          Loaded as uppercased globals (BASEAPP, AUTHKEY…)
+│   └── services/             Main services auto-loaded by **/*.service.js
+├── misc/
+│   ├── applications.json     Front-end application configs (branding, theme, domain)
+│   ├── apps/&lt;appid&gt;/         Front-end application UI shell (pages/layouts/components/i18n)
+│   ├── automators/           Background job definitions (node-cron)
+│   ├── dbschema/             JSON schemas for appdb + logdb
+│   ├── themes/               CSS themes
+│   └── webhelpers/           Page-side helper code + routes.json
+├── public/                   Static assets served at /
+├── logs/                     Winston log output (daily rotated)
+├── uploads/                  File upload destination
+└── temp/                     Temporary file scratch space
+</code></pre>
+<h3 id="worker-layout">Worker Layout</h3>
+<p>Workers built from the <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a> boilerplate use a similar but pared-down layout:</p>
+<pre><code>my-worker/
+├── index.js                  Broker bootstrap (no HTTP)
+├── logiks.json               Manifest: declares what the worker hosts
+├── package.json
+├── services/                 Worker-owned services (.service.js files)
+├── controllers/              Worker-local helpers as globals
+├── helpers/                  Worker-local utilities as globals
+├── plugins/                  Microapps the worker hosts
+│   └── demo/                 Each subfolder is a microapp
+├── www/                      Static assets (if the worker serves any)
+└── .env
+</code></pre>
+<p>A Worker that hosts no microapps directly — i.e. just exposes services — only needs <code>services/</code> and <code>index.js</code>.</p>
+<h3 id="module-structure">Module Structure</h3>
+<p>A microapp (plugin) is a folder under a Worker&#39;s <code>plugins/</code> with a <code>logiks.json</code> manifest. Its layout:</p>
+<table>
+<thead>
+<tr>
+<th>File / folder</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>logiks.json</code></td>
+<td>Manifest — registers the plugin; declares dependencies, policies, navigation</td>
+</tr>
+<tr>
+<td><code>api.js</code></td>
+<td>Server logic (functions invoked by routes and events)</td>
+</tr>
+<tr>
+<td><code>routes.json</code></td>
+<td>HTTP routes and event subscriptions</td>
+</tr>
+<tr>
+<td><code>dbschema/</code></td>
+<td>The plugin&#39;s own table schemas (applied by <code>DBMIGRATOR</code>)</td>
+</tr>
+<tr>
+<td><code>forms/</code> <code>reports/</code> <code>dashboards/</code> <code>pages/</code> <code>menu/</code></td>
+<td>UI definitions served via the <code>source</code> action</td>
+</tr>
+<tr>
+<td><code>component/</code></td>
+<td>Custom React (<code>.jsx</code>) components</td>
+</tr>
+<tr>
+<td><code>www/</code></td>
+<td>Static assets served via the <code>www</code> action</td>
+</tr>
+</tbody></table>
+<p>Full anatomy and the definition syntax are in <a href="04-microapps.html">§4 MicroApp / Plugin</a> and <a href="training/6-building-blocks.html">training §6</a>.</p>
+<p>Note the separate AppServer concept: <code>misc/apps/&lt;appid&gt;/</code> holds the UI shell for a <em>front-end application</em> (a branded, domain-bound entry surface configured in <code>misc/applications.json</code>). That is not where plugin code lives — plugins live in a Worker&#39;s <code>plugins/</code>.</p>
+<h3 id="shared-libraries">Shared Libraries</h3>
+<p>There is no separate &quot;shared library&quot; package today. Code reuse across microapps is achieved through:</p>
+<ol>
+<li><strong>Platform globals</strong> — every file in <a href="../api/helpers/">api/helpers/</a> and <a href="../api/controllers/">api/controllers/</a> is autoloaded by <a href="../api/baseapp.js#L9-L47">api/baseapp.js:9-47</a> as a global with its filename uppercased. <code>messaging.js</code> → <code>MESSAGING</code>; <code>_db.js</code> → <code>_DB</code>; <code>aicore.js</code> → <code>AICORE</code>. Microapps consume them directly — <code>MESSAGING.sendMessage(...)</code>, <code>_DB.db_selectQ(...)</code> — without <code>require</code>. This is the central code-reuse mechanism. The full reference is in <a href="#34-controllers--helpers-reference">§3.4 Controllers &amp; Helpers Reference</a>.</li>
+<li><strong>action calls</strong> — one microapp invoking another via <code>ctx.call(&quot;other.action&quot;, …)</code>.</li>
+<li><strong>Cluster-wide global invocation</strong> — even globals loaded on <em>another</em> node are callable from your node via the <code>system.helpers</code> and <code>system.controllers</code> actions (covered in §3.4).</li>
+<li><strong>The vendors registry</strong> — third-party integrations registered in <code>sys_vendors</code> and surfaced through <a href="../api/controllers/vendors.js">api/controllers/vendors.js</a>.</li>
+</ol>
+<blockquote>
+<p>Roadmap: an npm-registry-backed &quot;shared modules&quot; mechanism is referenced in the documentation outline but not implemented.</p>
+</blockquote>
+<h3 id="config-files">Config Files</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+<th>Loaded by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.env</code></td>
+<td>Process-level vars (ports, secrets, transporter)</td>
+<td>dotenv in <a href="../index.js#L8">index.js:8</a></td>
+</tr>
+<tr>
+<td><code>config.json</code></td>
+<td>Application config — CORS, auth, DB, cache, mail, storage</td>
+<td><a href="../index.js#L60-L83">index.js:60-83</a></td>
+</tr>
+<tr>
+<td><code>system.json</code></td>
+<td>Core module catalog</td>
+<td><a href="../index.js#L77">index.js:77</a></td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td>Dependency tree (name, version mixed into CONFIG)</td>
+<td><a href="../index.js#L78">index.js:78</a></td>
+</tr>
+</tbody></table>
+<p>At boot, the three JSON sources plus the env are merged into the global <code>CONFIG</code> object using lodash <code>_.extend</code>. Env wins on <code>SERVER_ID</code>, <code>ROOT_PATH</code>, <code>VERSION</code>, <code>BUILD</code>.</p>
+<h3 id="environment">Environment</h3>
+<p><code>.env</code> is loaded by <code>dotenv</code> and validated against a required list in <a href="../index.js#L13-L19">index.js:13-19</a>: <code>SERVER_ID</code>, <code>TRANSPORTER</code>, <code>NODE_ENV</code> are mandatory. Missing keys abort startup. The full env vocabulary is documented in §3.2 below.</p>
+<h3 id="control-layer">Control Layer</h3>
+<p>The &quot;Control Layer&quot; mentioned in the master outline refers to the <em>admin services</em> under <a href="../api/services/admin/">api/services/admin/</a> — <code>admin.service.js</code>, <code>apps.service.js</code>, <code>dev.service.js</code>, <code>files.service.js</code>, <code>media.service.js</code>, <code>nodes.service.js</code>, <code>plugins.service.js</code> and <code>workers.service.js</code>. They expose admin actions to two kinds of admin, the cluster operator (platform admin) and the admin of one tenant, depending on who is logged in: monitor and restart nodes, work with plugins on the workers, manage the apps, files and media of the server. See <a href="06-core-services-and-apis.html">§6.1</a> for who can do what.</p>
+<p>There is no separate Control Center UI shipped in this repo. The admin services are the API surface; a AdminCP microapp is there to be user as Control Layer.</p>
+<h3 id="key-manager">Key Manager</h3>
+<p><a href="../api/controllers/keyManager.js">api/controllers/keyManager.js</a> provides a minimal symmetric-secret derivation surface — <code>getKey(name)</code> returns <code>sha1(name + CONFIG.SALT_KEY)</code>. It is intentionally minimal and currently serves as the integration point for future HSM/vault adapters. For production secret management today, use environment variables (<code>.env</code>) or the <code>ENC_SALT</code> mechanism in <a href="../api/helpers/encrypter.js">api/helpers/encrypter.js</a>.</p>
+<hr>
+<h2 id="32-configuration-system">3.2 Configuration System</h2>
+<p>Logiks separates <em>process configuration</em> (<code>.env</code>) from <em>application configuration</em> (<code>config.json</code>) from <em>core module catalogue</em> (<code>system.json</code>).</p>
+<h3 id="global-configuration--configjson">Global Configuration — <code>config.json</code></h3>
+<p>The application config is the largest knob set. The shipped <a href="../config_sample.json">config_sample.json</a> is annotated below:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>debug</code>, <code>remoteDebug</code>, <code>audit</code></td>
+<td>Diagnostic toggles</td>
+</tr>
+<tr>
+<td><code>log_requests</code>, <code>log_sql</code>, <code>intercept_axios_request/response</code></td>
+<td>Logging verbosity</td>
+</tr>
+<tr>
+<td><code>default_lang</code></td>
+<td>Default i18n locale</td>
+</tr>
+<tr>
+<td><code>base_url</code></td>
+<td>Canonical app URL (used in email templates, redirects)</td>
+</tr>
+<tr>
+<td><code>mfa.{strategy, mfa_length, mfa_default_type}</code></td>
+<td>MFA policy (<code>totp</code>, <code>email</code>, <code>sms</code>, <code>none</code>)</td>
+</tr>
+<tr>
+<td><code>disable_cache.{application, modules, navigator}</code></td>
+<td>Per-cache invalidation switches</td>
+</tr>
+<tr>
+<td><code>cors.{origin, methods, credentials, allowedHeaders, exposedHeaders}</code></td>
+<td>Applied by the gateway service</td>
+</tr>
+<tr>
+<td><code>noauth</code></td>
+<td>Action whitelist for the <code>/api/public</code> route group</td>
+</tr>
+<tr>
+<td><code>request_whitelist</code></td>
+<td>What <code>POST /api/requests/:service/:action</code>, <code>system.helpers</code> and <code>system.controllers</code> may call for a signed-in user: <code>{ &quot;actions&quot;: [], &quot;helpers&quot;: [], &quot;controllers&quot;: [] }</code>. Entries are exact names (<code>reports.list</code>), prefixes (<code>reports.*</code>) or <code>*</code>. Empty or missing means nothing is allowed. <code>$node.*</code>, <code>auth.*</code> and <code>admin.*</code> are always refused on <code>/api/requests</code></td>
+</tr>
+<tr>
+<td><code>token_access</code></td>
+<td>Actions a TL token (<code>tl</code>) or S2S token (<code>s2s</code>) may call: <code>{ &quot;tl&quot;: [], &quot;s2s&quot;: [] }</code>, same entry format. Empty or missing means the token can call nothing</td>
+</tr>
+<tr>
+<td><code>platform_admin</code></td>
+<td>Who may operate the whole cluster (restart nodes, switch colour, use the MCP system tools): <code>{ &quot;privileges&quot;: [&quot;root&quot;, &quot;devroot&quot;], &quot;roles&quot;: [] }</code>. A tenant&#39;s own <code>admin</code> role is not enough</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>Request body limits for routes without login: <code>{ &quot;public_body&quot;: &quot;1MB&quot;, &quot;webhook_body&quot;: &quot;5MB&quot; }</code>. <code>limits.rate</code> sets the per-IP requests per minute for <code>auth</code> (10), <code>events</code> (60), <code>webhooks</code> (120), <code>pages</code> (300) and <code>public</code> (120); a missing or invalid value uses the default</td>
+</tr>
+<tr>
+<td><code>security</code></td>
+<td><code>login_max_attempts</code> (5) and <code>login_lock_seconds</code> (900) for account lockout; <code>refresh_bind_ip</code> (false) ties a refresh token to the IP that got it; <code>hash_api_keys</code> (true) replaces plain API keys by their hash on first use; <code>ip_allowlist_enforced</code> (false) makes the IP list a real allow list</td>
+</tr>
+<tr>
+<td><code>rate_limit_fail_closed</code></td>
+<td><code>false</code> lets requests through when Redis is down; the default is to refuse them</td>
+</tr>
+<tr>
+<td><code>webhooks</code></td>
+<td><code>allow_unauthenticated: true</code> allows webhooks that have no auth key. Default is to refuse them</td>
+</tr>
+<tr>
+<td><code>dbops</code></td>
+<td><code>enforce_datahash: false</code> turns off the check of <code>datahash</code> on the form endpoints</td>
+</tr>
+<tr>
+<td><code>fabric</code></td>
+<td><code>login_required</code> (true), <code>sandbox</code> (true): proxied HTML is served with a CSP sandbox and without upstream cookies. A section can limit users with <code>controls = {&quot;roles&quot;: [...], &quot;privileges&quot;: [...]}</code></td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td><code>allowed_origins</code>: browser origins that may call <code>/mcp</code> (falls back to <code>cors.origin</code>); <code>system_tool_privileges</code>: extra privileges for the system tools</td>
+</tr>
+<tr>
+<td><code>mfa</code></td>
+<td><code>totp_algorithm</code> (&quot;SHA-512&quot;) and <code>totp_period</code> (60). Use <code>&quot;SHA-1&quot;</code> and <code>30</code> for standard authenticator apps. <code>strategy</code> is the enforcement switch (<code>&quot;enforce&quot;</code>)</td>
+</tr>
+<tr>
+<td><code>ipwhitelisting</code></td>
+<td>Per-route IP allow lists</td>
+</tr>
+<tr>
+<td><code>authjwt.{algorithm, secret, access_token_ttl, refresh_token_ttl}</code></td>
+<td>JWT issuance</td>
+</tr>
+<tr>
+<td><code>mail.{host, port, secure, auth, default_from}</code></td>
+<td>SMTP for <code>MESSAGING.sendEmail</code></td>
+</tr>
+<tr>
+<td><code>mcp.system_tool_privileges</code></td>
+<td>Privileges allowed to use the built-in MCP query tools (default <code>[&quot;root&quot;, &quot;devroot&quot;, &quot;admin&quot;]</code>; the <code>admin</code> role is always allowed)</td>
+</tr>
+<tr>
+<td><code>storage.{driver, base_path}</code></td>
+<td>File storage (<code>local</code> is the only built-in driver)</td>
+</tr>
+<tr>
+<td><code>storage.allow_private_downloads</code></td>
+<td>Default <code>false</code>. Remote-URL downloads refuse hosts that resolve to loopback, private or link-local addresses; set <code>true</code> only if you need to fetch from internal hosts</td>
+</tr>
+<tr>
+<td><code>trust_proxy</code>, <code>trust_proxy_hops</code></td>
+<td><code>X-Forwarded-For</code> is only honoured when the direct peer is a trusted proxy. By default loopback/private peers are trusted; set <code>trust_proxy</code> to <code>true</code>/<code>false</code> to force it. <code>trust_proxy_hops</code> (default <code>1</code>) is how many proxies sit in front, and the client IP is read from the right of the header. This drives IP-bound tokens, API-key IP whitelists and rate limiting</td>
+</tr>
+<tr>
+<td><code>dbmysql.appdb</code>, <code>dbmysql.logdb</code></td>
+<td>Two MySQL connections (each <code>{enable, host, port, user, password, database, insecureAuth, multipleStatements}</code>)</td>
+</tr>
+<tr>
+<td><code>dbmongo.{enable, uri}</code></td>
+<td>Optional MongoDB connection (off by default)</td>
+</tr>
+<tr>
+<td><code>cache.{host, port, family, db, enableOfflineQueue}</code></td>
+<td>Redis client config</td>
+</tr>
+<tr>
+<td><code>queue.{enable, driver, host}</code></td>
+<td>Optional queue (NATS, RabbitMQ or BullMQ; off by default). <code>queue.token</code> or <code>queue.user</code>/<code>queue.pass</code> are sent to the broker when it needs credentials. <code>queue.max_age_sec</code> (default 86400) is how old a message may be when consumed</td>
+</tr>
+<tr>
+<td><code>queue.{redis, prefix, attempts, backoff_ms, prefetch}</code></td>
+<td>BullMQ driver (<code>queue.driver: &quot;bullmq&quot;</code>). <code>redis</code> is an ioredis options object or a <code>redis://</code> URL for a Redis used only by the queue; leave it out to share the system Redis (<code>cache</code>). <code>prefix</code> (default <code>lgksq</code>) is put in front of every BullMQ key so queue keys never mix with cache keys. <code>attempts</code> (default 5) and <code>backoff_ms</code> (default 1000, doubling) control retries; failed jobs that run out of attempts are copied to a <code>.failed</code> queue. Run Redis with <code>maxmemory-policy noeviction</code></td>
+</tr>
+<tr>
+<td><code>migration.allow_column_modify</code></td>
+<td>Default <code>false</code>. When <code>true</code>, migrations also change the type, nullability or default of columns that already exist; otherwise those differences are only reported</td>
+</tr>
+<tr>
+<td><code>logger.&lt;name&gt;</code></td>
+<td>Winston transports keyed by logger name (<code>default</code>, <code>core</code>, …)</td>
+</tr>
+</tbody></table>
+<h3 id="worker-configuration">Worker Configuration</h3>
+<p>A Worker built from the boilerplate uses the same layout but consumes a smaller subset — typically <code>cache</code>, <code>dbmysql</code>, and <code>logger</code>. Workers do not own the gateway, so <code>cors</code>, <code>noauth</code>, <code>ipwhitelisting</code>, <code>authjwt</code>, <code>mfa</code>, and <code>mail</code> are usually not set on Workers (they read these from the cluster through service calls when needed).</p>
+<h3 id="runtime-configuration--systemjson">Runtime Configuration — <code>system.json</code></h3>
+<p><code>system.json</code> lists core modules the runtime should pre-register: forms, reports, dashboards, query builder definitions, the JSON modules consumed by the <a href="../api/services/modules.service.js"><code>MODULES</code></a> service. Treat it as a static catalogue, not a tunable knob.</p>
+<h3 id="environment-variables">Environment Variables</h3>
+<p>The full vocabulary from <a href="../env_sample">env_sample</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Required</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>NODE_ENV</code></td>
+<td>yes</td>
+<td><code>production</code></td>
+<td>Standard Node env</td>
+</tr>
+<tr>
+<td><code>SERVER_ID</code></td>
+<td>yes</td>
+<td>—</td>
+<td>Unique node id within the cluster</td>
+</tr>
+<tr>
+<td><code>RUN_MODE</code></td>
+<td>no</td>
+<td><code>server</code></td>
+<td>Reserved for future Worker/CLI modes</td>
+</tr>
+<tr>
+<td><code>PORT</code></td>
+<td>no</td>
+<td><code>3000</code></td>
+<td>HTTP port</td>
+</tr>
+<tr>
+<td><code>HOST</code></td>
+<td>no</td>
+<td><code>0.0.0.0</code></td>
+<td>Bind interface</td>
+</tr>
+<tr>
+<td><code>ENC_SALT</code></td>
+<td>no</td>
+<td>—</td>
+<td>Master salt for <code>ENCRYPTER</code> (set in production)</td>
+</tr>
+<tr>
+<td><code>CLUSTER_TOKEN</code></td>
+<td>no</td>
+<td>—</td>
+<td>Shared secret in broker metadata for cluster joining</td>
+</tr>
+<tr>
+<td><code>CLUSTER_CACHE</code></td>
+<td>no</td>
+<td><code>false</code></td>
+<td>If <code>true</code>, enable Redis cacher</td>
+</tr>
+<tr>
+<td><code>CLUSTER_CACHE_TTL</code></td>
+<td>no</td>
+<td><code>60</code></td>
+<td>Cacher TTL in seconds</td>
+</tr>
+<tr>
+<td><code>CORE_LOGGER_LEVEL</code></td>
+<td>no</td>
+<td><code>warn</code></td>
+<td>The single log setting (<code>error</code>/<code>warn</code>/<code>info</code>/<code>debug</code>): console, core logger and Moleculer file logs. Startup always shows at least <code>info</code>; <code>log_boot()</code> lines always show. <code>SYSTEM_LOGGER_LEVEL</code> optionally overrides the file log only</td>
+</tr>
+<tr>
+<td><code>SERVER_BOOT_LOG</code></td>
+<td>no</td>
+<td><code>true</code></td>
+<td>Set to <code>false</code> to mute the startup/lifecycle lines printed via <code>log_boot()</code></td>
+</tr>
+<tr>
+<td><code>TRANSPORTER</code></td>
+<td>yes</td>
+<td>—</td>
+<td>Main transporter URL (<code>redis://</code>, <code>nats://</code>, <code>mqtt://</code>, <code>tcp://</code>)</td>
+</tr>
+<tr>
+<td><code>NAMESPACE</code></td>
+<td>no</td>
+<td><code>default</code></td>
+<td>Main namespace (cluster isolation)</td>
+</tr>
+<tr>
+<td><code>CONFIG_TYPE</code></td>
+<td>no</td>
+<td>—</td>
+<td><code>LOCAL</code> or <code>REMOTE</code></td>
+</tr>
+<tr>
+<td><code>CONFIG_FILE</code></td>
+<td>yes (if CONFIG_TYPE set)</td>
+<td>—</td>
+<td>Path or URL to <code>config.json</code></td>
+</tr>
+<tr>
+<td><code>RATE_LIMIT_WINDOW_MS</code></td>
+<td>no</td>
+<td><code>60000</code></td>
+<td>Distributed rate-limit window</td>
+</tr>
+<tr>
+<td><code>RATE_LIMIT_MAX</code></td>
+<td>no</td>
+<td><code>300</code></td>
+<td>Max requests per identifier per window</td>
+</tr>
+<tr>
+<td><code>SESSION_SECRET</code></td>
+<td>yes in production</td>
+<td>—</td>
+<td>Express session signing key. The server refuses to start in production without it; development falls back to a fixed placeholder</td>
+</tr>
+<tr>
+<td><code>MIGRATION_MODE</code></td>
+<td>no</td>
+<td>—</td>
+<td><code>IMPORT</code> to apply schema, <code>EXPORT</code> to dump current DB</td>
+</tr>
+<tr>
+<td><code>ENABLE_FILE_EDIT</code></td>
+<td>no</td>
+<td><code>false</code></td>
+<td>When <code>true</code>, admins can add, change and delete files under <code>misc/</code> and <code>public/media/</code> through <code>admin.files</code>, <code>admin.apps</code> and <code>admin.media</code></td>
+</tr>
+</tbody></table>
+<h3 id="secrets--keys-management">Secrets / Keys Management</h3>
+<p>Three layers, in priority order:</p>
+<ol>
+<li><strong>Process env</strong> — for high-impact secrets (<code>ENC_SALT</code>, <code>CLUSTER_TOKEN</code>, <code>SESSION_SECRET</code>, DB passwords if you templated them into <code>config.json</code> via env interpolation).</li>
+<li><strong><code>config.json</code></strong> — for less-sensitive shared config. Treat the file as a secret in your secrets manager; do not commit a populated <code>config.json</code> to git.</li>
+<li><strong><code>ENCRYPTER</code></strong> (AES-256-GCM, <a href="../api/helpers/encrypter.js">api/helpers/encrypter.js</a>) — for encrypting payload-level data at rest. Uses <code>ENC_SALT</code> as master secret.</li>
+</ol>
+<p>The <code>KEYMANAGER</code> global is a thin SHA-1-based derivation helper; do not use it as a vault — see §3.1.</p>
+<h3 id="dynamic-config-reloading">Dynamic Config Reloading</h3>
+<p>Three categories of dynamic config:</p>
+<ol>
+<li><strong>Vendors</strong> (<a href="../api/controllers/vendors.js">api/controllers/vendors.js</a>) — reloaded from <code>sys_vendors</code> table.</li>
+<li><strong>Rules</strong> (<a href="../api/helpers/logiksrules.js">api/helpers/logiksrules.js</a>) — read from <code>sys_logiksrules</code> on each <code>processRule</code> call (no in-process cache), so changes apply immediately.</li>
+<li><strong>RBAC policies</strong> (<a href="../api/controllers/rbac.js">api/controllers/rbac.js</a>) — <code>reloadPolicies(ctx)</code> re-reads the policy set.</li>
+</ol>
+<p>Reloading of <code>.env</code>, <code>config.json</code>, or <code>system.json</code> requires a process restart. PM2 <code>pm2 reload</code> performs zero-downtime restarts when run against a cluster-mode app.</p>
+<h3 id="control-center-variables">Control Center Variables</h3>
+<p>Runtime-tunable variables are kept in the database and read through <a href="../api/controllers/settings.js">api/controllers/settings.js</a> and the <code>CTRLCENTER</code> helper (<a href="../api/helpers/ctrlcenter.js">api/helpers/ctrlcenter.js</a>, table <code>lgks_ctrlcenter</code>). The admin services do not expose them yet.</p>
+<hr>
+<h2 id="33-dependency-management">3.3 Dependency Management</h2>
+<h3 id="packages">Packages</h3>
+<p>Server-side dependencies are managed through plain npm. The top-level <a href="../package.json">package.json</a> pins:</p>
+<ul>
+<li><strong>HTTP &amp; security</strong> — <code>express-session</code>, <code>helmet</code>, <code>cookie-parser</code>, <code>cors</code>, <code>multer</code></li>
+<li><strong>Data</strong> — <code>mysql</code>, <code>mysql2</code>, <code>ioredis</code>, <code>connect-redis</code></li>
+<li><strong>Crypto/Auth</strong> — <code>jsonwebtoken</code>, <code>bcrypt</code>, <code>js-sha512</code>, <code>sha1</code>, <code>totp-generator</code></li>
+<li><strong>Templating</strong> — <code>ejs</code>, <code>handlebars</code>, <code>pug</code>, <code>liquidjs</code> (see <a href="13-template-engine.html">Template Engine</a>)</li>
+<li><strong>Utilities</strong> — <code>lodash</code>, <code>moment</code>, <code>uuid</code>, <code>validatorjs</code>, <code>json-rules-engine</code>, <code>xml2js</code></li>
+<li><strong>Logging</strong> — <code>winston</code>, <code>winston-daily-rotate-file</code></li>
+<li><strong>Mail</strong> — <code>nodemailer</code></li>
+<li><strong>Misc</strong> — <code>axios</code>, <code>node-cron</code>, <code>systeminformation</code>, <code>node-fetch</code>, <code>qs</code>, <code>semver</code>, <code>fs-extra</code>, <code>mime-types</code></li>
+</ul>
+<h3 id="shared-modules">Shared Modules</h3>
+<p>Code reuse across microapps happens through globals (see §3.1 → Shared Libraries). To share code between <em>Workers</em>, package the code as a private npm module and <code>npm install</code> it on each Worker; or commit the shared code into a folder loaded by <code>BASEAPP.initializeApplication</code>-style autoloader on Worker startup.</p>
+<h3 id="versioning">Versioning</h3>
+<p>The AppServer&#39;s version is read from <code>package.json</code> and exposed as <code>CONFIG.VERSION</code> and <code>CONFIG.BUILD</code> (dot-stripped). A plugin declares its own version in <code>logiks.json</code> (<code>&quot;version&quot;: &quot;1.0&quot;</code>). The front-end application config carries a separate <code>vers</code> integer in <code>applications.json</code>. The runtime does not enforce inter-plugin version compatibility.</p>
+<h3 id="runtime-resolution">Runtime Resolution</h3>
+<p>When a service action is called via <code>ctx.call(&quot;name.action&quot;, …)</code>:</p>
+<ol>
+<li>Broker registry resolves <code>name</code> to one or more nodes.</li>
+<li>If multiple nodes host the same service, the strategy (<code>RoundRobin</code> by default) picks one.</li>
+<li>If <code>name</code> is local, the call short-circuits to in-process invocation.</li>
+<li>If <code>name</code> is remote, the call is serialised through the transporter and deserialised on the target.</li>
+</ol>
+<p>Circuit breaker, retry, and bulkhead policies apply uniformly (see <a href="../api/server.js#L103-L120">api/server.js:103-120</a>).</p>
+<h3 id="remote-packages">Remote Packages</h3>
+<p>Installing a plugin from a remote registry (npm or custom) without staging files first is a roadmap item. Today installation is file-based: drop the plugin folder into a Worker&#39;s <code>plugins/</code> and (re)start the Worker, which loads it and announces it to the cluster (<a href="04-microapps.html#43-how-a-worker-loads-plugins">§4.3</a>).</p>
+<hr>
+<h2 id="34-controllers--helpers-reference">3.4 Controllers &amp; Helpers Reference</h2>
+<p>The autoloaded globals are the platform&#39;s public API for microapps. This section documents the loading mechanism, the cluster-public protocol, and the catalogue of what&#39;s available today.</p>
+<h3 id="autoload-mechanism">Autoload Mechanism</h3>
+<p>Two folders are scanned at boot by <a href="../api/baseapp.js#L9-L47">api/baseapp.js:9-47</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Becomes</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../api/helpers/">api/helpers/</a></td>
+<td><code>global.&lt;UPPER_NAME&gt;</code></td>
+<td>Filename uppercased; underscores preserved. <code>messaging.js</code> → <code>MESSAGING</code>; <code>_db.js</code> → <code>_DB</code>.</td>
+</tr>
+<tr>
+<td><a href="../api/controllers/">api/controllers/</a></td>
+<td><code>global.&lt;UPPER_NAME&gt;</code></td>
+<td>Same. <code>aicore.js</code> → <code>AICORE</code>; <code>singletonmanager.js</code> → <code>SINGLETONMANAGER</code>.</td>
+</tr>
+</tbody></table>
+<p>Adding a new helper or controller is a single-file operation: drop a <code>.js</code> file in the right folder, restart the process, and the global is available everywhere.</p>
+<p>Each module&#39;s <code>initialize()</code> is called once at boot, in load order. Helpers&#39; return value is ignored. <strong>Controllers may return <code>true</code> from <code>initialize()</code></strong> to mark themselves as cluster-public — the name lands in <code>_ENV.CONTROLLERS_PUBLIC</code>.</p>
+<h3 id="direct-use-same-process">Direct Use (Same Process)</h3>
+<p>Anywhere in framework, controller, helper, service, or microapp code running on the current node — call the method directly on the global. No <code>require</code> needed:</p>
+<pre><code class="language-javascript">// send an email
+await MESSAGING.sendMessage(&quot;you@example.com&quot;, &quot;Hello&quot;, &quot;&lt;p&gt;Hi!&lt;/p&gt;&quot;);
+
+// query the appdb
+const rows = await _DB.db_selectQ(&quot;appdb&quot;, &quot;lgks_users&quot;, &quot;*&quot;, { active: &quot;true&quot; }, {});
+
+// look up an API key
+const info = AUTHKEY.getAPIKeyInfo(req.headers[&quot;x-api-key&quot;], &quot;api&quot;);
+
+// hash a value
+const hash = await ENCRYPTER.generateHash(token);
+
+// send to the AI layer
+const reply = await AICORE.sendMessage(&quot;Summarise this&quot;, null, &quot;support&quot;, {}, ctx);
+</code></pre>
+<h3 id="cluster-wide-use-cross-node">Cluster-Wide Use (Cross-Node)</h3>
+<p>Globals loaded on <em>another</em> Worker are reachable via two actions exposed by <a href="../api/services/system.service.js#L157-L236">api/services/system.service.js:157-236</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>system.helpers</code></td>
+<td><code>{ cmd: &quot;list_helpers&quot; }</code> returns <code>_ENV.HELPERS</code>; <code>{ cmd: &quot;&lt;HELPER&gt;.&lt;method&gt;&quot;, params: [arg1, arg2, ...] }</code> invokes the helper method on the system service&#39;s node.</td>
+</tr>
+<tr>
+<td><code>system.controllers</code></td>
+<td><code>{ cmd: &quot;list_controllers&quot; }</code> returns <code>_ENV.CONTROLLERS_PUBLIC</code>; <code>{ cmd: &quot;&lt;CONTROLLER&gt;.&lt;method&gt;&quot;, params: [...] }</code> invokes a method, <strong>only if</strong> the controller is in <code>CONTROLLERS_PUBLIC</code>.</td>
+</tr>
+</tbody></table>
+<p>Example — calling <code>USERS.getUserInfo</code> from a Worker that doesn&#39;t host <code>users.js</code>:</p>
+<pre><code class="language-javascript">const res = await ctx.call(&quot;system.controllers&quot;, {
+    cmd: &quot;USERS.getUserInfo&quot;,
+    params: [&quot;user-guid-123&quot;]
+});
+// res = { status: &quot;success&quot;, data: { ... } }
+</code></pre>
+<p>The system service is part of the AppServer&#39;s core services, so every Worker can reach it through the broker. This is what &quot;publicly available across all worker nodes&quot; means in practice.</p>
+<p><strong>Prefer direct in-process calls</strong> when the helper/controller is already loaded on your node (it usually is, since both folders ship with every Worker). Reach for <code>system.helpers</code> / <code>system.controllers</code> only when you need to invoke a global that&#39;s specifically deployed on the system-service node.</p>
+<h3 id="initialize-protocol">initialize() Protocol</h3>
+<pre><code class="language-javascript">// api/helpers/myhelper.js — initialize() optional; return value ignored
+module.exports = {
+    initialize: function() {
+        // boot-time setup if needed
+    },
+    doThing: function(args) { /* ... */ }
+};
+</code></pre>
+<pre><code class="language-javascript">// api/controllers/mycontroller.js — return true from initialize() to be cluster-public
+module.exports = {
+    initialize: function() {
+        // boot-time setup if needed
+        return true;        // omit (or return falsy) to stay in-process only
+    },
+    doThing: function(args) { /* ... */ }
+};
+</code></pre>
+<p><code>initialize()</code> may be <code>async</code> — <code>BASEAPP</code> does not await it, but errors are caught and logged.</p>
+<h3 id="helpers-reference">Helpers Reference</h3>
+<p>All helpers in <a href="../api/helpers/">api/helpers/</a> — cluster-reachable through <code>system.helpers</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Helper global</th>
+<th>Purpose</th>
+<th>Common methods</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_DB</code></td>
+<td>MySQL connection pools and query builders</td>
+<td><code>db_selectQ</code>, <code>db_insertQ1</code>, <code>db_updateQ</code>, <code>db_query</code>, <code>db_connection</code></td>
+</tr>
+<tr>
+<td><code>_DBLOGGER</code></td>
+<td>Routes log events to <code>logdb</code> tables</td>
+<td><code>_log(logID, payload, ctx)</code></td>
+</tr>
+<tr>
+<td><code>_HOOKS</code></td>
+<td>Pre/post hooks for DB operations</td>
+<td><code>register</code>, <code>run</code></td>
+</tr>
+<tr>
+<td><code>CACHEMAP</code></td>
+<td>User-scoped Redis namespace abstraction</td>
+<td><code>get</code>, <code>set</code>, <code>clear</code></td>
+</tr>
+<tr>
+<td><code>DATAMODELS</code></td>
+<td>JSON component definition + DB binding</td>
+<td><code>process</code>, <code>validate</code></td>
+</tr>
+<tr>
+<td><code>DBHELPERS</code></td>
+<td>SQL builder utilities</td>
+<td><code>buildWhere</code>, <code>buildJoin</code>, <code>buildOrder</code></td>
+</tr>
+<tr>
+<td><code>DBMIGRATOR</code></td>
+<td>Apply / export schemas from <code>misc/dbschema/</code></td>
+<td><code>startMigration</code>, <code>saveMigrationScript</code>, <code>pluginMigration</code></td>
+</tr>
+<tr>
+<td><code>DBOPS</code></td>
+<td>Stored parameterised query layer</td>
+<td><code>storeQuery</code>, <code>fetchQuery</code>, <code>executeQuery</code></td>
+</tr>
+<tr>
+<td><code>DEBUGGER</code></td>
+<td>Dev-time logging helpers</td>
+<td><code>dump</code>, <code>trace</code></td>
+</tr>
+<tr>
+<td><code>ENCRYPTER</code></td>
+<td>AES-256-GCM + hashing</td>
+<td><code>encrypt</code>, <code>decrypt</code>, <code>generateHash</code></td>
+</tr>
+<tr>
+<td><code>FILES</code></td>
+<td>File system + upload root utilities</td>
+<td><code>read</code>, <code>write</code>, <code>delete</code>, <code>streamFile</code></td>
+</tr>
+<tr>
+<td><code>JSONPROCESSOR</code></td>
+<td>JSON component policy filtering + query binding</td>
+<td><code>process</code>, <code>bindQueries</code></td>
+</tr>
+<tr>
+<td><code>MESSAGING</code></td>
+<td>Outbound email (and registered vendors)</td>
+<td><code>sendMessage</code>, <code>sendEmail</code>, <code>loadDrivers</code></td>
+</tr>
+<tr>
+<td><code>MISC</code></td>
+<td>Grab-bag utilities</td>
+<td><code>getClientIP</code>, <code>generateDefaultDBRecord</code>, <code>clean</code></td>
+</tr>
+<tr>
+<td><code>QUERY</code></td>
+<td>Dynamic SQL query builder</td>
+<td><code>build</code>, <code>parse</code></td>
+</tr>
+<tr>
+<td><code>LOGIKSRULES</code></td>
+<td><code>json-rules-engine</code> integration</td>
+<td><code>processRule(guid, ruleID, facts, addons)</code></td>
+</tr>
+<tr>
+<td><code>TEMPLATES</code></td>
+<td><a href="13-template-engine.html">Template rendering</a></td>
+<td><code>loadTemplate</code>, <code>process</code>, <code>listEngines</code></td>
+</tr>
+<tr>
+<td><code>UNIQUEID</code></td>
+<td>GUID / short id generation</td>
+<td><code>generate</code>, <code>uuid</code>, <code>short</code></td>
+</tr>
+<tr>
+<td><code>URLSHORTNER</code></td>
+<td>Generate and resolve short URLs</td>
+<td><code>shorten</code>, <code>resolve</code></td>
+</tr>
+<tr>
+<td><code>VALIDATIONS</code></td>
+<td>Input validation primitives</td>
+<td><code>validate</code>, <code>addRule</code></td>
+</tr>
+<tr>
+<td><code>WORKERS</code></td>
+<td>Worker thread / child process pool</td>
+<td><code>loadWorker</code>, <code>dispatch</code>, <code>terminate</code></td>
+</tr>
+</tbody></table>
+<h3 id="controllers-reference">Controllers Reference</h3>
+<p>All controllers in <a href="../api/controllers/">api/controllers/</a>. The <strong>Cluster-public</strong> column reflects whether <code>initialize()</code> returns <code>true</code> (and thus whether the controller is reachable via <code>system.controllers</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Controller global</th>
+<th>Cluster-public</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ABAC</code></td>
+<td>✅</td>
+<td>Attribute-based policy decisions (<code>checkPolicy</code>, <code>filterResults</code>)</td>
+</tr>
+<tr>
+<td><code>AICORE</code></td>
+<td>✅</td>
+<td>AI Layer — personas/agents, agent loop, tasks. See <a href="09-ai-layer.html">§9</a>.</td>
+</tr>
+<tr>
+<td><code>APIBOX</code></td>
+<td>✅</td>
+<td>Outbound API calls from stored definitions (<code>sys_apibox</code>), sent via a provider, with mock + response caching</td>
+</tr>
+<tr>
+<td><code>APPLICATION</code></td>
+<td>❌</td>
+<td>App metadata loader (consumed by <code>application.service.js</code>)</td>
+</tr>
+<tr>
+<td><code>AUTHFEDERATED</code></td>
+<td>✅</td>
+<td>Federated SSO engine catalogue + login response processing</td>
+</tr>
+<tr>
+<td><code>AUTHKEY</code></td>
+<td>❌</td>
+<td>API key lookups and IP whitelist checks</td>
+</tr>
+<tr>
+<td><code>AUTHLOGIN</code></td>
+<td>❌</td>
+<td>Local + federated login flows</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS</code></td>
+<td>❌</td>
+<td><code>node-cron</code> job scheduler (singleton-elected)</td>
+</tr>
+<tr>
+<td><code>ENV</code></td>
+<td>✅</td>
+<td>Environment variables loader (<code>loadEnvironment</code>)</td>
+</tr>
+<tr>
+<td><code>GEOFENCES</code></td>
+<td>✅</td>
+<td>Spatial fence checks via MySQL spatial functions</td>
+</tr>
+<tr>
+<td><code>KEYMANAGER</code></td>
+<td>❌</td>
+<td>Minimal symmetric-secret derivation (<code>getKey</code>)</td>
+</tr>
+<tr>
+<td><code>NAVIGATOR</code></td>
+<td>✅</td>
+<td>Builds filtered navigation menus per user / device</td>
+</tr>
+<tr>
+<td><code>PROVIDERS</code></td>
+<td>✅</td>
+<td>Remote server registry (<code>sys_providers</code>) + control calls (health, restart, ...)</td>
+</tr>
+<tr>
+<td><code>RBAC</code></td>
+<td>✅</td>
+<td>Role / scope policy evaluation</td>
+</tr>
+<tr>
+<td><code>SETTINGS</code></td>
+<td>✅</td>
+<td>Persistent settings store (per-user / per-app / global)</td>
+</tr>
+<tr>
+<td><code>SINGLETONMANAGER</code></td>
+<td>✅</td>
+<td>Redis-backed cluster-singleton election</td>
+</tr>
+<tr>
+<td><code>TENANT</code></td>
+<td>❌</td>
+<td>Tenant resolution + federated tenant mapping</td>
+</tr>
+<tr>
+<td><code>UPLOADS</code></td>
+<td>❌</td>
+<td>Multer upload handlers + file move utilities</td>
+</tr>
+<tr>
+<td><code>USERS</code></td>
+<td>✅</td>
+<td>User CRUD, federated user resolution</td>
+</tr>
+<tr>
+<td><code>VENDORS</code></td>
+<td>❌</td>
+<td>Third-party integration registry (<code>sys_vendors</code>)</td>
+</tr>
+<tr>
+<td><code>WEBHOOKS</code></td>
+<td>❌</td>
+<td>Inbound webhook reception + logging</td>
+</tr>
+</tbody></table>
+<h3 id="discoverability-at-runtime">Discoverability at Runtime</h3>
+<p>A microapp running on any Worker can introspect the cluster-public surface dynamically:</p>
+<pre><code class="language-javascript">// list all helpers reachable through system.helpers
+const helpers = await ctx.call(&quot;system.helpers&quot;, { cmd: &quot;list_helpers&quot;, params: [] });
+// helpers.data = [&quot;_DB&quot;, &quot;_DBLOGGER&quot;, &quot;MESSAGING&quot;, &quot;ENCRYPTER&quot;, ...]
+
+// list cluster-public controllers
+const ctrls = await ctx.call(&quot;system.controllers&quot;, { cmd: &quot;list_controllers&quot;, params: [] });
+// ctrls.data = [&quot;APIBOX&quot;, &quot;AUTHFEDERATED&quot;, &quot;ENV&quot;, &quot;GEOFENCES&quot;, &quot;NAVIGATOR&quot;, ...]
+</code></pre>
+<p>This is also useful for AICore&#39;s tool catalog when AI agents need to know what platform capabilities they can invoke.</p>
+<h3 id="adding-your-own-globals">Adding Your Own Globals</h3>
+<p>To extend the platform with a custom helper or controller:</p>
+<ol>
+<li>Drop the file in <a href="../api/helpers/">api/helpers/</a> (for utilities / data plumbing) or <a href="../api/controllers/">api/controllers/</a> (for capabilities you may want exposed cluster-wide).</li>
+<li>Export an object — typically with an <code>initialize()</code> plus methods.</li>
+<li>For a controller, <strong><code>return true</code> from <code>initialize()</code> if you want it dispatchable via <code>system.controllers</code></strong> from other nodes.</li>
+<li>Restart the process. Your global (<code>MYHELPER</code>, <code>MYCONTROLLER</code>) is now available everywhere.</li>
+</ol>
+<p>Keep these globals <strong>stateless or singleton-protected</strong>. Long-lived state in a global is replicated independently per node — if cluster-coherent state is needed, store it in Redis / MySQL, or wrap the long-lived task with <code>SINGLETONMANAGER.initiateSingleton(...)</code>.</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="04-microapps.html">§4 MicroApp / Plugin</a> — the developer-facing chapter on what a microapp actually is and how to build one.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="02-getting-started.html"><span>← Previous</span><strong>2. Getting Started</strong></a><a class="pn next" href="04-microapps.html"><span>Next →</span><strong>4. MicroApp / Plugin</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#31-application-structure">3.1 Application Structure</a></li><li class="lvl3"><a href="#appserver-gateway-layout">AppServer (Gateway) Layout</a></li><li class="lvl3"><a href="#worker-layout">Worker Layout</a></li><li class="lvl3"><a href="#module-structure">Module Structure</a></li><li class="lvl3"><a href="#shared-libraries">Shared Libraries</a></li><li class="lvl3"><a href="#config-files">Config Files</a></li><li class="lvl3"><a href="#environment">Environment</a></li><li class="lvl3"><a href="#control-layer">Control Layer</a></li><li class="lvl3"><a href="#key-manager">Key Manager</a></li><li class="lvl2"><a href="#32-configuration-system">3.2 Configuration System</a></li><li class="lvl3"><a href="#global-configuration--configjson">Global Configuration — config.json</a></li><li class="lvl3"><a href="#worker-configuration">Worker Configuration</a></li><li class="lvl3"><a href="#runtime-configuration--systemjson">Runtime Configuration — system.json</a></li><li class="lvl3"><a href="#environment-variables">Environment Variables</a></li><li class="lvl3"><a href="#secrets--keys-management">Secrets / Keys Management</a></li><li class="lvl3"><a href="#dynamic-config-reloading">Dynamic Config Reloading</a></li><li class="lvl3"><a href="#control-center-variables">Control Center Variables</a></li><li class="lvl2"><a href="#33-dependency-management">3.3 Dependency Management</a></li><li class="lvl3"><a href="#packages">Packages</a></li><li class="lvl3"><a href="#shared-modules">Shared Modules</a></li><li class="lvl3"><a href="#versioning">Versioning</a></li><li class="lvl3"><a href="#runtime-resolution">Runtime Resolution</a></li><li class="lvl3"><a href="#remote-packages">Remote Packages</a></li><li class="lvl2"><a href="#34-controllers--helpers-reference">3.4 Controllers &amp; Helpers Reference</a></li><li class="lvl3"><a href="#autoload-mechanism">Autoload Mechanism</a></li><li class="lvl3"><a href="#direct-use-same-process">Direct Use (Same Process)</a></li><li class="lvl3"><a href="#cluster-wide-use-cross-node">Cluster-Wide Use (Cross-Node)</a></li><li class="lvl3"><a href="#initialize-protocol">initialize() Protocol</a></li><li class="lvl3"><a href="#helpers-reference">Helpers Reference</a></li><li class="lvl3"><a href="#controllers-reference">Controllers Reference</a></li><li class="lvl3"><a href="#discoverability-at-runtime">Discoverability at Runtime</a></li><li class="lvl3"><a href="#adding-your-own-globals">Adding Your Own Globals</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

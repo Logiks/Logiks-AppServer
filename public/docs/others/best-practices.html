@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logiks Best Practices Guide · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="logiks-best-practices-guide">Logiks Best Practices Guide</h1>
+<hr>
+<h1 id="platform-design-principles">Platform Design Principles</h1>
+<h2 id="1-configuration-over-customization">1. Configuration Over Customization</h2>
+<p>Prefer:</p>
+<pre><code>Configuration
+Metadata
+Rules Engine
+Workflow Engine
+</code></pre>
+<p>Before:</p>
+<pre><code>Custom Coding
+</code></pre>
+<hr>
+<h2 id="2-reuse-first">2. Reuse First</h2>
+<p>Before creating:</p>
+<ul>
+<li>APIs</li>
+<li>Components</li>
+<li>Services</li>
+<li>Widgets</li>
+</ul>
+<p>Search platform repository.</p>
+<hr>
+<h2 id="3-build-microapps">3. Build MicroApps</h2>
+<p>Avoid Monoliths.</p>
+<p>Design:</p>
+<pre><code>Customer
+Collections
+Payments
+Reports
+Notifications
+</code></pre>
+<p>as independent modules.</p>
+<hr>
+<h2 id="4-api-first-development">4. API First Development</h2>
+<p>Every feature should expose APIs.</p>
+<p>Benefits:</p>
+<ul>
+<li>Reuse</li>
+<li>Mobile Apps</li>
+<li>Third Party Integrations</li>
+<li>AI Agents</li>
+</ul>
+<hr>
+<h2 id="5-metadata-driven-design">5. Metadata Driven Design</h2>
+<p>Store:</p>
+<ul>
+<li>Forms</li>
+<li>Workflows</li>
+<li>Rules</li>
+<li>Dashboards</li>
+</ul>
+<p>as metadata.</p>
+<p>Avoid hardcoding.</p>
+<hr>
+<h2 id="6-security-by-default">6. Security by Default</h2>
+<p>Always:</p>
+<ul>
+<li>Encrypt Secrets</li>
+<li>Hash Passwords</li>
+<li>Use HTTPS</li>
+<li>Validate Input</li>
+<li>Audit Actions</li>
+</ul>
+<hr>
+<h2 id="7-event-driven-thinking">7. Event Driven Thinking</h2>
+<p>Use events:</p>
+<pre><code>CustomerCreated
+PaymentReceived
+CollectionAssigned
+</code></pre>
+<p>instead of tight coupling.</p>
+<hr>
+<h2 id="8-observability-first">8. Observability First</h2>
+<p>Every service should have:</p>
+<ul>
+<li>Logging</li>
+<li>Metrics</li>
+<li>Tracing</li>
+<li>Audit Trails</li>
+</ul>
+<hr>
+<h2 id="9-backward-compatibility">9. Backward Compatibility</h2>
+<p>Never break:</p>
+<ul>
+<li>APIs</li>
+<li>Database Contracts</li>
+<li>Integration Contracts</li>
+</ul>
+<p>without versioning.</p>
+<hr>
+<h2 id="10-automate-everything">10. Automate Everything</h2>
+<p>Automate:</p>
+<ul>
+<li>Build</li>
+<li>Testing</li>
+<li>Security Scanning</li>
+<li>Deployment</li>
+<li>Monitoring</li>
+</ul>
+<hr>
+<h1 id="logiks-developer-working-model">Logiks Developer Working Model</h1>
+<h3 id="design">Design</h3>
+<pre><code>Requirement
+→ Architecture
+→ Review
+</code></pre>
+<h3 id="build">Build</h3>
+<pre><code>Develop
+→ Self Test
+→ Code Review
+</code></pre>
+<h3 id="validate">Validate</h3>
+<pre><code>Unit Test
+→ Functional Test
+→ UAT
+</code></pre>
+<h3 id="release">Release</h3>
+<pre><code>Deploy
+→ Smoke Test
+→ Monitoring
+</code></pre>
+<h3 id="support">Support</h3>
+<pre><code>Monitor
+→ Incident
+→ RCA
+→ Improvement
+</code></pre>
+<hr>
+<h1 id="logiks-golden-rules">Logiks Golden Rules</h1>
+<ol>
+<li>Never modify production directly.</li>
+<li>Everything must be version controlled.</li>
+<li>Every change must be traceable.</li>
+<li>Every API must be secured.</li>
+<li>Every release must be reversible.</li>
+<li>Every module must be documented.</li>
+<li>Every feature must be testable.</li>
+<li>Reuse before build.</li>
+<li>Configuration before coding.</li>
+<li>Automation before manual effort.</li>
+</ol>
+</article>
+    <nav class="prevnext"><span class="pn empty"></span><a class="pn next" href="../others/critical-thinking.html"><span>Next →</span><strong>Critical Thinking in the Logiks Framework</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-configuration-over-customization">1. Configuration Over Customization</a></li><li class="lvl2"><a href="#2-reuse-first">2. Reuse First</a></li><li class="lvl2"><a href="#3-build-microapps">3. Build MicroApps</a></li><li class="lvl2"><a href="#4-api-first-development">4. API First Development</a></li><li class="lvl2"><a href="#5-metadata-driven-design">5. Metadata Driven Design</a></li><li class="lvl2"><a href="#6-security-by-default">6. Security by Default</a></li><li class="lvl2"><a href="#7-event-driven-thinking">7. Event Driven Thinking</a></li><li class="lvl2"><a href="#8-observability-first">8. Observability First</a></li><li class="lvl2"><a href="#9-backward-compatibility">9. Backward Compatibility</a></li><li class="lvl2"><a href="#10-automate-everything">10. Automate Everything</a></li><li class="lvl3"><a href="#design">Design</a></li><li class="lvl3"><a href="#build">Build</a></li><li class="lvl3"><a href="#validate">Validate</a></li><li class="lvl3"><a href="#release">Release</a></li><li class="lvl3"><a href="#support">Support</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

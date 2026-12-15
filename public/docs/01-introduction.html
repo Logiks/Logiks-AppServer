@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Introduction · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="1-introduction">1. Introduction</h1>
+<blockquote>
+<p>For app developers building on Logiks, platform engineers operating it, and architects evaluating it. Later chapters split by role.</p>
+</blockquote>
+<hr>
+<h2 id="11-what-is-logiks">1.1 What is Logiks?</h2>
+<h3 id="framework-overview">Framework Overview</h3>
+<p><strong>Logiks Microapps AppServer</strong> is a Node.js framework for running many small applications — <em>microapps</em> — on one self-orchestrating runtime. Each microapp is developed, packaged, and deployed on its own, but shares a common substrate for authentication, data access, eventing, file handling, and UI rendering.</p>
+<p>Underneath sits a clustered service layer, the <strong>MicroApp Runtime</strong>, which handles service discovery, transport, and clustering. On top of it Logiks adds the things an enterprise IT team needs to host dozens of internal apps without running a microservice platform to do it: multi-tenancy, RBAC, federated auth, a rule engine, a webhook gateway, a page renderer, and a singleton coordinator.</p>
+<h3 id="an-ai-first-platform">An AI-First Platform</h3>
+<p>Logiks treats AI as a tier of the architecture rather than a bolt-on. The 4th tier — <strong>AICore</strong> — is where agentic capability lives, and other tiers and microapps depend on it.</p>
+<pre><code>Microapps (domain solutions — define personas/agents, contribute tools)
+        │ AICORE.sendMessage / runAgent / queueAgentRun / tasks.create / …
+        ▼
+AICore  (api/controllers/aicore.js)   ← Tier 4
+        · Personas/Agents · Agent loop · Tool calling (MCP) · Tasks · Memory
+        │ engine.sendMessage
+        ▼
+Engine  (Claude, OpenAI implemented; LogiksAI wired; Ollama as adapter)
+        │ calls
+        ▼
+Hosted or local LLM service
+</code></pre>
+<ul>
+<li><strong>AppServer</strong> runs the classic three tiers — UI rendering (T1), business logic and the broker (T2), data/storage (T3) — and hosts the new T4.</li>
+<li><strong>AICore</strong> (Tier 4) is the agentic layer: persona/agent registries, the tool-calling agent loop, task scheduling, conversation memory, and resilience (retry/fallback/circuit breaker).</li>
+<li><strong>AIEngine</strong> (<a href="../api/controllers/aicore/engines/aiengine.js">api/controllers/aicore/engines/aiengine.js</a>) is the provider contract; concrete engines (Claude and OpenAI fully implemented, LogiksAI wired with an unconfirmed wire format, Ollama not yet written) sit beside it.</li>
+<li><strong>Microapps</strong> consume AICore by defining personas/agents and contribute tools as ordinary broker actions; they don&#39;t rebuild the agentic stack.</li>
+</ul>
+<p>What runs today is substantial: a microapp defines a persona + agent, calls <code>AICORE.runAgent</code>/<code>sendMessage</code>, and gets a real multi-turn tool-calling loop with history, retries, and engine fallback. Background/recurring work goes through <code>AICORE.tasks</code>. The piece still open is semantic/vector memory — the retrieval backend behind RAG is a stub. <a href="09-ai-layer.html">§9 AI Layer</a> tracks exactly what&#39;s built versus what&#39;s open.</p>
+<h3 id="distributed-by-nature">Distributed By Nature</h3>
+<p>A Logiks deployment is rarely one process. The AppServer in this repository is one node — the <strong>Gateway</strong> — and additional <strong>Worker</strong> nodes (from the <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a> boilerplate) join the cluster over the transporter to host more microapps. Nodes discover each other automatically, share a Redis cache and a MySQL data tier, and elect singleton leaders for work that must run once, such as background jobs and migrations.</p>
+<h3 id="design-principles">Design Principles</h3>
+<ol>
+<li><strong>A microapp is a unit of business capability, not a service.</strong> Packaging happens at the app level — UI, server logic, routes, schema — not the function level.</li>
+<li><strong>Convention where it can be, contracts where it must be.</strong> Directory layout and globals are convention; auth tokens, RBAC scopes, and DB schemas are formal contracts.</li>
+<li><strong>The framework owns orchestration.</strong> Service discovery, circuit-breaking, bulkheading, rate-limiting, and leader election are the platform&#39;s job, not the operator&#39;s.</li>
+<li><strong>Globals are the public API of the runtime.</strong> Every file in <a href="../api/helpers/">api/helpers/</a> and <a href="../api/controllers/">api/controllers/</a> loads as an uppercase global on every node (<code>MESSAGING</code>, <code>_DB</code>, <code>AUTHKEY</code>, <code>ENCRYPTER</code>, <code>AICORE</code>, …). Microapps call them directly. Helpers are reachable cluster-wide through <code>system.helpers</code>; controllers that return <code>true</code> from <code>initialize()</code> are reachable through <code>system.controllers</code>. Full reference: <a href="03-framework-fundamentals.html#34-controllers--helpers-reference">§3.4</a>.</li>
+<li><strong>Multi-tenancy is the default.</strong> Every request resolves a tenant via domain → app mapping before authorization runs.</li>
+</ol>
+<h3 id="why-logiks-exists">Why Logiks Exists</h3>
+<p>Enterprises accumulate applications faster than they can rationalise them. Each one tends to bring its own auth, its own DB conventions, its own deployment story, its own front-end stack. Logiks exists to fold that sprawl into one runtime, one auth surface, one data tier, and one operator playbook, with many microapps on top. The aim is to make the marginal cost of the next app close to zero, while the runtime handles horizontal and vertical scaling, so developers can spend their time on the business problem instead of the production plumbing around it.</p>
+<h3 id="core-architecture-overview">Core Architecture Overview</h3>
+<pre><code>┌──────────────────────────────────────────────────────────────────────┐
+│  AppServer (Gateway) — this repo                                      │
+│  ┌─────────────────────────────────────────────────────────────────┐ │
+│  │ Main ServiceBroker                                              │ │
+│  │  · API Gateway (5 route groups: /, /webhooks, /pages,           │ │
+│  │       /api/public, /api)                                        │ │
+│  │  · Auth (JWT / API key / S2S / Time-Limited / Federated)        │ │
+│  │  · Tenant resolver, RBAC, rate limiter, geofence guard          │ │
+│  └─────────────────────────────────────────────────────────────────┘ │
+│       │ Transporter (Redis / NATS / MQTT / TCP)                       │
+└───────┼──────────────────────────────────────────────────────────────┘
+        │
+   ┌────┴─────┐    ┌──────────┐    ┌──────────┐
+   │ Worker 1 │    │ Worker 2 │ …  │ Worker N │   ← Logiks-Microapps-Worker-NodeJS
+   │ plugins/ │    │ plugins/ │    │ plugins/ │     instances
+   └──────────┘    └──────────┘    └──────────┘
+        │              │               │
+        └────────┬─────┴──────┬────────┘
+                 ▼            ▼
+            ┌────────┐   ┌─────────┐
+            │ Redis  │   │  MySQL  │   (appdb + logdb)
+            └────────┘   └─────────┘
+</code></pre>
+<p>The Gateway terminates HTTP; Workers host microapps. A service published by any node is callable from any other node through the broker, so an HTTP request lands on the Gateway and fans out to Workers without the caller knowing where the code runs.</p>
+<h3 id="key-features">Key Features</h3>
+<ul>
+<li><strong>Self-orchestrating cluster</strong> — circuit breakers, bulkheads, retry policies, and heartbeats configured at the broker level (<a href="../api/server.js#L80-L180">api/server.js:80-180</a>).</li>
+<li><strong>Distributed rate limiting</strong> — per-identifier Redis counters, configurable per route (<a href="../api/server.js#L1242-L1281">api/server.js:1242-1281</a>).</li>
+<li><strong>Multi-strategy authentication</strong> — JWT bearer, API key, server-to-server token, time-limited token, federated SSO.</li>
+<li><strong>Tenant-aware RBAC</strong> — scopes evaluated against <code>${tenantId}:${scope}</code> patterns with wildcards (<a href="../api/server.js#L1213-L1237">api/server.js:1213-1237</a>).</li>
+<li><strong>Hot-pluggable microapps</strong> — a microapp is a folder with a <code>logiks.json</code> manifest in a Worker&#39;s <code>plugins/</code>; the Worker loads it on start and announces it to the cluster, no AppServer restart needed (<a href="04-microapps.html">§4</a>).</li>
+<li><strong>Two databases by design</strong> — <code>appdb</code> for operational data, <code>logdb</code> for audit and security logs, with independent retention.</li>
+<li><strong>Rule engine</strong> — <code>json-rules-engine</code> behind the <code>LOGIKSRULES</code> global for declarative business rules.</li>
+<li><strong>Webhook gateway</strong> — inbound endpoints with logging and IP whitelisting.</li>
+<li><strong>Page rendering</strong> — file-based EJS/HTML templates under <code>/pages</code> with per-app theme overrides.</li>
+<li><strong>Singleton coordinator</strong> — Redis-backed leader election so cluster-wide tasks (cron, migrations) run exactly once.</li>
+</ul>
+<h3 id="compared-to-a-monolith">Compared to a Monolith</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Monolith</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment unit</td>
+<td>Whole app</td>
+<td>One microapp</td>
+</tr>
+<tr>
+<td>Internal coupling</td>
+<td>Code-level imports</td>
+<td>Action calls + events</td>
+</tr>
+<tr>
+<td>Independent scaling</td>
+<td>No</td>
+<td>Yes (per Worker)</td>
+</tr>
+<tr>
+<td>Operational complexity</td>
+<td>Low</td>
+<td>Low — orchestration is built in</td>
+</tr>
+<tr>
+<td>Failure isolation</td>
+<td>App-wide</td>
+<td>Microapp-bounded</td>
+</tr>
+</tbody></table>
+<p>You get modularity and independent deployment without standing up a microservice platform to support it.</p>
+<h3 id="compared-to-microservices">Compared to Microservices</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Microservices (K8s)</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Discovery</td>
+<td>Service mesh / DNS</td>
+<td>MicroApp Runtime registry</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>HPA + cluster autoscaler</td>
+<td>Per-Worker process model</td>
+</tr>
+<tr>
+<td>Auth/RBAC</td>
+<td>Sidecar / API gateway</td>
+<td>Built-in</td>
+</tr>
+<tr>
+<td>Circuit breaker / retries</td>
+<td>Service mesh</td>
+<td>Broker config</td>
+</tr>
+<tr>
+<td>Observability glue</td>
+<td>Operator&#39;s job</td>
+<td>Framework defaults</td>
+</tr>
+</tbody></table>
+<p>The cluster benefits — discovery, isolation, scaling, resilience — come without Kubernetes or a mesh to operate.</p>
+<h3 id="compared-to-plugin-platforms-october-cms-wordpress">Compared to Plugin Platforms (October CMS, WordPress)</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Classic plugin platform</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Plugin lifetime</td>
+<td>Process-local</td>
+<td>Cluster-wide</td>
+</tr>
+<tr>
+<td>Plugin isolation</td>
+<td>Shared memory</td>
+<td>Process/node boundary</td>
+</tr>
+<tr>
+<td>Multi-host</td>
+<td>Sticky session or replication</td>
+<td>Native</td>
+</tr>
+<tr>
+<td>Inter-plugin calls</td>
+<td>In-process function call</td>
+<td>Runtime action (local or remote)</td>
+</tr>
+<tr>
+<td>Hot reload</td>
+<td>Usually</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p>Plugins in legacy platforms share one process. Logiks microapps spread across nodes and still address each other by service name.</p>
+<h3 id="compared-to-nodejs-frameworks-nestjs-moleculer-strapi">Compared to Node.js Frameworks (NestJS, Moleculer, Strapi)</h3>
+<p>The Node.js ecosystem has strong frameworks, but most target <em>one application</em>. Logiks targets <em>many</em>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>NestJS</th>
+<th>Moleculer (alone)</th>
+<th>Strapi</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Primary unit</td>
+<td>One app, many modules</td>
+<td>One node, many services</td>
+<td>One CMS, many plugins</td>
+<td>One cluster, many microapps</td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>DIY (paid)</td>
+<td>First-class (domain → appid → tenant)</td>
+</tr>
+<tr>
+<td>Auth / RBAC</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>Built-in (content)</td>
+<td>Built-in, tenant-aware</td>
+</tr>
+<tr>
+<td>Service discovery</td>
+<td>DIY</td>
+<td>Native</td>
+<td>N/A (single process)</td>
+<td>Native</td>
+</tr>
+<tr>
+<td>Distributed runtime</td>
+<td>DIY (opt-in module)</td>
+<td>Native</td>
+<td>Vertical scale</td>
+<td>Native (any Worker callable from any other)</td>
+</tr>
+<tr>
+<td>Opinionated stack</td>
+<td>Light (DI + decorators)</td>
+<td>Light (transport + actions)</td>
+<td>Heavy (CMS-first)</td>
+<td>Heavy (apps + tenancy + RBAC + rules + pages)</td>
+</tr>
+<tr>
+<td>Plugin model</td>
+<td>Modules</td>
+<td>Services</td>
+<td>Strapi plugins (process-local)</td>
+<td>Microapps (cluster-wide, hot-pluggable)</td>
+</tr>
+</tbody></table>
+<p>NestJS wins for a single well-structured app; Moleculer alone for microservices where you bring your own stack; Strapi for content-first APIs. Logiks pulls a clustered runtime and an enterprise IT stack under one auth / data / eventing / RBAC surface, and adds the multi-microapp deployment model on top.</p>
+<h3 id="compared-to-python-multi-app-frameworks-django-frappe-fastapi">Compared to Python Multi-App Frameworks (Django, Frappe, FastAPI)</h3>
+<p>Django (project + many apps) and Frappe (multi-app, multi-tenant, IT-focused) are the closest analogues; FastAPI is a peer to Express.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Django</th>
+<th>Frappe</th>
+<th>FastAPI</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Apps per process</td>
+<td>Many (one project)</td>
+<td>Many</td>
+<td>One (or composed)</td>
+<td>Many (per Worker, replicated)</td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td>DIY / <code>django-tenants</code></td>
+<td>First-class</td>
+<td>DIY</td>
+<td>First-class</td>
+</tr>
+<tr>
+<td>Cluster-native</td>
+<td>Workers behind LB</td>
+<td>Limited</td>
+<td>Uvicorn workers</td>
+<td>Native (broker + transporter)</td>
+</tr>
+<tr>
+<td>Data layer</td>
+<td>Django ORM</td>
+<td>DocType + MariaDB</td>
+<td>DIY (SQLAlchemy)</td>
+<td>DB layer with JSON</td>
+</tr>
+<tr>
+<td>Admin UI</td>
+<td>Built-in</td>
+<td>Built-in (Desk)</td>
+<td>None</td>
+<td>AdminCP microapp</td>
+</tr>
+<tr>
+<td>Background jobs</td>
+<td><code>celery</code> (external)</td>
+<td>Built-in scheduler</td>
+<td>DIY</td>
+<td>Built-in (<code>AUTOJOBS</code> + singleton)</td>
+</tr>
+<tr>
+<td>Hot reload of apps</td>
+<td>No</td>
+<td>Limited</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>AI layer</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>Tier 4 (<code>AICORE</code>)</td>
+</tr>
+</tbody></table>
+<p>Django suits content-rich apps with one mature ORM + admin; Frappe suits ERP-style IT where DocType fits. Frappe is the nearest peer; Logiks differs by being distributed and broker-mediated rather than a monolith with a scheduler.</p>
+<h3 id="compared-to-go-microservice-frameworks-go-micro-kratos-encore">Compared to Go Microservice Frameworks (Go-Micro, Kratos, Encore)</h3>
+<p>Go&#39;s ecosystem leans toward service toolkits rather than multi-app platforms.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Go-Micro</th>
+<th>Kratos</th>
+<th>Encore</th>
+<th>Logiks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Primary unit</td>
+<td>Services</td>
+<td>Services</td>
+<td>Services</td>
+<td>Microapps (services + UI + data + i18n)</td>
+</tr>
+<tr>
+<td>Service discovery</td>
+<td>etcd / consul / mDNS</td>
+<td>etcd / consul</td>
+<td>Built-in</td>
+<td>Built-in (runtime registry)</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>gRPC + brokers</td>
+<td>gRPC</td>
+<td>gRPC / HTTP</td>
+<td>Pluggable (Redis / NATS / MQTT / TCP)</td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>First-class</td>
+</tr>
+<tr>
+<td>Auth / RBAC</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>Managed</td>
+<td>Built-in</td>
+</tr>
+<tr>
+<td>UI / pages</td>
+<td>None</td>
+<td>None</td>
+<td>None</td>
+<td>Built-in (<code>/pages</code>, EJS, themes)</td>
+</tr>
+<tr>
+<td>Background jobs</td>
+<td>DIY</td>
+<td>DIY</td>
+<td>Built-in</td>
+<td>Built-in</td>
+</tr>
+<tr>
+<td>AI layer</td>
+<td>None</td>
+<td>None</td>
+<td>None</td>
+<td>Tier 4</td>
+</tr>
+<tr>
+<td>Performance ceiling</td>
+<td>Higher (Go)</td>
+<td>Higher (Go)</td>
+<td>Higher (Go)</td>
+<td>Lower (Node.js)</td>
+</tr>
+<tr>
+<td>Operational maturity</td>
+<td>High</td>
+<td>High</td>
+<td>Managed</td>
+<td>Moderate (younger)</td>
+</tr>
+</tbody></table>
+<p>Go frameworks compete on raw service throughput and operability; Logiks competes on app-level cohesion and multi-tenant business semantics. Where you need Go&#39;s performance, a specialised Worker can front Go services on the same cluster — the substrate at one layer doesn&#39;t lock the others.</p>
+<h3 id="what-logiks-is-not">What Logiks Is Not</h3>
+<ol>
+<li><strong>Not a general-purpose web framework.</strong> For a single Express app, reach for something lighter. Logiks pays off when you have many microapps sharing infrastructure.</li>
+<li><strong>Not a Kubernetes replacement.</strong> It orchestrates microapps inside its own runtime; it doesn&#39;t aim to replace K8s for container orchestration.</li>
+<li><strong>Not a standalone agent toolkit.</strong> AICore is part of the platform (Tier 4), but the deep agent tooling — vector stores, prompt pipelines, multi-agent control — lives behind AICore&#39;s interfaces, and much of it is still being built (<a href="09-ai-layer.html">§9</a>). You consume AICore; you don&#39;t assemble an agent runtime yourself.</li>
+</ol>
+<hr>
+<h2 id="12-core-concepts">1.2 Core Concepts</h2>
+<h3 id="microapp-plugin">MicroApp (Plugin)</h3>
+<p>A microapp is a folder with a <code>logiks.json</code> manifest, placed in a Worker&#39;s <code>plugins/</code> directory. The folder name is its identity. It holds the server logic (<code>api.js</code>), the HTTP routes and event subscriptions (<code>routes.json</code>), UI definitions (<code>forms/</code>, <code>reports/</code>, <code>dashboards/</code>, <code>pages/</code>, <code>component/</code>, <code>menu/</code>), and its own DB schema (<code>dbschema/</code>). A Worker discovers and loads every such folder on startup, and the microapp becomes callable across the cluster. <em>Microapp</em> and <em>plugin</em> mean the same thing here. Full anatomy: <a href="04-microapps.html">§4</a>.</p>
+<p>This is distinct from the AppServer&#39;s <em>application</em> config (<code>misc/applications.json</code> + the <code>lgks_domains</code> table), which describes a front-end app — its branding, theme, login screen, and the domain it answers on. An application config points a domain at a UI shell; a plugin is the capability behind it. The two are configured separately.</p>
+<h3 id="worker">Worker</h3>
+<p>A long-lived Node.js process that hosts microapps. The AppServer in this repo is a <strong>Gateway</strong> Worker — it terminates HTTP and routes requests to actions, which may run on this node or another. The <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a> boilerplate produces additional Workers that join the cluster purely to run microapp logic.</p>
+<h3 id="microapp-server--gateway">MicroApp Server / Gateway</h3>
+<p>The <strong>MicroApp Server</strong> is the public face of a cluster: a Worker configured as a <strong>Gateway</strong>. It terminates HTTP, applies CORS / Helmet / session middleware, resolves the requesting domain to its application config (via <code>lgks_domains</code> and <code>applications.json</code>), authenticates the caller (JWT / API key / S2S / TL / federated SSO), authorizes through tenant-aware RBAC, rate-limits, and dispatches to the matching action — locally if the target lives here, or across the transporter to the Worker that hosts it.</p>
+<p>The Gateway also hosts the platform services (<code>auth</code>, <code>webhooks</code>, <code>pages</code>, <code>admin.*</code>, <code>developers.*</code>, <code>system</code>, <code>tenant</code>) that every microapp leans on. In a clustered deployment, several Gateway replicas can sit behind a load balancer; sessions and rate-limit counters live in Redis, so any replica can serve any request. Implementation: <a href="../api/server.js">api/server.js</a>, where the gateway service is created at <a href="../api/server.js#L194">line 194</a> and exposes five route groups (<code>/</code>, <code>/webhooks</code>, <code>/pages</code>, <code>/api/public</code>, <code>/api</code>).</p>
+<p>Behind the Gateway sit the other Worker flavours (see <a href="05-workers.html">§5 Workers</a>):</p>
+<ul>
+<li><strong>Runtime</strong> — hosts microapp code; no public HTTP.</li>
+<li><strong>Cluster</strong> — coordination and singleton tasks (jobs, migrations).</li>
+<li><strong>Specialized</strong> — purpose-built (search index, AI inference, heavy compute).</li>
+</ul>
+<h3 id="contract">Contract</h3>
+<p>The formal interface a microapp exposes:</p>
+<ul>
+<li><strong>Formal</strong> — action parameter schemas, DB table schemas under <a href="../misc/dbschema/">misc/dbschema/</a>, JWT/scope shapes, webhook payload definitions.</li>
+<li><strong>Conventional</strong> — directory layout, naming patterns, event names, and the uppercase-globals API.</li>
+</ul>
+<p>Catalogue: <a href="04-microapps.html#43-microapp-contracts">§4.3 MicroApp Contracts</a>.</p>
+<h3 id="service">Service</h3>
+<p>A named collection of actions and event handlers on the MicroApp Runtime. Platform services live in <a href="../api/services/">api/services/</a>; microapp services live in each Worker&#39;s <code>services/</code> and <code>plugins/*/services/</code>. Examples: <code>auth</code>, <code>webhooks</code>, <code>pages</code>, <code>admin.apps</code>, <code>admin.plugins</code>.</p>
+<h3 id="cluster">Cluster</h3>
+<p>The set of Workers in one namespace, connected through a single transporter, sharing Redis (cache, sessions, locks) and a MySQL tier (appdb, logdb). Joining requires matching <code>TRANSPORTER</code> and <code>NAMESPACE</code> plus the <code>CLUSTER_TOKEN</code>.</p>
+<h3 id="ai-layer">AI Layer</h3>
+<p><strong>AICore</strong> (<a href="../api/controllers/aicore.js">api/controllers/aicore.js</a> + <a href="../api/controllers/aicore/">api/controllers/aicore/</a>) is the 4th tier and the central agentic layer. Its surface:</p>
+<ul>
+<li><strong>Personas &amp; Agents</strong> — DB-backed registries (<code>sys_ai_personas</code>/<code>sys_ai_agents</code>) defining system prompt, engine/model, allowed tools/knowledge, and execution limits.</li>
+<li><strong>Agent loop</strong> — a real multi-turn tool-use loop: call the engine, dispatch any tool calls, feed results back, repeat until done or <code>max_steps</code>.</li>
+<li><strong>Tools</strong> — sourced from the AppServer&#39;s MCP tool registry (auto-discovered broker actions), under RBAC/audit.</li>
+<li><strong>Tasks</strong> — durable background/recurring agent work, riding the platform&#39;s existing cron system for recurrence.</li>
+<li><strong>Conversation memory</strong> — episodic, cache + durable log; semantic/vector memory is the one piece not yet built.</li>
+<li><strong>Resilience</strong> — retry, timeout, and a cross-node circuit breaker with engine fallback by priority.</li>
+</ul>
+<p>Below AICore is the <strong>engine layer</strong> (<code>AIEngine</code>) that adapts to providers — Claude and OpenAI are fully implemented; LogiksAI is wired but its wire format is unconfirmed; Ollama is unwritten. Microapps consume AICore by defining personas/agents and calling <code>AICORE.sendMessage</code>/<code>runAgent</code>/<code>queueAgentRun</code>, and extend it by contributing tools (their own broker actions) rather than chaining LLM calls themselves. Full picture, including what&#39;s still open: <a href="09-ai-layer.html">§9 AI Layer</a>.</p>
+<h3 id="event-bus">Event Bus</h3>
+<p>The broker doubles as an event bus. Services emit named topics; subscribers on any node consume them. The transporter (Redis / NATS / MQTT / TCP) sets delivery semantics. Built-in topics include <code>system.request_completed</code>, <code>logs.audit</code>, and <code>logs.activity</code>. Emit with <code>ctx.emit(&quot;topic&quot;, payload)</code>. See <a href="08-event-system.html">§8 Event System</a>.</p>
+<h3 id="runtime">Runtime</h3>
+<p>The shared global namespace populated at boot. Uppercase globals (<code>BASEAPP</code>, <code>LOGGER</code>, <code>_CACHE</code>, <code>_DB</code>, <code>AUTHKEY</code>, <code>MISC</code>, <code>TENANT</code>, <code>ENCRYPTER</code>, <code>LOGIKSRULES</code>, <code>MESSAGING</code>, …) are the platform API every microapp uses without imports. They load from <a href="../api/helpers/">api/helpers/</a> and <a href="../api/controllers/">api/controllers/</a> in <a href="../api/baseapp.js">api/baseapp.js</a>.</p>
+<h3 id="plugin">Plugin</h3>
+<p>A synonym for <em>microapp</em>. A Worker treats the microapps it hosts as plugins in its <code>plugins/</code> folder.</p>
+<hr>
+<h2 id="13-architecture-overview">1.3 Architecture Overview</h2>
+<h3 id="4-tier-architecture-t4">4-Tier Architecture (T4)</h3>
+<p>Logiks extends the classic 3-tier model — UI / business logic / data+storage — with a fourth tier for AI. The <code>aicore.js</code> header states it directly: &quot;this layer itself forms the 4th Layer for T4 architecture of Logiks.&quot;</p>
+<pre><code>Tier 1 — UI Layer             pages, layouts, components, menus, i18n, themes;
+                              served via /pages; ReactJSX/EJS/HTML/Vue; per-app CSS/JS
+
+Tier 2 — Business Logic       services, controllers, helpers, rule engine, microapp
+                              action handlers, RBAC, tenant resolution
+
+Tier 3 — Data &amp; Storage       MySQL appdb + logdb; Redis cache + sessions + locks;
+                              local/S3 file storage; vector DB (Qdrant) for AI
+
+Tier 4 — AI Layer             AICore — personas/agents, the tool-calling agent
+                              loop, tasks/scheduling, conversation memory,
+                              resilience; vector/semantic memory still open
+</code></pre>
+<p>The AppServer supplies the infrastructure for all four: the page renderer for T1, the broker + platform services + globals for T2, the data/storage abstractions (<code>_DB</code>, <code>_CACHE</code>, <code>FILES</code>) for T3, and <code>AICORE</code> for T4. A microapp is a thin slice across the tiers that delivers one capability. Workers host T1/T2 microapp code and reach T3/T4 through the cluster.</p>
+<h3 id="distributed-runtime-model">Distributed Runtime Model</h3>
+<p>Every Worker is a self-contained Node.js process running a ServiceBroker. Brokers connect over a transporter and exchange registries on heartbeat. An action call resolves through the registry — local if the action lives here, transparently remote otherwise. The application code is identical either way.</p>
+<h3 id="hot-pluggable-modules">Hot-Pluggable Modules</h3>
+<p>Three things are hot-pluggable:</p>
+<ol>
+<li><strong>Microapps</strong> — a <code>plugins/&lt;id&gt;/</code> folder with a <code>logiks.json</code>; the Worker loads it on start (and can reload its plugin tree), no AppServer restart needed (<a href="04-microapps.html#43-how-a-worker-loads-plugins">§4.3</a>).</li>
+<li><strong>Vendor integrations</strong> — connectors (SMTP, payment, storage) in the <code>sys_vendors</code> table, picked up by <a href="../api/controllers/vendors.js">api/controllers/vendors.js</a>.</li>
+<li><strong>Rules</strong> — <code>sys_logiksrules</code> rows loaded by <code>LOGIKSRULES</code> at runtime.</li>
+</ol>
+<p>Core services in <code>api/services/*.service.js</code>, and a plugin&#39;s own <code>api.js</code>, change with a process restart.</p>
+<h3 id="multi-node-deployment">Multi-Node Deployment</h3>
+<p>Run N Workers with the same <code>TRANSPORTER</code> and <code>NAMESPACE</code>, each with a unique <code>SERVER_ID</code>. They auto-discover and share load. The Gateway can be replicated behind an L4/L7 load balancer; Workers don&#39;t need one, since the broker distributes calls.</p>
+<h3 id="runtime-discovery">Runtime Discovery</h3>
+<p>The runtime registry is the source of truth. The broker tracks every known service across every node and updates it on each heartbeat (<code>heartbeatInterval: 10s</code>, <a href="../api/server.js#L124">api/server.js:124</a>). A new Worker is callable within about one heartbeat; a dead one is dropped within <code>heartbeatTimeout</code> (30s).</p>
+<h3 id="dependency-injection-model">Dependency Injection Model</h3>
+<p>There&#39;s no classical DI container. Dependencies arrive three ways:</p>
+<ol>
+<li><strong>Globals</strong> — uppercase modules attached to <code>global</code> at boot (see <a href="#runtime">Runtime</a>).</li>
+<li><strong><code>ctx.meta</code></strong> — request-scoped data set by route <code>onBeforeCall</code> hooks: <code>appInfo</code>, <code>user</code>, <code>tenantInfo</code>, <code>remoteIP</code>, etc.</li>
+<li><strong><code>ctx.call()</code></strong> — services invoke each other by name; the broker resolves the node.</li>
+</ol>
+<h3 id="event-driven-architecture">Event-Driven Architecture</h3>
+<p>Action calls handle request/response; events handle fan-out. The framework emits structured events for request completion, auth, errors, and webhook reception. Microapps subscribe by declaring <code>events: { &quot;topic.name&quot;(payload) { … } }</code> in a service. See <a href="08-event-system.html">§8 Event System</a>.</p>
+<h3 id="ai-orchestration-layer">AI Orchestration Layer</h3>
+<p>Orchestration happens inside AICore: a microapp calls <code>AICORE.runAgent</code>/<code>sendMessage</code>, and AICore loads the persona/agent, calls the LLM, dispatches any tool calls, loops until the model is done, and persists the turn — one call from the microapp&#39;s side. This loop is built and runs today; the platform contributes the pieces it weaves in:</p>
+<ol>
+<li>The MCP tool registry (auto-discovered broker actions) is what AICore&#39;s tool calling dispatches against.</li>
+<li>RBAC scopes and audit apply when AICore runs tool calls on a microapp&#39;s behalf, via <code>ctx.call(...)</code>.</li>
+<li>The existing cron/autojobs system drives recurring AI tasks — no second scheduler.</li>
+</ol>
+<p><a href="09-ai-layer.html">§9 AI Layer</a> has the full loop and exactly what&#39;s built versus still open (semantic/vector memory).</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="02-getting-started.html">§2 Getting Started</a> — installing, running, and building your first microapp.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="00-index.html"><span>← Previous</span><strong>00-index</strong></a><a class="pn next" href="02-getting-started.html"><span>Next →</span><strong>2. Getting Started</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#11-what-is-logiks">1.1 What is Logiks?</a></li><li class="lvl3"><a href="#framework-overview">Framework Overview</a></li><li class="lvl3"><a href="#an-ai-first-platform">An AI-First Platform</a></li><li class="lvl3"><a href="#distributed-by-nature">Distributed By Nature</a></li><li class="lvl3"><a href="#design-principles">Design Principles</a></li><li class="lvl3"><a href="#why-logiks-exists">Why Logiks Exists</a></li><li class="lvl3"><a href="#core-architecture-overview">Core Architecture Overview</a></li><li class="lvl3"><a href="#key-features">Key Features</a></li><li class="lvl3"><a href="#compared-to-a-monolith">Compared to a Monolith</a></li><li class="lvl3"><a href="#compared-to-microservices">Compared to Microservices</a></li><li class="lvl3"><a href="#compared-to-plugin-platforms-october-cms-wordpress">Compared to Plugin Platforms (October CMS, WordPress)</a></li><li class="lvl3"><a href="#compared-to-nodejs-frameworks-nestjs-moleculer-strapi">Compared to Node.js Frameworks (NestJS, Moleculer, Strapi)</a></li><li class="lvl3"><a href="#compared-to-python-multi-app-frameworks-django-frappe-fastapi">Compared to Python Multi-App Frameworks (Django, Frappe, FastAPI)</a></li><li class="lvl3"><a href="#compared-to-go-microservice-frameworks-go-micro-kratos-encore">Compared to Go Microservice Frameworks (Go-Micro, Kratos, Encore)</a></li><li class="lvl3"><a href="#what-logiks-is-not">What Logiks Is Not</a></li><li class="lvl2"><a href="#12-core-concepts">1.2 Core Concepts</a></li><li class="lvl3"><a href="#microapp-plugin">MicroApp (Plugin)</a></li><li class="lvl3"><a href="#worker">Worker</a></li><li class="lvl3"><a href="#microapp-server--gateway">MicroApp Server / Gateway</a></li><li class="lvl3"><a href="#contract">Contract</a></li><li class="lvl3"><a href="#service">Service</a></li><li class="lvl3"><a href="#cluster">Cluster</a></li><li class="lvl3"><a href="#ai-layer">AI Layer</a></li><li class="lvl3"><a href="#event-bus">Event Bus</a></li><li class="lvl3"><a href="#runtime">Runtime</a></li><li class="lvl3"><a href="#plugin">Plugin</a></li><li class="lvl2"><a href="#13-architecture-overview">1.3 Architecture Overview</a></li><li class="lvl3"><a href="#4-tier-architecture-t4">4-Tier Architecture (T4)</a></li><li class="lvl3"><a href="#distributed-runtime-model">Distributed Runtime Model</a></li><li class="lvl3"><a href="#hot-pluggable-modules">Hot-Pluggable Modules</a></li><li class="lvl3"><a href="#multi-node-deployment">Multi-Node Deployment</a></li><li class="lvl3"><a href="#runtime-discovery">Runtime Discovery</a></li><li class="lvl3"><a href="#dependency-injection-model">Dependency Injection Model</a></li><li class="lvl3"><a href="#event-driven-architecture">Event-Driven Architecture</a></li><li class="lvl3"><a href="#ai-orchestration-layer">AI Orchestration Layer</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

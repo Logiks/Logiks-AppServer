@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logiks Platform SOP · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Guides">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter guides…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/best-practices.html">Logiks Best Practices Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/critical-thinking.html">Critical Thinking in the Logiks Framework</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/documentation-how-to.html">Documentation - How Tos</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="../others/platform-sop.html">Logiks Platform SOP</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/release-checklist.html">Release Checklists</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/requirement-to-functionality.html">Requirement to Functionality</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../others/self-assessment-checklist.html">Maintainability &amp; Error Handling Checklist</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="logiks-platform-sop">Logiks Platform SOP</h1>
+<h2 id="purpose">Purpose</h2>
+<p>This document defines the standard operating procedures for designing, developing, testing, deploying, and maintaining applications built on Logiks MicroApps Platform.</p>
+<hr>
+<h1 id="1-project-initiation-sop">1. Project Initiation SOP</h1>
+<h2 id="objective">Objective</h2>
+<p>Ensure all projects start with proper requirements, architecture, and governance.</p>
+<h3 id="steps">Steps</h3>
+<h3 id="requirement-collection">Requirement Collection</h3>
+<p>Capture:</p>
+<ul>
+<li>Business Objectives</li>
+<li>Functional Requirements</li>
+<li>Non-Functional Requirements</li>
+<li>Integrations</li>
+<li>Security Requirements</li>
+<li>Compliance Requirements</li>
+<li>Reporting Requirements</li>
+</ul>
+<h3 id="requirement-validation">Requirement Validation</h3>
+<p>Review with:</p>
+<ul>
+<li>Business Team</li>
+<li>Product Owner</li>
+<li>Solution Architect</li>
+<li>Delivery Lead</li>
+</ul>
+<h3 id="deliverables">Deliverables</h3>
+<ul>
+<li>BRD</li>
+<li>FRD</li>
+<li>User Stories</li>
+<li>Process Flows</li>
+<li>Wireframes</li>
+</ul>
+<hr>
+<h1 id="2-solution-design-sop">2. Solution Design SOP</h1>
+<h2 id="architecture-review">Architecture Review</h2>
+<p>Define:</p>
+<h3 id="application-structure">Application Structure</h3>
+<ul>
+<li>Modules</li>
+<li>MicroApps</li>
+<li>APIs</li>
+<li>Workflows</li>
+<li>Reports</li>
+<li>Dashboards</li>
+</ul>
+<h3 id="data-design">Data Design</h3>
+<p>Define:</p>
+<ul>
+<li>Entities</li>
+<li>Relationships</li>
+<li>Indexes</li>
+<li>Master Data</li>
+</ul>
+<h3 id="integration-design">Integration Design</h3>
+<p>Define:</p>
+<ul>
+<li>Source Systems</li>
+<li>Authentication</li>
+<li>Retry Strategy</li>
+<li>Error Handling</li>
+</ul>
+<h3 id="deliverables-1">Deliverables</h3>
+<ul>
+<li>HLD</li>
+<li>LLD</li>
+<li>ER Diagram</li>
+<li>API Contracts</li>
+</ul>
+<hr>
+<h1 id="3-development-sop">3. Development SOP</h1>
+<h2 id="environment-setup">Environment Setup</h2>
+<h3 id="local-environment">Local Environment</h3>
+<p>Install:</p>
+<ul>
+<li>Logiks Framework</li>
+<li>Database</li>
+<li>Git</li>
+<li>NodeJS</li>
+<li>Required SDKs</li>
+</ul>
+<h3 id="repository-setup">Repository Setup</h3>
+<p>Create:</p>
+<pre><code>main
+develop
+release/*
+feature/*
+hotfix/*
+</code></pre>
+<hr>
+<h2 id="development-workflow">Development Workflow</h2>
+<h3 id="step-1">Step 1</h3>
+<p>Create feature branch</p>
+<pre><code>feature/customer-onboarding
+</code></pre>
+<h3 id="step-2">Step 2</h3>
+<p>Implement</p>
+<ul>
+<li>UI</li>
+<li>APIs</li>
+<li>Services</li>
+<li>Database Changes</li>
+</ul>
+<h3 id="step-3">Step 3</h3>
+<p>Self Testing</p>
+<p>Developer must verify:</p>
+<ul>
+<li>Functionality</li>
+<li>Security</li>
+<li>Performance</li>
+<li>Error Scenarios</li>
+</ul>
+<h3 id="step-4">Step 4</h3>
+<p>Code Review</p>
+<p>Minimum:</p>
+<ul>
+<li>1 reviewer</li>
+<li>No self approval</li>
+</ul>
+<hr>
+<h1 id="4-database-sop">4. Database SOP</h1>
+<h2 id="schema-changes">Schema Changes</h2>
+<p>Must be through:</p>
+<ul>
+<li>Migration Scripts</li>
+<li>Versioned SQL</li>
+</ul>
+<p>Never:</p>
+<ul>
+<li>Direct Production Modification</li>
+</ul>
+<hr>
+<h2 id="naming-standards">Naming Standards</h2>
+<p>Tables</p>
+<pre><code>users
+customer_accounts
+loan_applications
+</code></pre>
+<p>Columns</p>
+<pre><code>created_at
+updated_at
+customer_id
+</code></pre>
+<p>Avoid:</p>
+<pre><code>tblUsers
+f1
+tempData
+</code></pre>
+<hr>
+<h1 id="5-ui-development-sop">5. UI Development SOP</h1>
+<h2 id="ui-standards">UI Standards</h2>
+<p>Must follow:</p>
+<ul>
+<li>Responsive Design</li>
+<li>Accessibility</li>
+<li>Mobile Compatibility</li>
+</ul>
+<h3 id="validation">Validation</h3>
+<p>Client Side</p>
+<p>AND</p>
+<p>Server Side</p>
+<p>Mandatory.</p>
+<hr>
+<h2 id="component-reuse">Component Reuse</h2>
+<p>Before creating:</p>
+<ul>
+<li>Screen</li>
+<li>Widget</li>
+<li>Form</li>
+<li>Dashboard</li>
+</ul>
+<p>Check existing library first.</p>
+<p>Reuse before building.</p>
+<hr>
+<h1 id="6-api-development-sop">6. API Development SOP</h1>
+<h2 id="standards">Standards</h2>
+<h3 id="versioning">Versioning</h3>
+<pre><code>/api/v1/
+/api/v2/
+</code></pre>
+<h3 id="response-format">Response Format</h3>
+<p>Success</p>
+<pre><code class="language-json">{
+  &quot;status&quot;:&quot;success&quot;,
+  &quot;data&quot;:{}
+}
+</code></pre>
+<p>Error</p>
+<pre><code class="language-json">{
+  &quot;status&quot;:&quot;error&quot;,
+  &quot;message&quot;:&quot;Validation Failed&quot;
+}
+</code></pre>
+<hr>
+<h2 id="api-security">API Security</h2>
+<p>Mandatory:</p>
+<ul>
+<li>Authentication</li>
+<li>Authorization</li>
+<li>Input Validation</li>
+<li>Rate Limiting</li>
+<li>Audit Logging</li>
+</ul>
+<hr>
+<h1 id="7-testing-sop">7. Testing SOP</h1>
+<h2 id="unit-testing">Unit Testing</h2>
+<p>Developer responsibility.</p>
+<p>Target:</p>
+<pre><code>70%+
+</code></pre>
+<p>coverage.</p>
+<hr>
+<h2 id="functional-testing">Functional Testing</h2>
+<p>Validate:</p>
+<ul>
+<li>Happy Path</li>
+<li>Negative Path</li>
+<li>Edge Cases</li>
+</ul>
+<hr>
+<h2 id="regression-testing">Regression Testing</h2>
+<p>Mandatory before release.</p>
+<hr>
+<h2 id="security-testing">Security Testing</h2>
+<p>Check:</p>
+<ul>
+<li>SQL Injection</li>
+<li>XSS</li>
+<li>CSRF</li>
+<li>Authentication Bypass</li>
+<li>File Upload Security</li>
+</ul>
+<hr>
+<h1 id="8-uat-sop">8. UAT SOP</h1>
+<h2 id="preparation">Preparation</h2>
+<p>Provide:</p>
+<ul>
+<li>UAT Build</li>
+<li>Test Cases</li>
+<li>User Manual</li>
+</ul>
+<hr>
+<h2 id="sign-off">Sign Off</h2>
+<p>Required from:</p>
+<ul>
+<li>Business Owner</li>
+<li>Project Manager</li>
+</ul>
+<hr>
+<h1 id="9-release-management-sop">9. Release Management SOP</h1>
+<h2 id="release-checklist">Release Checklist</h2>
+<h3 id="before-release">Before Release</h3>
+<p>Verify:</p>
+<ul>
+<li>Code Review Complete</li>
+<li>Test Cases Passed</li>
+<li>Security Scan Complete</li>
+<li>Database Scripts Reviewed</li>
+<li>Rollback Available</li>
+</ul>
+<hr>
+<h3 id="deployment">Deployment</h3>
+<p>Deploy in order:</p>
+<ol>
+<li>Database</li>
+<li>APIs</li>
+<li>Services</li>
+<li>UI</li>
+<li>Configurations</li>
+</ol>
+<hr>
+<h3 id="post-deployment">Post Deployment</h3>
+<p>Validate:</p>
+<ul>
+<li>Login</li>
+<li>Dashboards</li>
+<li>Critical APIs</li>
+<li>Integrations</li>
+</ul>
+<hr>
+<h1 id="10-incident-management-sop">10. Incident Management SOP</h1>
+<h2 id="severity-matrix">Severity Matrix</h2>
+<h3 id="p1">P1</h3>
+<p>Production Down</p>
+<p>Response:</p>
+<pre><code>Immediate
+</code></pre>
+<h3 id="p2">P2</h3>
+<p>Critical Function Impacted</p>
+<p>Response:</p>
+<pre><code>1 Hour
+</code></pre>
+<h3 id="p3">P3</h3>
+<p>Limited Impact</p>
+<p>Response:</p>
+<pre><code>4 Hours
+</code></pre>
+<h3 id="p4">P4</h3>
+<p>Enhancement</p>
+<p>Response:</p>
+<pre><code>Next Sprint
+</code></pre>
+<hr>
+<h1 id="11-change-request-sop">11. Change Request SOP</h1>
+<h3 id="request">Request</h3>
+<p>Business submits CR.</p>
+<h3 id="impact-analysis">Impact Analysis</h3>
+<p>Evaluate:</p>
+<ul>
+<li>Cost</li>
+<li>Timeline</li>
+<li>Security</li>
+<li>Dependencies</li>
+</ul>
+<h3 id="approval">Approval</h3>
+<p>Required from:</p>
+<ul>
+<li>Product Owner</li>
+<li>Delivery Manager</li>
+</ul>
+<hr>
+<h1 id="12-documentation-sop">12. Documentation SOP</h1>
+<p>Every MicroApp must contain:</p>
+<ul>
+<li>Overview</li>
+<li>Features</li>
+<li>Configuration</li>
+<li>APIs</li>
+<li>Workflows</li>
+<li>Reports</li>
+<li>Troubleshooting</li>
+</ul>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="../others/documentation-how-to.html"><span>← Previous</span><strong>Documentation - How Tos</strong></a><a class="pn next" href="../others/release-checklist.html"><span>Next →</span><strong>Release Checklists</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#purpose">Purpose</a></li><li class="lvl2"><a href="#objective">Objective</a></li><li class="lvl3"><a href="#steps">Steps</a></li><li class="lvl3"><a href="#requirement-collection">Requirement Collection</a></li><li class="lvl3"><a href="#requirement-validation">Requirement Validation</a></li><li class="lvl3"><a href="#deliverables">Deliverables</a></li><li class="lvl2"><a href="#architecture-review">Architecture Review</a></li><li class="lvl3"><a href="#application-structure">Application Structure</a></li><li class="lvl3"><a href="#data-design">Data Design</a></li><li class="lvl3"><a href="#integration-design">Integration Design</a></li><li class="lvl3"><a href="#deliverables-1">Deliverables</a></li><li class="lvl2"><a href="#environment-setup">Environment Setup</a></li><li class="lvl3"><a href="#local-environment">Local Environment</a></li><li class="lvl3"><a href="#repository-setup">Repository Setup</a></li><li class="lvl2"><a href="#development-workflow">Development Workflow</a></li><li class="lvl3"><a href="#step-1">Step 1</a></li><li class="lvl3"><a href="#step-2">Step 2</a></li><li class="lvl3"><a href="#step-3">Step 3</a></li><li class="lvl3"><a href="#step-4">Step 4</a></li><li class="lvl2"><a href="#schema-changes">Schema Changes</a></li><li class="lvl2"><a href="#naming-standards">Naming Standards</a></li><li class="lvl2"><a href="#ui-standards">UI Standards</a></li><li class="lvl3"><a href="#validation">Validation</a></li><li class="lvl2"><a href="#component-reuse">Component Reuse</a></li><li class="lvl2"><a href="#standards">Standards</a></li><li class="lvl3"><a href="#versioning">Versioning</a></li><li class="lvl3"><a href="#response-format">Response Format</a></li><li class="lvl2"><a href="#api-security">API Security</a></li><li class="lvl2"><a href="#unit-testing">Unit Testing</a></li><li class="lvl2"><a href="#functional-testing">Functional Testing</a></li><li class="lvl2"><a href="#regression-testing">Regression Testing</a></li><li class="lvl2"><a href="#security-testing">Security Testing</a></li><li class="lvl2"><a href="#preparation">Preparation</a></li><li class="lvl2"><a href="#sign-off">Sign Off</a></li><li class="lvl2"><a href="#release-checklist">Release Checklist</a></li><li class="lvl3"><a href="#before-release">Before Release</a></li><li class="lvl3"><a href="#deployment">Deployment</a></li><li class="lvl3"><a href="#post-deployment">Post Deployment</a></li><li class="lvl2"><a href="#severity-matrix">Severity Matrix</a></li><li class="lvl3"><a href="#p1">P1</a></li><li class="lvl3"><a href="#p2">P2</a></li><li class="lvl3"><a href="#p3">P3</a></li><li class="lvl3"><a href="#p4">P4</a></li><li class="lvl3"><a href="#request">Request</a></li><li class="lvl3"><a href="#impact-analysis">Impact Analysis</a></li><li class="lvl3"><a href="#approval">Approval</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

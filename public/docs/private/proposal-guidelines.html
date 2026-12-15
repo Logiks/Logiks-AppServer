@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commercial Proposal Guidelines · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="commercial-proposal-guidelines">Commercial Proposal Guidelines</h1>
+<p><strong>Internal playbook for scoping, structuring, and pricing a Logiks engagement.</strong></p>
+<p>This is for whoever writes a proposal — pre-sales, a delivery lead, or a founder. It explains how to turn a customer conversation into a proposal that is clear, accurately scoped, and honest about what Logiks does today. The three training proposals in this folder (<a href="training-technical.html">training-technical.md</a>, <a href="training-bcom.html">training-bcom.md</a>, <a href="training-interns.html">training-interns.md</a>) are worked examples of the structure described here — start from the closest one.</p>
+<hr>
+<h2 id="1-before-you-write-qualify-the-opportunity">1. Before You Write: Qualify the Opportunity</h2>
+<p>Don&#39;t draft anything until you can answer these. If you can&#39;t, that&#39;s the first conversation to have.</p>
+<ul>
+<li><strong>The problem.</strong> What is the customer actually trying to fix or build? In their words, not ours.</li>
+<li><strong>The buyer.</strong> Who signs, who uses it, who can say no. Pitch to the signer&#39;s concern (cost, risk, time-to-value), not just the user&#39;s wishlist.</li>
+<li><strong>The trigger &amp; timeline.</strong> Why now, and by when.</li>
+<li><strong>Budget signal.</strong> A range, a comparison, or a &quot;we don&#39;t know yet.&quot; This shapes the pricing model, not whether you respond.</li>
+<li><strong>Engagement type</strong> (§2). Most opportunities are one of a few shapes; naming it early saves drafting time.</li>
+<li><strong>Decision process.</strong> One approver or a committee; a pilot first or full commitment.</li>
+</ul>
+<p>A proposal you can&#39;t deliver profitably is worse than no proposal. Walk away from scope you can&#39;t scope.</p>
+<hr>
+<h2 id="2-proposal-types">2. Proposal Types</h2>
+<p>Pick the shape first; each has a different structure and pricing model.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What we sell</th>
+<th>Pricing model</th>
+<th>Template</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Training / enablement</strong></td>
+<td>Upskilling the customer&#39;s people on Logiks</td>
+<td>Per cohort / per seat, fixed</td>
+<td>the three training proposals here</td>
+</tr>
+<tr>
+<td><strong>Build / implementation</strong></td>
+<td>We build microapp(s) for the customer</td>
+<td>Fixed-price (scoped) or T&amp;M (discovery)</td>
+<td>§3 + §4</td>
+</tr>
+<tr>
+<td><strong>Platform setup / deployment</strong></td>
+<td>Standing up Logiks (cluster, DB, Redis, Docker)</td>
+<td>Fixed-price + optional retainer</td>
+<td>§3</td>
+</tr>
+<tr>
+<td><strong>Support / managed service</strong></td>
+<td>Ongoing operation, fixes, small enhancements</td>
+<td>Monthly retainer</td>
+<td>§5</td>
+</tr>
+<tr>
+<td><strong>Hybrid</strong></td>
+<td>e.g. build + train the team to take it over</td>
+<td>Phased, mixed models</td>
+<td>combine the above</td>
+</tr>
+</tbody></table>
+<p>When in doubt, propose a <strong>small paid discovery</strong> first (a few days, fixed fee) that produces the scoped proposal for the larger work. It de-risks both sides.</p>
+<hr>
+<h2 id="3-standard-structure">3. Standard Structure</h2>
+<p>Every proposal carries these sections. Keep the order; drop a section only if it genuinely doesn&#39;t apply.</p>
+<ol>
+<li><strong>Cover / meta table</strong> — Prepared for, Delivered by, Audience/scope summary, Format, Duration, Version/Date, <strong>Validity</strong> (e.g. 30 days).</li>
+<li><strong>Executive summary</strong> — two short paragraphs: the outcome the customer gets, and how. No jargon.</li>
+<li><strong>Scope &amp; objectives</strong> — what&#39;s in. Phrase as outcomes the customer cares about, then the capabilities behind them.</li>
+<li><strong>Approach / plan / calendar</strong> — how the work runs. For time-boxed work, a week/day calendar (see the training proposals). For builds, phases with milestones.</li>
+<li><strong>Deliverables</strong> — the concrete artifacts handed over.</li>
+<li><strong>What the customer provides / what we deliver</strong> — two explicit lists. Most disputes trace back to a missing line here.</li>
+<li><strong>Assumptions &amp; exclusions</strong> (§6) — the boundary of the price.</li>
+<li><strong>Commercial summary</strong> (§5) — effort, fee, payment terms, add-ons, exclusions.</li>
+<li><strong>Acceptance / sign-off</strong> — how &quot;done&quot; is judged.</li>
+<li><strong>Validity &amp; next steps</strong> — what you need from them to proceed.</li>
+<li><strong>Appendix</strong> — references, a documentation map, anything supporting.</li>
+</ol>
+<p>A reusable skeleton is in §10.</p>
+<hr>
+<h2 id="4-scoping-a-build">4. Scoping a Build</h2>
+<p>The advantage of Logiks is that work decomposes into <strong>named building blocks</strong>, which makes estimation concrete instead of hand-wavy. Translate the requirement into these units (<a href="../04-microapps.html">§4 MicroApp/Plugin</a>, <a href="../training/6-building-blocks.html">training §6 building blocks</a>):</p>
+<ul>
+<li><strong>Plugins</strong> — the deployable units of capability.</li>
+<li><strong>Forms</strong> — data-capture screens (count them; note dependent dropdowns and validation as effort drivers).</li>
+<li><strong>Reports</strong> — list/grid screens (filters, aggregates, drill-down add effort).</li>
+<li><strong>Dashboards</strong> — chart/KPI screens.</li>
+<li><strong>Workflows / automation</strong> — approval flows, notifications, scheduled jobs.</li>
+<li><strong>Custom React components</strong> — anything the config model can&#39;t express (the main cost spike).</li>
+<li><strong>Integrations</strong> — external systems (almost always the biggest unknown).</li>
+</ul>
+<h3 id="control-cost-with-the-config-first-ladder">Control cost with the config-first ladder</h3>
+<p>Estimate against the <strong>Configuration → Extension → Customisation → Core</strong> ladder (<a href="../training/4-advanced.html">training §29</a>). Most screens are configuration (cheap, predictable). Custom components and integrations are where hours concentrate — call them out separately and price them with more contingency.</p>
+<h3 id="value-vs-complexity">Value vs complexity</h3>
+<p>Push back on low-value, high-complexity asks during scoping, not after (<a href="../training/4-advanced.html">training §20, §30</a>). Propose an <strong>MVP-first</strong> cut: the smallest build that delivers the headline outcome, with later phases optional. This protects margin and gives the customer a faster win.</p>
+<h3 id="a-rough-sizing-frame">A rough sizing frame</h3>
+<p>Use a per-artifact baseline tuned to your team&#39;s actual velocity, then total and add contingency. Don&#39;t publish per-unit numbers to the customer — show the total and the phases.</p>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Relative effort</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Simple form / report</td>
+<td>low</td>
+<td>mostly configuration</td>
+</tr>
+<tr>
+<td>Form with dependent fields + validation</td>
+<td>low–medium</td>
+<td></td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>medium</td>
+<td>depends on data prep</td>
+</tr>
+<tr>
+<td>Workflow + notifications</td>
+<td>medium</td>
+<td>states, roles, messages</td>
+</tr>
+<tr>
+<td>Custom React component</td>
+<td>medium–high</td>
+<td>true development</td>
+</tr>
+<tr>
+<td>External integration</td>
+<td>high + contingency</td>
+<td>scope a spike first</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="5-pricing--commercial-terms">5. Pricing &amp; Commercial Terms</h2>
+<h3 id="models">Models</h3>
+<ul>
+<li><strong>Fixed-price</strong> — only when scope is clear. Protect it with tight assumptions and a change-control clause.</li>
+<li><strong>Time &amp; materials</strong> — for discovery or genuinely unknown scope. Pair with a cap and weekly reporting.</li>
+<li><strong>Per-seat / per-cohort</strong> — training.</li>
+<li><strong>Retainer</strong> — support and small enhancements; define a monthly hour band and what&#39;s in/out.</li>
+</ul>
+<h3 id="phasing--payment">Phasing &amp; payment</h3>
+<p>Tie payments to milestones, not just the calendar. Useful patterns:</p>
+<ul>
+<li>Builds: deposit on start → milestone(s) → balance on acceptance.</li>
+<li>Training: split on commencement / completion (the interns proposal adds a mid-point at the foundations gate).</li>
+</ul>
+<h3 id="always-state">Always state</h3>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Validity window</td>
+<td>Prices and availability expire</td>
+</tr>
+<tr>
+<td>Payment terms &amp; schedule</td>
+<td>Cash flow and milestone clarity</td>
+</tr>
+<tr>
+<td>Taxes</td>
+<td>State whether fees are inclusive/exclusive</td>
+</tr>
+<tr>
+<td>IP / ownership</td>
+<td>Who owns the delivered code/config</td>
+</tr>
+<tr>
+<td>Confidentiality</td>
+<td>Standard mutual NDA reference</td>
+</tr>
+<tr>
+<td>Warranty / support window</td>
+<td>What&#39;s covered post-delivery, for how long</td>
+</tr>
+<tr>
+<td>Change control</td>
+<td>How new scope is priced</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>Notice and fees for early termination</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="6-assumptions-exclusions--risk">6. Assumptions, Exclusions &amp; Risk</h2>
+<p>The price is only as safe as its boundary. State these every time:</p>
+<ul>
+<li><strong>Environment ownership</strong> — who runs MySQL, Redis, the transporter, and hosting. Default these to the customer unless you&#39;re selling deployment.</li>
+<li><strong>Access</strong> — accounts, repos, data, and stakeholder availability, provided by agreed dates.</li>
+<li><strong>Data</strong> — migration and cleansing of existing data is usually separate; say so.</li>
+<li><strong>Integrations</strong> — each external system is an assumption with its own risk; scope a spike rather than committing blind.</li>
+<li><strong>AI scope</strong> — be precise. AICore&#39;s working path today is the message-to-engine round-trip; the registry, memory, vector store, and agent loops are still being built (<a href="../09-ai-layer.html">§9 AI Layer</a>). Don&#39;t sell AICore capabilities as finished. Scope AI work as discovery unless the specific capability is confirmed available.</li>
+<li><strong>Production operations</strong> — monitoring, backups, scaling, and on-call are a separate retainer, not part of a build.</li>
+</ul>
+<p>Keep a short <strong>risk note</strong> for anything material (a hard integration, a tight deadline, unconfirmed data quality) and reference change control for scope that grows.</p>
+<hr>
+<h2 id="7-tone--quality-bar">7. Tone &amp; Quality Bar</h2>
+<p>Match the house voice used across the docs:</p>
+<ul>
+<li><strong>Be specific, not grand.</strong> Concrete outcomes and numbers beat adjectives. Cut filler.</li>
+<li><strong>Be accurate about maturity.</strong> If something is roadmap, say &quot;planned&quot; or &quot;in progress&quot; — never imply it ships today. This is most important for AICore. Over-promising is the fastest way to lose a renewal.</li>
+<li><strong>Use the customer&#39;s vocabulary.</strong> Map Logiks terms to their domain; don&#39;t make them learn ours to read a proposal.</li>
+<li><strong>One clear price story.</strong> Show the total and the phases. Keep internal per-unit estimates internal.</li>
+<li><strong>Make &quot;done&quot; testable.</strong> Vague acceptance criteria cause unpaid rework.</li>
+</ul>
+<hr>
+<h2 id="8-reusable-skeleton">8. Reusable Skeleton</h2>
+<p>Copy this to start a new proposal, then fill it from the sections above.</p>
+<pre><code class="language-markdown"># &lt;Engagement title&gt;
+
+| | |
+|---|---|
+| Prepared for | _[Customer]_ |
+| Delivered by | _[Provider]_ |
+| Scope | _[one line]_ |
+| Format / Duration | _[…]_ |
+| Version / Date | Draft v1 · _[date]_ |
+| Validity | 30 days from the date above |
+
+## 1. Executive Summary
+## 2. Scope &amp; Objectives
+## 3. Approach / Plan
+## 4. Deliverables
+## 5. What the Customer Provides / What We Deliver
+## 6. Assumptions &amp; Exclusions
+## 7. Commercial Summary
+## 8. Acceptance &amp; Sign-off
+## 9. Validity &amp; Next Steps
+## Appendix — References
+</code></pre>
+<hr>
+<h2 id="9-pre-send-checklist">9. Pre-Send Checklist</h2>
+<ul>
+<li><input disabled="" type="checkbox"> The problem and the buyer&#39;s concern are addressed in the first paragraph.</li>
+<li><input disabled="" type="checkbox"> Scope is stated as outcomes, with the building blocks behind them.</li>
+<li><input disabled="" type="checkbox"> &quot;Customer provides&quot; and &quot;we deliver&quot; are both explicit.</li>
+<li><input disabled="" type="checkbox"> Assumptions and exclusions bound the price (environment, access, data, integrations, AI, ops).</li>
+<li><input disabled="" type="checkbox"> AICore and any roadmap items are described as planned, not shipped.</li>
+<li><input disabled="" type="checkbox"> Pricing model fits the certainty of scope; payments tied to milestones.</li>
+<li><input disabled="" type="checkbox"> Commercial terms present (validity, taxes, IP, confidentiality, warranty, change control, cancellation).</li>
+<li><input disabled="" type="checkbox"> Acceptance criteria are testable.</li>
+<li><input disabled="" type="checkbox"> Numbers add up; per-unit internal estimates are not exposed.</li>
+<li><input disabled="" type="checkbox"> Proofread; customer&#39;s name and details correct throughout; placeholders filled.</li>
+</ul>
+<hr>
+<h2 id="appendix--references">Appendix — References</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Worked proposal examples</td>
+<td><a href="training-technical.html">training-technical.md</a>, <a href="training-bcom.html">training-bcom.md</a>, <a href="training-interns.html">training-interns.md</a></td>
+</tr>
+<tr>
+<td>What the platform builds</td>
+<td><a href="../04-microapps.html">§4 MicroApp / Plugin</a>, <a href="../training/6-building-blocks.html">training §6 building blocks</a></td>
+</tr>
+<tr>
+<td>Reusable modules (reduce build cost)</td>
+<td><a href="../10-common-modules.html">§10 Common Modules</a></td>
+</tr>
+<tr>
+<td>AI maturity (scope honestly)</td>
+<td><a href="../09-ai-layer.html">§9 AI Layer</a></td>
+</tr>
+<tr>
+<td>Scoping &amp; value thinking</td>
+<td><a href="../training/4-advanced.html">training §20, §29, §30</a>, <a href="../training/3-design-principles.html">3-design-principles</a></td>
+</tr>
+<tr>
+<td>Deployment options</td>
+<td><a href="../02-getting-started.html">§2 Getting Started</a></td>
+</tr>
+</tbody></table>
+</article>
+    
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-before-you-write-qualify-the-opportunity">1. Before You Write: Qualify the Opportunity</a></li><li class="lvl2"><a href="#2-proposal-types">2. Proposal Types</a></li><li class="lvl2"><a href="#3-standard-structure">3. Standard Structure</a></li><li class="lvl2"><a href="#4-scoping-a-build">4. Scoping a Build</a></li><li class="lvl3"><a href="#control-cost-with-the-config-first-ladder">Control cost with the config-first ladder</a></li><li class="lvl3"><a href="#value-vs-complexity">Value vs complexity</a></li><li class="lvl3"><a href="#a-rough-sizing-frame">A rough sizing frame</a></li><li class="lvl2"><a href="#5-pricing--commercial-terms">5. Pricing &amp; Commercial Terms</a></li><li class="lvl3"><a href="#models">Models</a></li><li class="lvl3"><a href="#phasing--payment">Phasing &amp; payment</a></li><li class="lvl3"><a href="#always-state">Always state</a></li><li class="lvl2"><a href="#6-assumptions-exclusions--risk">6. Assumptions, Exclusions &amp; Risk</a></li><li class="lvl2"><a href="#7-tone--quality-bar">7. Tone &amp; Quality Bar</a></li><li class="lvl2"><a href="#8-reusable-skeleton">8. Reusable Skeleton</a></li><li class="lvl2"><a href="#9-pre-send-checklist">9. Pre-Send Checklist</a></li><li class="lvl2"><a href="#appendix--references">Appendix — References</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

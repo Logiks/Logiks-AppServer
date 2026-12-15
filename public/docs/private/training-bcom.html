@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logiks MicroApps — Business Application Builder Program · Logiks MicroApps</title>
+<link rel="stylesheet" href="../styles.css">
+<script>window.BASE="../";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="../data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="logiks-microapps--business-application-builder-program">Logiks MicroApps — Business Application Builder Program</h1>
+<p><strong>A structured training engagement for a commerce or management student</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prepared for</td>
+<td><em>[Customer name]</em></td>
+</tr>
+<tr>
+<td>Delivered by</td>
+<td><em>[Provider — e.g. SmartinfoLogiks]</em></td>
+</tr>
+<tr>
+<td>Audience</td>
+<td>One BCom / BBA / MBA student or graduate, little to no programming background</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Instructor-led, hands-on; remote or on-site</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>4 weeks (20 working days), full-time</td>
+</tr>
+<tr>
+<td>Version / Date</td>
+<td>Draft v1 · <em>[date]</em></td>
+</tr>
+<tr>
+<td>Validity</td>
+<td>This proposal is valid for 30 days from the date above</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>Logiks is a configuration-driven platform: most of an enterprise application — its data-entry forms, its reports, its dashboards, and its approval workflows — is described through structured definitions rather than written as code. That makes it a strong fit for a business graduate who understands processes, data, and what a business actually needs, but who does not write software.</p>
+<p>This program takes such a student and makes them a capable <strong>business application builder</strong>. They learn to take a real process — an approval, a registration, an onboarding, a tracker — and turn it into a working Logiks application using configuration, while understanding clearly where their work ends and a developer&#39;s begins. By the end they will have built a complete application for a process drawn from the customer&#39;s own operations.</p>
+<hr>
+<h2 id="2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</h2>
+<p>The plan is calibrated for a student who is comfortable with:</p>
+<ul>
+<li>Reading and reasoning about business processes (approvals, requests, records, reporting)</li>
+<li>Spreadsheets — columns, rows, formulas, filters, simple charts</li>
+<li>Basic data thinking — what a record is, how one list relates to another</li>
+<li>Clear, logical reasoning and attention to detail</li>
+<li>A willingness to learn a new tool hands-on</li>
+</ul>
+<p>No programming, React, or database experience is assumed. Light data concepts (and a little SQL where it helps reporting) are introduced gently during the program; they are not prerequisites. The general readiness notes are in <a href="../training/0-prerequisites.html">0-prerequisites.md</a>.</p>
+<p><strong>Out of scope for this engagement:</strong> writing custom code (custom UI components, integrations, AI features), infrastructure setup, and production operations. The program teaches the trainee to recognise when those are needed and to hand off cleanly to a developer; the development work itself is covered by the separate developer track.</p>
+<hr>
+<h2 id="3-learning-outcomes">3. Learning Outcomes</h2>
+<p>On completion the trainee will be able to:</p>
+<ol>
+<li>Explain, in business terms, what Logiks is and how an application is assembled from forms, reports, dashboards, and workflows — and where configuration ends and code begins.</li>
+<li>Turn a described business process into a simple data model and a set of screens.</li>
+<li>Build <strong>forms</strong> for data capture — field types, grouping, required fields, dependent dropdowns, validation, and pre-filled values — entirely by configuration.</li>
+<li>Build <strong>reports</strong> that answer business questions — search, sort, filters, totals, and drill-down to detail.</li>
+<li>Build <strong>dashboards and charts</strong> that present the right few metrics for a decision.</li>
+<li>Configure <strong>master data</strong>, <strong>navigation</strong>, and <strong>access control</strong> — who can see and do what — using the platform&#39;s ready-made modules.</li>
+<li>Set up <strong>approval workflows and notifications</strong> through configuration.</li>
+<li>Gather requirements, map a process, validate their own work, and hand off the parts that need a developer.</li>
+</ol>
+<hr>
+<h2 id="4-program-structure">4. Program Structure</h2>
+<ul>
+<li><strong>Duration:</strong> 4 weeks, 5 working days each (20 days).</li>
+<li><strong>Daily cadence</strong> (≈6 hours): 1.5 hrs concept and business framing, 3 hrs guided building, 1 hr review, 30 min reading.</li>
+<li><strong>Weekly checkpoint:</strong> a short practical build on Friday; results shared with the customer.</li>
+<li><strong>Delivery:</strong> live instruction with screen-share or on-site; all exercises performed in a working Logiks sandbox with sample business data.</li>
+<li><strong>Group size:</strong> designed for one trainee; up to four can be accommodated at the same fee with shared sessions (this track suits small cohorts well).</li>
+</ul>
+<p>Calendar dates below are expressed as Week / Day relative to the agreed start; absolute dates are fixed at scheduling.</p>
+<hr>
+<h2 id="5-detailed-calendar">5. Detailed Calendar</h2>
+<h3 id="week-1--foundations--thinking-in-processes">Week 1 — Foundations &amp; Thinking in Processes</h3>
+<p>Goal: understand what the platform builds, and learn to turn a process into data and screens.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>What Logiks is, in business terms; an app as forms + reports + dashboards + workflow; configuration vs code</td>
+<td>Tour a working application in the sandbox</td>
+<td><a href="../01-introduction.html">§1</a>, <a href="../training/quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>The pieces of an application and where they live; what each configuration file is for, conceptually</td>
+<td>Open and read a sample application&#39;s definitions</td>
+<td><a href="../04-microapps.html">§4.1–4.2</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Data thinking: records, fields, and how lists relate (one-to-many, master–detail)</td>
+<td>Model a simple entity on paper, then in the tool</td>
+<td><a href="../training/4-advanced.html">§17 Domain Modeling</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Requirements &amp; process mapping: from &quot;we need to track X&quot; to entities, screens, and rules</td>
+<td>Map a real process end to end</td>
+<td><a href="../training/4-advanced.html">§18–19</a>, <a href="../training/3-design-principles.html">§16</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Build a first simple list + entry screen by configuration; <strong>Checkpoint 1</strong></td>
+<td>A basic record-keeping screen</td>
+<td><a href="../training/6-building-blocks.html">§6.2/6.3</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a simple, working data-entry screen with a list view, built by configuration.</p>
+<h3 id="week-2--forms--reports">Week 2 — Forms &amp; Reports</h3>
+<p>Goal: build the data-capture and data-presentation screens that make up most business apps.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>Forms: field types, grouping, required fields</td>
+<td>Build a registration / request form</td>
+<td><a href="../training/6-building-blocks.html#63-forms">§6.3 Forms</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Master data (dropdowns), dependent fields, validation, pre-filled values</td>
+<td>Add a dependent dropdown and validation rules</td>
+<td><a href="../training/6-building-blocks.html#63-forms">§6.3</a>, <a href="../10-common-modules.html#102-masters">§10.2</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Reports: lists with search, sort, and filters</td>
+<td>Build an operational report</td>
+<td><a href="../training/6-building-blocks.html#62-reports">§6.2 Reports</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Totals, formatting, and drill-down; reports that answer a business question</td>
+<td>Add aggregates and a row → detail link</td>
+<td><a href="../training/6-building-blocks.html#62-reports">§6.2</a>, <a href="../training/3-design-principles.html">§11 Report Design</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Access and roles: who can see and do what; tenants in plain terms; <strong>Checkpoint 2</strong></td>
+<td>Restrict a screen by role</td>
+<td><a href="../10-common-modules.html#101-security">§10.1 Security</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a form and a report over the same business entity, with validation and role-based access.</p>
+<h3 id="week-3--dashboards-workflow--automation">Week 3 — Dashboards, Workflow &amp; Automation</h3>
+<p>Goal: present information for decisions, and connect screens to a business process.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11</td>
+<td>Dashboards &amp; charts: choosing the few metrics that matter; clear vs cluttered dashboards</td>
+<td>Build a KPI dashboard</td>
+<td><a href="../training/6-building-blocks.html#64-dashboards--charts">§6.4</a>, <a href="../training/3-design-principles.html">§14</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Workflow thinking: states and transitions (Draft → Submitted → Approved → Closed)</td>
+<td>Map and configure a simple approval flow</td>
+<td><a href="../training/3-design-principles.html">§12 Workflow</a>, <a href="../training/6-building-blocks.html#65-hooks--workflow-automation">§6.5</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Automation by configuration: approvals, email/SMS notifications, reminders</td>
+<td>Add a notification on status change</td>
+<td><a href="../training/6-building-blocks.html#65-hooks--workflow-automation">§6.5</a>, <a href="../10-common-modules.html#104-advanced">§10.4</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Bringing in data (Excel import) and producing documents (printable templates)</td>
+<td>Import a sample dataset; generate a document</td>
+<td><a href="../training/6-building-blocks.html#66-data-processing">§6.6</a>, <a href="../10-common-modules.html#104-advanced">§10.4</a></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Accountability: activity and audit trails — who changed what, and why it matters; <strong>Checkpoint 3</strong></td>
+<td>Review the audit trail of your app</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> a dashboard plus an approval workflow that notifies the right people and records an audit trail.</p>
+<h3 id="week-4--putting-it-together--capstone">Week 4 — Putting It Together &amp; Capstone</h3>
+<p>Goal: scope a real module, work effectively with developers, and prove competence on a build.</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Focus</th>
+<th>Hands-on</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16</td>
+<td>Scoping a solution: value vs complexity, what to build first, what to leave out</td>
+<td>Scope the capstone module</td>
+<td><a href="../training/4-advanced.html">§20</a>, <a href="../training/4-advanced.html">§30 Product Thinking</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Working with developers: what configuration covers, and when code is needed (custom UI, integrations, AI)</td>
+<td>Write a short developer hand-off brief</td>
+<td><a href="../training/6-building-blocks.html#67-custom-react-components">§6.7</a> (awareness), <a href="../09-ai-layer.html">§9</a> (awareness)</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Quality &amp; sign-off: validation, data integrity, and testing your app as a real user</td>
+<td>Run your app through a readiness checklist</td>
+<td><a href="../others/self-assessment-checklist.html">self-assessment</a>, <a href="../training/4-advanced.html">§23 Data Integrity</a></td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Capstone build</strong> (mentored)</td>
+<td>Build the agreed module end to end</td>
+<td>—</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>Capstone presentation &amp; assessment</strong>; certification</td>
+<td>Present, review, and sign off</td>
+<td><a href="../training/3-design-principles.html">3-design-principles</a></td>
+</tr>
+</tbody></table>
+<p><strong>Deliverable:</strong> the capstone module (see §6), reviewed against the platform&#39;s standards.</p>
+<hr>
+<h2 id="6-capstone-project">6. Capstone Project</h2>
+<p>In Week 1 the trainer and customer agree on a real business process to build — for example a leave or purchase approval, vendor onboarding, training enrolment, or a simple customer tracker. The trainee builds it across the program and completes it in Week 4. A representative scope, all by configuration:</p>
+<ul>
+<li>An entity with a data-entry <strong>form</strong> — grouped fields, a dependent dropdown, validation, and a pre-filled value</li>
+<li>A <strong>report</strong> with filters, totals, and drill-down to a record</li>
+<li>A <strong>dashboard</strong> with at least one KPI chart</li>
+<li>An <strong>approval workflow</strong> with a status flow and a notification</li>
+<li><strong>Role-based access</strong> so the right people see the right things</li>
+<li>A short written note on which parts (if any) would need a developer, and why</li>
+</ul>
+<p>The capstone is the main evidence of competence and the basis for sign-off.</p>
+<hr>
+<h2 id="7-assessment--certification">7. Assessment &amp; Certification</h2>
+<ul>
+<li><strong>Weekly checkpoints (3)</strong> — short practical builds confirming the week&#39;s skills; feedback shared with the customer.</li>
+<li><strong>Capstone review</strong> — assessed on completeness, correctness of the data and workflow, sensible access control, and clarity of the developer hand-off, using the readiness standards in <a href="../others/self-assessment-checklist.html">self-assessment-checklist.md</a>.</li>
+<li><strong>Certificate</strong> — on passing the capstone and checkpoints, the trainee is recognised as a <strong>Logiks Business Application Builder (Associate)</strong>.</li>
+</ul>
+<p>A short written report on the trainee&#39;s readiness, strengths, and recommended next steps is provided to the customer at close.</p>
+<hr>
+<h2 id="8-what-the-customer-provides">8. What the Customer Provides</h2>
+<ul>
+<li>A nominated trainee meeting the profile in §2.</li>
+<li>A working Logiks sandbox with sample data, <strong>or</strong> confirmation to use a trainer-hosted sandbox.</li>
+<li>Access and accounts for the trainee.</li>
+<li>A candidate capstone process from the customer&#39;s operations.</li>
+<li>A workstation per trainee and a stable connection (remote), or a room with a projector (on-site).</li>
+</ul>
+<hr>
+<h2 id="9-what-the-provider-delivers">9. What the Provider Delivers</h2>
+<ul>
+<li>All instruction, guided builds, and daily review.</li>
+<li>The documentation set and a business-oriented reading path.</li>
+<li>Worked examples and starter configurations (sample forms, reports, dashboards, and a workflow) to build from.</li>
+<li>Review of checkpoint builds and mentored capstone delivery.</li>
+<li>The closing readiness report and certificate.</li>
+</ul>
+<hr>
+<h2 id="10-commercial-summary">10. Commercial Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Engagement</td>
+<td>4-week business application builder program, full-time, instructor-led</td>
+</tr>
+<tr>
+<td>Trainer effort</td>
+<td><em>[N]</em> trainer-days</td>
+</tr>
+<tr>
+<td>Delivery mode</td>
+<td>Remote / on-site <em>[select]</em></td>
+</tr>
+<tr>
+<td>Seats included</td>
+<td>1 (up to 4 at the same fee, shared sessions)</td>
+</tr>
+<tr>
+<td>Fee</td>
+<td><em>[amount / currency]</em></td>
+</tr>
+<tr>
+<td>Payment terms</td>
+<td><em>[e.g. 50% on commencement, 50% on completion]</em></td>
+</tr>
+<tr>
+<td>Optional add-ons</td>
+<td>Trainer-hosted sandbox; a data-fundamentals primer (1 day); a follow-on &quot;bridge to developer track&quot; week</td>
+</tr>
+<tr>
+<td>Excluded</td>
+<td>Custom development, infrastructure provisioning, third-party licenses, travel &amp; accommodation (on-site)</td>
+</tr>
+</tbody></table>
+<p>Pricing and trainer-days are confirmed on scheduling, based on delivery mode and seat count.</p>
+<hr>
+<h2 id="11-notes-for-a-commerce--management-trainee">11. Notes for a Commerce / Management Trainee</h2>
+<p>Where this background helps, and where the trainee will lean on configuration or a developer:</p>
+<ul>
+<li><strong>Plays to their strength:</strong> the hardest part of enterprise software is understanding the process and the data — exactly what a commerce or management student is trained to do. Requirements, workflow, reporting for decisions, and &quot;what does the business actually need&quot; are squarely in their wheelhouse.</li>
+<li><strong>Most of the build needs no code.</strong> Forms, reports, dashboards, master data, access rules, and approval workflows are all configuration. A capable business builder can deliver a complete, useful application this way.</li>
+<li><strong>Where a developer comes in:</strong> bespoke screens beyond what configuration offers, integrations with other systems, and AI features. The program teaches the trainee to recognise these early and write a clear hand-off, rather than attempting code. Pairing a business builder with a developer is a productive model, and this track is designed to make that pairing work.</li>
+</ul>
+<hr>
+<h2 id="appendix--documentation-map">Appendix — Documentation Map</h2>
+<table>
+<thead>
+<tr>
+<th>Program area</th>
+<th>Primary references</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What Logiks is</td>
+<td><a href="../01-introduction.html">§1 Introduction</a>, <a href="../training/quickstart.html">quickstart</a></td>
+</tr>
+<tr>
+<td>App structure (concepts)</td>
+<td><a href="../04-microapps.html">§4 MicroApp / Plugin</a></td>
+</tr>
+<tr>
+<td>Forms, reports, dashboards</td>
+<td><a href="../training/6-building-blocks.html">6-building-blocks</a>, <a href="../06-core-services-and-apis.html">§6 Core Services &amp; APIs</a></td>
+</tr>
+<tr>
+<td>Master data, menus, access, automation</td>
+<td><a href="../10-common-modules.html">§10 Common Modules</a></td>
+</tr>
+<tr>
+<td>Accountability</td>
+<td><a href="../11-audit-logs.html">§11 Audit &amp; Logs</a></td>
+</tr>
+<tr>
+<td>Process &amp; design thinking</td>
+<td><a href="../training/3-design-principles.html">3-design-principles</a>, <a href="../training/4-advanced.html">4-advanced</a></td>
+</tr>
+<tr>
+<td>Quality &amp; readiness</td>
+<td><a href="../others/self-assessment-checklist.html">self-assessment-checklist</a></td>
+</tr>
+</tbody></table>
+</article>
+    
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#1-executive-summary">1. Executive Summary</a></li><li class="lvl2"><a href="#2-trainee-profile--assumptions">2. Trainee Profile &amp; Assumptions</a></li><li class="lvl2"><a href="#3-learning-outcomes">3. Learning Outcomes</a></li><li class="lvl2"><a href="#4-program-structure">4. Program Structure</a></li><li class="lvl2"><a href="#5-detailed-calendar">5. Detailed Calendar</a></li><li class="lvl3"><a href="#week-1--foundations--thinking-in-processes">Week 1 — Foundations &amp; Thinking in Processes</a></li><li class="lvl3"><a href="#week-2--forms--reports">Week 2 — Forms &amp; Reports</a></li><li class="lvl3"><a href="#week-3--dashboards-workflow--automation">Week 3 — Dashboards, Workflow &amp; Automation</a></li><li class="lvl3"><a href="#week-4--putting-it-together--capstone">Week 4 — Putting It Together &amp; Capstone</a></li><li class="lvl2"><a href="#6-capstone-project">6. Capstone Project</a></li><li class="lvl2"><a href="#7-assessment--certification">7. Assessment &amp; Certification</a></li><li class="lvl2"><a href="#8-what-the-customer-provides">8. What the Customer Provides</a></li><li class="lvl2"><a href="#9-what-the-provider-delivers">9. What the Provider Delivers</a></li><li class="lvl2"><a href="#10-commercial-summary">10. Commercial Summary</a></li><li class="lvl2"><a href="#11-notes-for-a-commerce--management-trainee">11. Notes for a Commerce / Management Trainee</a></li><li class="lvl2"><a href="#appendix--documentation-map">Appendix — Documentation Map</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="../app.js"></script>
+<script defer src="../vendor/alpine.min.js"></script>
+</body>
+</html>

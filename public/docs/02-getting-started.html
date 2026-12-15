@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Getting Started · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="2-getting-started">2. Getting Started</h1>
+<blockquote>
+<p>Audience: <strong>platform engineers</strong> for §2.1, <strong>app developers</strong> for §2.2 and §2.3.</p>
+</blockquote>
+<hr>
+<h2 id="21-installation">2.1 Installation</h2>
+<h3 id="system-requirements">System Requirements</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Minimum</th>
+<th>Recommended</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Node.js</td>
+<td>18 LTS</td>
+<td>20 LTS</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>8.0+</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>6</td>
+<td>7</td>
+</tr>
+<tr>
+<td>OS</td>
+<td>Linux / macOS</td>
+<td>Linux (production)</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>1 GB per Worker</td>
+<td>2 GB per Worker</td>
+</tr>
+<tr>
+<td>Disk</td>
+<td>5 GB (logs grow)</td>
+<td>SSD, log rotation enabled</td>
+</tr>
+</tbody></table>
+<p>Outbound network access is required only if you use the <code>REMOTE</code> config loader (see <a href="03-framework-fundamentals.html#32-configuration-system">§3.2</a>) or external services (SMTP, federated IdPs).</p>
+<h3 id="installation-methods">Installation Methods</h3>
+<p>Two supported paths today: <strong>Docker Compose</strong> (the fastest way to a running cluster with its dependencies) and <strong>PM2 on a host</strong>. Running <code>node</code> directly works for local development.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Docker Compose</td>
+<td><strong>Supported</strong> (<code>Dockerfile</code> + <code>docker-compose.yml</code>)</td>
+</tr>
+<tr>
+<td>Bare metal / VM with PM2</td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
+<td>Local development (node directly)</td>
+<td><strong>Supported</strong></td>
+</tr>
+<tr>
+<td>Kubernetes Helm chart</td>
+<td>Roadmap</td>
+</tr>
+<tr>
+<td>AWS / GCP / Azure recipes</td>
+<td>Roadmap</td>
+</tr>
+</tbody></table>
+<h3 id="bare-metal--pm2-installation">Bare Metal / PM2 Installation</h3>
+<pre><code class="language-bash"># 1. Clone the repo
+git clone https://github.com/logiks/logiks-microapps-appserver.git
+cd logiks-microapps-appserver
+
+# 2. Install dependencies
+npm install
+
+# 3. Provision infrastructure
+#    - MySQL: create two empty databases, e.g. `appdb` and `logdb`
+#    - Redis: a single instance reachable from this host
+#    - Optional: NATS / MQTT broker if you prefer them over Redis as transporter
+
+# 4. Configure
+cp env_sample .env
+cp config_sample.json config.json
+# Edit .env and config.json — see §3.2 for the schema
+
+# 5. Run the migration to create tables
+MIGRATION_MODE=IMPORT node index.js
+# (stop the process once you see &quot;Post Initalization Completed&quot;)
+
+# 6. Start under PM2
+npm install -g pm2
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup            # then run the command pm2 prints to enable on boot
+</code></pre>
+<p>The default <code>ecosystem.config.js</code> runs a single instance. To scale the Gateway horizontally, edit it to set <code>instances: N</code> (PM2 cluster mode) and ensure each instance has a distinct <code>SERVER_ID</code> (e.g., set it from <code>pm_id</code> or from per-instance env files).</p>
+<h3 id="local-development-setup">Local Development Setup</h3>
+<pre><code class="language-bash">git clone https://github.com/logiks/logiks-microapps-appserver.git
+cd logiks-microapps-appserver
+npm install
+cp env_sample .env          # ensure NODE_ENV=development, PORT=9999
+cp config_sample.json config.json
+npm start                   # equivalent to: clear; node index.js
+</code></pre>
+<p>The development server runs in a single process. Logging is verbose (debug level). Sessions live in Redis, so you still need Redis running locally. MySQL is required even in development — there is no in-memory fallback.</p>
+<h3 id="verifying-the-installation">Verifying the Installation</h3>
+<pre><code class="language-bash">curl http://localhost:9999/api/ping
+# expected: a JSON ping response
+
+bash test-api.sh
+# end-to-end auth + RBAC smoke test (see §6.3 and test-api.sh)
+</code></pre>
+<h3 id="docker-compose">Docker Compose</h3>
+<p>The repo ships a multi-stage <a href="../Dockerfile">Dockerfile</a> (node:20-alpine, runs as a non-root user under <code>tini</code>, listens on 9999) and a <a href="../docker-compose.yml">docker-compose.yml</a> that brings up MySQL 8, Redis 7, and the AppServer together. Qdrant (for the AI tier) is behind an <code>ai</code> profile so it only starts when you ask for it.</p>
+<pre><code class="language-bash">cp .env.docker.sample .env        # set ports, DB creds, CLUSTER_TOKEN, SESSION_SECRET, ENC_SALT
+cp config_sample.json config.json # config.json is mounted at runtime, not baked into the image
+
+docker compose up -d              # MySQL + Redis + AppServer
+docker compose --profile ai up -d # also start Qdrant for AICore
+</code></pre>
+<p>MySQL is seeded from <a href="../docker/mysql-init.sql">docker/mysql-init.sql</a>. The AppServer waits for MySQL and Redis to report healthy, then starts; its own healthcheck hits <code>/api/public/public/ping</code>. Once up, the app is on <code>http://localhost:${APPSERVER_PORT}</code> (9999 by default).</p>
+<p>Kubernetes manifests aren&#39;t in this release. The runtime is stateless apart from <code>logs/</code>, <code>uploads/</code>, and <code>temp/</code> — put those on a volume in any container deployment.</p>
+<hr>
+<h2 id="22-first-project">2.2 First Project</h2>
+<p>This section walks the path from nothing to a running route: start the AppServer, start a Worker, create a plugin inside it, and call it.</p>
+<h3 id="221-create-your-first-worker">2.2.1 Create Your First Worker</h3>
+<pre><code class="language-bash">git clone https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS.git my-worker
+cd my-worker
+npm install
+cp env_sample .env
+</code></pre>
+<p>Open <code>.env</code> and set the values that must match the AppServer&#39;s cluster:</p>
+<pre><code class="language-env">NODE_ID=worker-01                    # unique within the cluster
+TRANSPORTER=redis://127.0.0.1:6379   # same URL as the AppServer
+NAMESPACE=default                    # same namespace as the AppServer
+CLUSTER_TOKEN=...                    # same shared secret as the AppServer
+</code></pre>
+<p>The Worker boots a broker like the AppServer but opens no HTTP port. Once it joins the cluster, the plugins it hosts become reachable through the Gateway.</p>
+<h3 id="222-create-your-first-microapp">2.2.2 Create Your First MicroApp</h3>
+<p>A microapp is a folder under the Worker&#39;s <code>plugins/</code> directory with a <code>logiks.json</code> manifest at its root. That manifest is what registers it — there&#39;s no <code>applications.json</code> and no <code>appid</code> to assign. The folder name is the plugin&#39;s identity.</p>
+<pre><code>my-worker/plugins/myapp/
+├── logiks.json        # manifest — registers the plugin (required)
+├── api.js             # server logic (functions called by routes/events)
+├── routes.json        # HTTP routes + event subscriptions
+├── dbschema/          # this plugin&#39;s tables
+├── forms/ reports/ dashboards/ pages/ component/ menu/   # UI definitions
+└── www/               # static assets
+</code></pre>
+<p>A minimal <code>logiks.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;My First App&quot;,
+  &quot;version&quot;: &quot;1.0&quot;,
+  &quot;status&quot;: &quot;stable&quot;,
+  &quot;type&quot;: &quot;modules&quot;,
+  &quot;package&quot;: &quot;com.example.myapp&quot;,
+  &quot;private&quot;: true,
+  &quot;dependencies&quot;: { &quot;core&quot;: &quot;+4.0.0&quot; },
+  &quot;policies&quot;: { &quot;myapp.allow.access&quot;: &quot;true&quot; }
+}
+</code></pre>
+<p>Restart the Worker and it loads the plugin, making it callable across the cluster. The full anatomy is in <a href="04-microapps.html">§4 MicroApp / Plugin</a>; §2.3 below builds this out into a working route, a controller, and UI.</p>
+<h3 id="223-running-the-development-server">2.2.3 Running the Development Server</h3>
+<pre><code class="language-bash"># Terminal 1: AppServer
+cd logiks-microapps-appserver
+npm start
+
+# Terminal 2: Worker (if you have server-side microapp code)
+cd my-worker
+npm start
+</code></pre>
+<p>Both processes will print their <code>nodeID</code> and broker readiness. Once both are up, the Gateway&#39;s registry will show the Worker&#39;s services.</p>
+<h3 id="224-deploying">2.2.4 Deploying</h3>
+<p>Deployment is a matter of:</p>
+<ol>
+<li>Running the AppServer under PM2 on a host (see §2.1).</li>
+<li>Running each Worker under PM2 on its own host (or the same host with distinct ports/ids).</li>
+<li>Pointing all processes at the same Redis, MySQL, and transporter.</li>
+<li>Putting a load balancer (or DNS) in front of the AppServer if you run multiple Gateway replicas.</li>
+</ol>
+<p>Zero-downtime deploys: <code>pm2 reload ecosystem.config.js</code> rolls the cluster instance-by-instance. The Central Broker drains gracefully on <code>SIGTERM</code> (<a href="../api/server.js#L1316-L1334">api/server.js:1316-1334</a>).</p>
+<hr>
+<h2 id="23-quickstart-tutorials">2.3 Quickstart Tutorials</h2>
+<p>The flow these tutorials build on is always the same:</p>
+<ol>
+<li><strong>Start the AppServer</strong> (the MicroApp Server) — see §2.1 / §2.2.3. This is the cluster hub.</li>
+<li><strong>Start a Worker</strong> and point it at the same transporter, namespace, and <code>CLUSTER_TOKEN</code> — see §2.2.1.</li>
+<li><strong>Create a plugin inside that Worker</strong> — a folder under <code>plugins/</code> with a <code>logiks.json</code>, as defined in <a href="04-microapps.html">§4 MicroApp / Plugin</a>. The Worker loads it on startup and announces it to the AppServer.</li>
+<li><strong>Build out the plugin</strong> (routes, controllers, UI, events) per the MicroApp definition.</li>
+</ol>
+<p>Every tutorial below adds one plugin folder inside your Worker&#39;s <code>plugins/</code> directory.</p>
+<h3 id="hello-world-microapp">Hello World MicroApp</h3>
+<p>The smallest possible plugin is a folder, a manifest, and one route that returns static data — no code required.</p>
+<pre><code>plugins/myapp/
+├── logiks.json
+└── routes.json
+</code></pre>
+<p><code>plugins/myapp/logiks.json</code> — the manifest that registers the plugin:</p>
+<pre><code class="language-json">{
+    &quot;name&quot;: &quot;My First App&quot;,
+    &quot;version&quot;: &quot;1.0&quot;,
+    &quot;status&quot;: &quot;stable&quot;,
+    &quot;type&quot;: &quot;modules&quot;,
+    &quot;package&quot;: &quot;com.example.myapp&quot;,
+    &quot;private&quot;: true,
+    &quot;dependencies&quot;: { &quot;core&quot;: &quot;+4.0.0&quot; },
+    &quot;policies&quot;: { &quot;myapp.allow.access&quot;: &quot;true&quot; }
+}
+</code></pre>
+<p><code>plugins/myapp/routes.json</code> — a route whose <code>data</code> is a static value (recall from §4.4 that a non-string <code>data</code> is returned verbatim):</p>
+<pre><code class="language-json">{
+    &quot;enabled&quot;: true,
+    &quot;routes&quot;: {
+        &quot;/hello&quot;: {
+            &quot;method&quot;: &quot;GET&quot;,
+            &quot;data&quot;: { &quot;message&quot;: &quot;Hello from Logiks!&quot; }
+        }
+    }
+}
+</code></pre>
+<p>Restart the Worker. The route is now live on the AppServer at <code>/api/services/&lt;plugin&gt;/&lt;path&gt;</code>:</p>
+<pre><code class="language-bash">curl http://localhost:9999/api/services/myapp/hello
+# {&quot;status&quot;:&quot;okay&quot;,&quot;results&quot;:{&quot;message&quot;:&quot;Hello from Logiks!&quot;}}
+</code></pre>
+<blockquote>
+<p>To serve a <strong>static HTML/asset file</strong> instead of JSON, drop it in the plugin&#39;s <code>www/</code> folder and fetch it through the auto-generated <code>www</code> action: <code>GET /api/services/myapp/www?file=hello.html</code>. UI definition files (pages, forms, components) are served through the <code>source</code> action — see §4.2/§4.4.</p>
+</blockquote>
+<h3 id="api-microapp">API MicroApp</h3>
+<p>To run real logic, add an <code>api.js</code> controller and point a route&#39;s <code>data</code> at one of its functions. Behaviour lives in <code>api.js</code>; <code>routes.json</code> decides what is exposed and how it is addressed.</p>
+<p><code>plugins/myapp/api.js</code> — exports async functions receiving <code>(params, ctx)</code>:</p>
+<pre><code class="language-javascript">module.exports = {
+    greet: async function(params, ctx) {
+        const name = params.name || &quot;world&quot;;
+        return { message: `Hello, ${name}!` };
+    }
+};
+</code></pre>
+<p><code>plugins/myapp/routes.json</code> — <code>data</code> is <code>&quot;&lt;PLUGINID&gt;.&lt;fn&gt;&quot;</code> (the pluginID upper-cased):</p>
+<pre><code class="language-json">{
+    &quot;enabled&quot;: true,
+    &quot;routes&quot;: {
+        &quot;/greet&quot;: {
+            &quot;method&quot;: &quot;GET&quot;,
+            &quot;data&quot;: &quot;MYAPP.greet&quot;,
+            &quot;params&quot;: { &quot;name&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;optional&quot;: true } }
+        }
+    }
+}
+</code></pre>
+<p>When the Worker activates the plugin it builds a MicroApp Runtime service whose action handler routes the call through <code>runAction</code>, looks up <code>MYAPP.greet</code>, and returns its result wrapped in <code>{ status, results }</code>:</p>
+<pre><code class="language-bash">curl &quot;http://localhost:9999/api/services/myapp/greet?name=Alice&quot;
+# {&quot;status&quot;:&quot;okay&quot;,&quot;results&quot;:{&quot;message&quot;:&quot;Hello, Alice!&quot;}}
+</code></pre>
+<p>Two more facts from §4.4 worth remembering:</p>
+<ul>
+<li>Every <code>api.js</code> function is <strong>also</strong> registered as a non-HTTP action (<code>myapp.greet</code>), callable across the cluster even if it has no route.</li>
+<li>Because controllers are keyed by pluginID globally, a route in one plugin can target another plugin&#39;s function (<code>&quot;data&quot;: &quot;BILLING.listInvoices&quot;</code>) — that is the cross-plugin reuse primitive.</li>
+</ul>
+<h3 id="ui-microapp">UI MicroApp</h3>
+<p>A plugin ships its UI inside its own folder. There is no <code>misc/apps/</code> and no theme entry in <code>applications.json</code> — the UI source lives next to the server code and is served through the plugin&#39;s auto-generated <code>source</code> and <code>www</code> actions.</p>
+<pre><code>plugins/myapp/
+├── logiks.json        # navigation + policies (see below)
+├── pages/             # page definitions (JSON / .jsx — .jsx is JIT-compiled)
+├── forms/             # form definitions
+├── component/         # reusable custom React (.jsx) components — usable across plugins
+├── dashboards/        # dashboard definitions
+├── reports/           # report definitions
+├── menu/              # menu definitions
+└── www/               # static assets (html, css, js, images)
+</code></pre>
+<p>The minimum for a working UI:</p>
+<ol>
+<li><strong>Navigation</strong> — declare entries in <code>logiks.json</code>&#39;s <code>navigation</code> array. Each entry has <code>title</code>, <code>link</code>, <code>iconpath</code>, and a <code>to_check</code> (<code>policy#&lt;key&gt;</code>) that ties visibility to a policy:<pre><code class="language-json">&quot;navigation&quot;: [
+  { &quot;title&quot;: &quot;My App&quot;, &quot;link&quot;: &quot;modules/myapp&quot;, &quot;iconpath&quot;: &quot;fa fa-cube&quot;,
+    &quot;to_check&quot;: &quot;policy#myapp.allow.access&quot; }
+]
+</code></pre>
+</li>
+<li><strong>Policies</strong> — declare the gating policies in <code>logiks.json</code>&#39;s <code>policies</code> map (<code>&quot;myapp.allow.access&quot;: &quot;true&quot;</code>). These are reported to the AppServer at registration and drive both menu visibility and RBAC.</li>
+<li><strong>UI definitions</strong> — place page/form/component/dashboard files under the matching folders. They are fetched on demand via <code>GET /api/services/myapp/source?folder=pages&amp;file=&lt;name&gt;</code> (<code>.jsx</code> is compiled on the fly).</li>
+<li><strong>Static assets</strong> — place them under <code>www/</code> and serve via <code>GET /api/services/myapp/www?file=&lt;name&gt;</code>.</li>
+<li><strong>Custom React components</strong> — author <code>.jsx</code> in <code>component/</code> for bespoke UI; they&#39;re JIT-compiled by the <code>source</code> action and can be embedded across plugins via <code>comps</code>/<code>widget</code> (<code>&lt;plugin&gt;.&lt;component&gt;</code>). See <a href="04-microapps.html#45-cluster-wide-reuse">§4.5</a> and the <a href="training/6-building-blocks.html#67-custom-react-components">training reference §6.7</a>.</li>
+</ol>
+<h3 id="event-based-microapp">Event-Based MicroApp</h3>
+<p>A plugin subscribes to cluster events through the <code>events</code> map in <code>routes.json</code>. Each entry maps an event topic to a <code>data</code> controller reference, which runs through the same <code>runAction</code> path as a route when the event fires.</p>
+<p><code>plugins/myapp/routes.json</code>:</p>
+<pre><code class="language-json">{
+    &quot;enabled&quot;: true,
+    &quot;events&quot;: {
+        &quot;system.request_completed&quot;: { &quot;data&quot;: &quot;MYAPP.onRequest&quot; },
+        &quot;logs.activity&quot;:            { &quot;data&quot;: &quot;MYAPP.onActivity&quot; }
+    }
+}
+</code></pre>
+<p><code>plugins/myapp/api.js</code>:</p>
+<pre><code class="language-javascript">module.exports = {
+    onRequest: async function(params, ctx) {
+        log_info(&quot;Request:&quot;, params.method, params.path, params.status, params.duration + &quot;ms&quot;);
+    },
+    onActivity: async function(params, ctx) {
+        // react to audit events
+    }
+};
+</code></pre>
+<p>The AppServer emits <code>system.request_completed</code> after every routed call. Subscribers receive every event the bus fans out — across all nodes — because events are cluster-wide by default. To <strong>emit</strong> an event from your own code, use the broker on the context: <code>ctx.emit(&quot;myapp.invoice.created&quot;, payload)</code>. See <a href="08-event-system.html#82-working-with-events">§8.2</a> for filtering and group semantics.</p>
+<h3 id="ai-microapp--consuming-aicore">AI MicroApp — Consuming AICore</h3>
+<p>A plugin reaches the agentic Tier 4 through the global <code>AICORE</code> interface (see <a href="09-ai-layer.html">§9 AI Layer</a>). On a Worker, <code>AICORE</code> is one of the AppServer controllers mirrored as a local global proxy at connect time (§4.5), so calling it from <code>api.js</code> transparently forwards to the AppServer — no import needed.</p>
+<p><code>plugins/support/api.js</code>:</p>
+<pre><code class="language-javascript">module.exports = {
+    ask: async function(params, ctx) {
+        const response = await AICORE.sendMessage(
+            params.message,
+            params.sessId,        // optional — AICore generates one if absent
+            &quot;support&quot;,            // moduleId — the agentCode of a persona/agent already created (see §9.3)
+            { temperature: 0.3 }, // engine-specific params
+            ctx                   // forwards ctx.meta.user
+        );
+        return response;          // { sessId, status, response, message, steps }
+    }
+};
+</code></pre>
+<p><code>plugins/support/routes.json</code>:</p>
+<pre><code class="language-json">{
+    &quot;enabled&quot;: true,
+    &quot;routes&quot;: {
+        &quot;/ask&quot;: {
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;data&quot;: &quot;SUPPORT.ask&quot;,
+            &quot;params&quot;: { &quot;message&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;min&quot;: 1 },
+                        &quot;sessId&quot;:  { &quot;type&quot;: &quot;string&quot;, &quot;optional&quot;: true } }
+        }
+    }
+}
+</code></pre>
+<p>The <code>&quot;support&quot;</code> agent must exist first (<code>AICORE.agents.upsert</code>/<code>AICORE.personas.upsert</code>, or <code>POST /ai/agents</code>/<code>/ai/personas</code> — one-time setup, not per-call). Once it does, <code>sendMessage</code> runs the full tool-calling agent loop against it and persists the turn.</p>
+<blockquote>
+<p><strong>Status:</strong> personas/agents, the agent loop, tool calling, tasks, and the Claude/OpenAI engines are built and runnable — see <a href="09-ai-layer.html">§9 AI Layer</a> for the full breakdown and the one piece still open (the knowledge/vector-retrieval backend behind RAG). A plugin contributes to AICore the same way it does anything else: by exposing <code>api.js</code> functions that become callable MCP tools (<code>&lt;plugin&gt;.&lt;fn&gt;</code>) an agent&#39;s persona can be allowed to use. It does <strong>not</strong> reimplement retrieval or the agent loop — that is AICore&#39;s job.</p>
+</blockquote>
+<h3 id="multi-worker-communication">Multi-Worker Communication</h3>
+<p>A plugin on one Worker can call a plugin on another Worker by service action name — the cluster bus routes it transparently. Use the global <code>_call(actionName, params)</code> from <code>api.js</code> (it wraps the broker call); <code>ctx.call(...)</code> works too inside a controller that receives <code>ctx</code>.</p>
+<pre><code class="language-javascript">// Worker A — plugins/orders/api.js
+module.exports = {
+    create: async function(params, ctx) {
+        // &quot;inventory.reserve&quot; is the api.js function of the `inventory` plugin on Worker B
+        const inv = await _call(&quot;inventory.reserve&quot;, { sku: params.sku });
+        return { orderId: &quot;...&quot;, reservation: inv };
+    }
+};
+</code></pre>
+<pre><code class="language-javascript">// Worker B — plugins/inventory/api.js
+module.exports = {
+    reserve: async function(params, ctx) {
+        return { reserved: true, sku: params.sku };
+    }
+};
+</code></pre>
+<p><code>_call(&quot;inventory.reserve&quot;, …)</code> resolves through the cluster registry; whichever Worker hosts the <code>inventory</code> plugin handles it, and the result comes back to Worker A. Because every <code>api.js</code> function is registered as a non-HTTP service action (§4.4), no extra wiring is needed — define <code>reserve</code> in <code>inventory</code>&#39;s <code>api.js</code> and it is immediately callable cluster-wide. The same globals reach the AppServer too: <code>_helper(...)</code> for AppServer helpers, <code>_controller(...)</code> for its controllers (§4.5).</p>
+<hr>
+<blockquote>
+<p><strong>Next:</strong> <a href="03-framework-fundamentals.html">§3 Framework Fundamentals</a> — the project layout, the configuration system, and the dependency model.</p>
+</blockquote>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="01-introduction.html"><span>← Previous</span><strong>1. Introduction</strong></a><a class="pn next" href="03-framework-fundamentals.html"><span>Next →</span><strong>3. Framework Fundamentals</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#21-installation">2.1 Installation</a></li><li class="lvl3"><a href="#system-requirements">System Requirements</a></li><li class="lvl3"><a href="#installation-methods">Installation Methods</a></li><li class="lvl3"><a href="#bare-metal--pm2-installation">Bare Metal / PM2 Installation</a></li><li class="lvl3"><a href="#local-development-setup">Local Development Setup</a></li><li class="lvl3"><a href="#verifying-the-installation">Verifying the Installation</a></li><li class="lvl3"><a href="#docker-compose">Docker Compose</a></li><li class="lvl2"><a href="#22-first-project">2.2 First Project</a></li><li class="lvl3"><a href="#221-create-your-first-worker">2.2.1 Create Your First Worker</a></li><li class="lvl3"><a href="#222-create-your-first-microapp">2.2.2 Create Your First MicroApp</a></li><li class="lvl3"><a href="#223-running-the-development-server">2.2.3 Running the Development Server</a></li><li class="lvl3"><a href="#224-deploying">2.2.4 Deploying</a></li><li class="lvl2"><a href="#23-quickstart-tutorials">2.3 Quickstart Tutorials</a></li><li class="lvl3"><a href="#hello-world-microapp">Hello World MicroApp</a></li><li class="lvl3"><a href="#api-microapp">API MicroApp</a></li><li class="lvl3"><a href="#ui-microapp">UI MicroApp</a></li><li class="lvl3"><a href="#event-based-microapp">Event-Based MicroApp</a></li><li class="lvl3"><a href="#ai-microapp--consuming-aicore">AI MicroApp — Consuming AICore</a></li><li class="lvl3"><a href="#multi-worker-communication">Multi-Worker Communication</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>
