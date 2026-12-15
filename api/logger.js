@@ -49,9 +49,16 @@ module.exports = {
         transports,
       });
 
-      global._LOGGER = this.LOGGERS["core"];
+    global._LOGGER = this.LOGGERS["core"];
 
-      console.log("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
+    for (const [m, lvl] of Object.entries(LEVELS)) {
+      ORIGINAL_CONSOLE[m] = console[m];
+      if (lvl > LOG_MAX) {
+        console[m] = () => {};
+      }
+    }
+
+    console.log("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
   },
 
   logKeys: function () {
@@ -67,22 +74,19 @@ module.exports = {
     this.LOGGERS[logKey] = loggerInstance;
   },
 
+  console: function (logLevel, ...args) {
+    if (logLevel == null) logLevel = "info";
+    if (LEVELS[logLevel] > LOG_MAX) return;
+
+    if (ORIGINAL_CONSOLE[logLevel]) {
+      ORIGINAL_CONSOLE[logLevel](...args);
+    } else {
+      ORIGINAL_CONSOLE["info"](...args);
+    }
+  },
+
   initializeLoggers: function () {
     const that = this;
-
-    for (const [m, lvl] of Object.entries(LEVELS)) {
-      ORIGINAL_CONSOLE[m] = console[m];
-      if(lvl==2) {
-        
-        console[m] = (...msgObj) => {
-          ORIGINAL_CONSOLE[m](...msgObj,msgObj[msgObj.length-1], "Z");
-        };
-        continue;
-      }
-      if (lvl > LOG_MAX) {
-        console[m] = () => {};
-      }
-    }
 
     _.each(CONFIG.logger, function (logParams, logKey) {
       const transports = [];
