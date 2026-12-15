@@ -28,7 +28,7 @@ module.exports = {
             try {
                 callback(dataParams);
             } catch(e) {
-                console.log("ERROR_HOOK_CALLBACK", hook_key, callback, e);
+                console.error("ERROR_HOOK_CALLBACK", hook_key, callback, e);
             }
         });
     }

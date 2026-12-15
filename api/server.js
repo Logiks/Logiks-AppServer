@@ -12,7 +12,7 @@ const crypto = require("crypto");
 const session = require("express-session");
 
 //Single log knob (error|warn|info|debug); the Moleculer file logger follows it unless SYSTEM_LOGGER_LEVEL is set
-const LOG_LEVEL = process.env.CORE_LOGGER_LEVEL || "warn";
+const LOG_LEVEL = LOGGER.LEVEL;
 const { RedisStore } = require("connect-redis");
 const DailyRotateFile = require("winston-daily-rotate-file");
 const cookieParser = require("cookie-parser");
@@ -169,9 +169,7 @@ module.exports = {
 			// -------------------------
 			const rateRedis = _CACHE.getRedisInstance();
 
-			rateRedis.on("error", (err) => {
-				console.error("❌ Rate-limit Redis error:", err);
-			});
+			//Redis connection errors are logged (throttled) by api/cache.js, which owns this instance
 
 			// const nodeID = (process.env.SERVER_ID || os.hostname())+`_${UNIQUEID.generate(8)}`;
 			// console.log("NODEID", nodeID);

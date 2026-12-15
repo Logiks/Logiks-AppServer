@@ -289,7 +289,7 @@ async function check_in_store(fileObj, isEncrypted = false) {
 			break;
 
 		default:
-			console.log("File Storage Driver Not Supported", CONFIG.storage.driver);
+			console.warn("File Storage Driver Not Supported", CONFIG.storage.driver);
 			return false;
 			break;
 	}
@@ -356,7 +356,7 @@ async function get_from_store(fileObj, responseType = "stream", isEncrypted = fa
 			break;
 
 		default:
-			console.log("File Storage Driver Not Supported", CONFIG.storage.driver);
+			console.warn("File Storage Driver Not Supported", CONFIG.storage.driver);
 			return false;
 			break;
 	}
@@ -394,7 +394,7 @@ async function move_to_store(tempFilePath, fileName, bucket, encrypt = false) {
 			break;
 
 		default:
-			console.log("File Storage Driver Not Supported", CONFIG.storage.driver);
+			console.warn("File Storage Driver Not Supported", CONFIG.storage.driver);
 			return false;
 			break;
 	}

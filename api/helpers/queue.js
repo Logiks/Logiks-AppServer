@@ -113,7 +113,7 @@ module.exports = {
         SERVER.getBroker().emit("queue.created", taskKey);
 
         await QUEUE.consume(queueKey, async message => {
-                console.log(`[${process.pid}] Processing`,message.id);
+                console.debug(`[${process.pid}] Processing`,message.id);
 
                 // Dropped (acknowledged, not retried): a retry cannot make a forged message valid
                 if(!verifyMessage(queueKey, message.payload)) {
@@ -135,14 +135,14 @@ module.exports = {
                     log_queue_response(queueKey, message.payload, response, process.pid, message)
                 }
 
-                console.log(`[${process.pid}] Completed`,message.id);
+                console.debug(`[${process.pid}] Completed`,message.id);
             },{
                 maxAttempts: 5,
                 deadLetter: `${QUEUE_KEY}.${taskKey}.failed`
             }
         );
 
-        console.log(
+        console.debug(
             `[${process.pid}] Worker started for - ${taskKey}`
         );
     },

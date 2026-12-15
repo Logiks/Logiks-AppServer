@@ -131,7 +131,7 @@ module.exports = {
             }
         }
         
-        console.log("getFederatedLoginEndpoint", federatedLogin);
+        console.debug("getFederatedLoginEndpoint", federatedLogin);
 
         return {
             "status": "error",

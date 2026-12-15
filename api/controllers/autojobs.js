@@ -30,7 +30,7 @@ module.exports = {
         SINGLETONMANAGER.initiateSingleton("AUTOJOBS", async function(params) {
             //On Elected to Start
 
-            console.log("\x1b[31m%s\x1b[0m", `\nAutoJobs Activation Started`);
+            log_boot("\x1b[36m%s\x1b[0m", `AutoJobs Activation Started`);
             // await AUTOJOBS.loadJobs();
             await AUTOJOBS.reloadAllJobs();
             
@@ -58,7 +58,7 @@ module.exports = {
         //Reload Jobs
         await this.loadJobs();
 
-        console.log("\x1b[31m%s\x1b[0m", `\nAutoJobs Loaded With-${Object.keys(ACTIVE_JOBS).length}/${Object.keys(LOADED_JOBS).length} Active/Loaded Jobs`);
+        log_boot("\x1b[36m%s\x1b[0m", `AutoJobs Loaded With-${Object.keys(ACTIVE_JOBS).length}/${Object.keys(LOADED_JOBS).length} Active/Loaded Jobs`);
     },
 
     loadJobs: async function() {
@@ -209,7 +209,7 @@ module.exports = {
 }
 
 async function runJobNow(jobConfig, userId = "system") {
-    console.log("\x1b[32m%s\x1b[0m", "\nAutoJobs Running Job -", jobConfig.name);//jobConfig
+    console.debug("\x1b[32m%s\x1b[0m", "AutoJobs Running Job -", jobConfig.name);//jobConfig
     
     const ctx = await SERVER.getBroker();
 

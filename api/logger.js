@@ -8,8 +8,17 @@ const DailyRotateFile = require("winston-daily-rotate-file");
 
 const LEVELS = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
 //Single knob: CORE_LOGGER_LEVEL (error|warn|info|debug, default warn). Core logger and Moleculer file logs follow it.
-const LOG_LEVEL = process.env.CORE_LOGGER_LEVEL || "warn";
-const LOG_MAX = LEVELS[LOG_LEVEL] ?? 1;
+const LEVEL_ALIASES = { fatal: "error", trace: "debug", log: "info", warning: "warn" };
+const LOG_LEVEL = (function () {
+  const raw = String(process.env.CORE_LOGGER_LEVEL || "warn").trim().toLowerCase();
+  const level = LEVEL_ALIASES[raw] || raw;
+  if (LEVELS[level] === undefined || level === "log") {
+    console.warn(`CORE_LOGGER_LEVEL '${process.env.CORE_LOGGER_LEVEL}' is not valid (use error|warn|info|debug) - using 'warn'`);
+    return "warn";
+  }
+  return level;
+})();
+const LOG_MAX = LEVELS[LOG_LEVEL];
 //Startup always shows at least info (init lines, migrations summary); a more verbose LOG_LEVEL also applies to boot
 const BOOT_MAX = Math.max(LEVELS.info, LOG_MAX);
 
@@ -23,7 +32,17 @@ global.log_boot = function(...args) {
     ORIGINAL_CONSOLE.log(...args);
 };
 
+//For repeating problems (reconnect loops, failing commands): logs `kind` at most once per interval via console.error
+const _throttleLast = {};
+global.log_throttled = function(kind, ...args) {
+    const now = Date.now();
+    if (_throttleLast[kind] && now - _throttleLast[kind] < 10000) return;
+    _throttleLast[kind] = now;
+    console.error(...args);
+};
+
 module.exports = {
+  LEVEL: LOG_LEVEL,
   LOGGERS: {},
 
   preinitialze: function () {
@@ -210,22 +229,29 @@ module.exports = {
   },
 };
 
+//Uses the broker logger once it exists; before that (early boot) falls back to the console so nothing is lost or thrown
+function brokerLogger(level, ...args) {
+    const broker = (typeof SERVER !== "undefined" && SERVER && SERVER.getBroker) ? SERVER.getBroker() : null;
+    if (broker && broker.logger) return broker.logger[level](...args);
+    if (process.env.TRANSPARENT_LOGGER !== "true") module.exports.log_console(level, ...args);
+}
+
 global.log_debug = function(...args) {
     if(process.env.TRANSPARENT_LOGGER === "true") console.debug(...args);
-    SERVER.getBroker().logger.debug(...args);
+    brokerLogger("debug", ...args);
 }
 
 global.log_info = function(...args) {
     if(process.env.TRANSPARENT_LOGGER === "true") console.info(...args);
-    SERVER.getBroker().logger.info(...args);
+    brokerLogger("info", ...args);
 }
 
 global.log_warn = function(...args) {
     if(process.env.TRANSPARENT_LOGGER === "true") console.warn(...args);
-    SERVER.getBroker().logger.warn(...args);
+    brokerLogger("warn", ...args);
 }
 
 global.log_error = function(...args) {
     if(process.env.TRANSPARENT_LOGGER === "true") console.error(...args);
-    SERVER.getBroker().logger.error(...args);
+    brokerLogger("error", ...args);
 }

@@ -14,6 +14,17 @@ let CACHESTORE_MAP = null;
 let CACHESTORE_MAP_KEY = null;
 let CACHESTORE_SAVE_PERIOD = 0;
 
+//Redis problems repeat on every retry/command; each kind is logged at most once per interval (see log_throttled)
+let _redisWasDown = false;
+function logThrottled(kind, ...args) {
+    log_throttled("cache:" + kind, ...args);
+}
+
+//Called when a cache command is skipped because Redis is not connected
+function notReady(op, cacheKey) {
+    logThrottled("notready", "\x1b[31m%s\x1b[0m", `CACHE Redis not ready (status: ${redis ? redis.status : "not initialized"}) - ${op} skipped${cacheKey ? ` for '${cacheKey}'` : ""}; falling back to defaults`);
+}
+
 /*
  * Cache Storage Controls all the Caching Functionality. It helps speed up fetching various cached data directly
  * using indexes. This is important as REDIS Cache forms the core to our speed
@@ -24,9 +35,25 @@ module.exports = {
     initialize : async function() {
         redis = new ioredis(CONFIG.cache);
 
+        //Single owner of Redis connection logging (the rate limiter shares this instance)
+        redis.on("error", (err) => {
+            _redisWasDown = true;
+            logThrottled("error", "\x1b[31m%s\x1b[0m", `CACHE Redis error: ${err && err.message ? err.message : err}`);
+        });
+        redis.on("ready", () => {
+            if (_redisWasDown) {
+                _redisWasDown = false;
+                console.warn("\x1b[32m%s\x1b[0m", "CACHE Redis connection restored");
+            }
+        });
+
+        let waited = 0;
         while(redis.status!="ready") {
-            printObj("Waiting for redis cache connection", "grey");
+            if (waited > 0 && waited % 5000 === 0) {
+                console.error("\x1b[31m%s\x1b[0m", `CACHE Waiting for Redis (status: ${redis.status}) for ${waited / 1000}s - check CONFIG.cache host/port/credentials`);
+            }
             await sleep(500);
+            waited += 500;
         }
 
         log_boot("\x1b[36m%s\x1b[0m","CACHE Initialized");
@@ -57,15 +84,15 @@ module.exports = {
     },
 
     storeData : function(cacheKey, data) {
-        if (redis.status != "ready") return data;
+        if (redis.status != "ready") { notReady("store", cacheKey); return data; }
         
         if (typeof data == "object") data = JSON.stringify(data);
-        redis.set(cacheKey, data);
+        redis.set(cacheKey, data).catch((err) => logThrottled("set", "\x1b[31m%s\x1b[0m", `CACHE Redis set failed for '${cacheKey}': ${err.message}`));
         return data;
     },
 
     storeDataEx : async function(cacheKey, data, expires, notExists = false) {
-        if (redis.status != "ready") return data;
+        if (redis.status != "ready") { notReady("store", cacheKey); return data; }
 
         if (typeof data == "object") data = JSON.stringify(data);
         
@@ -78,6 +105,7 @@ module.exports = {
     fetchData : function(cacheKey, callback, defaultData = false) {
 
         if (redis.status != "ready") {
+            notReady("fetch", cacheKey);
             callback(defaultData, "error");
             return;
         }
@@ -104,11 +132,15 @@ module.exports = {
             }
 
             callback(result);
+        }).catch(function (err) {
+            logThrottled("get", "\x1b[31m%s\x1b[0m", `CACHE Redis get failed for '${cacheKey}': ${err.message}`);
+            callback(defaultData, "error");
         });
     },
 
     fetchDataSync : async function(cacheKey, defaultData = false) {
         if (redis.status != "ready") {
+            notReady("fetch", cacheKey);
             return defaultData;
         }
         var cacheObj = this;

@@ -69,7 +69,7 @@ module.exports = {
 	        // console.debug("DEBUGGER-ERROR", arguments, message);
 	    };
 
-	    console.warning = function(message) {
+	    console.warn = function(message) {
 	    	if(arguments!=null) message = JSON.stringify(arguments);
 
 	        axios.get(CONFIG.SILK_REMOTE_DEBUGGER.URL+'?type=warning&text='+encodeURIComponent(message), {
@@ -90,7 +90,7 @@ module.exports = {
 	       // console.debug("DEBUGGER-WARNING", arguments);
 	    };
 
-	    console.log("Remote Debug Server Connected to : "+ CONFIG.name);
+	    log_boot("Remote Debug Server Connected to : "+ CONFIG.name);
 	},
 
 	stopRemoteDebugger : function() {
@@ -99,7 +99,7 @@ module.exports = {
 		}
 		console.log = _log;
 		console.error = _error;
-		console.warning = _warning;
+		console.warn = _warning;
 		isRunning = false;
 	}
 }

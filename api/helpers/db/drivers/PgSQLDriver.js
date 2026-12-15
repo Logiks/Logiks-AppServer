@@ -92,7 +92,7 @@ class PgSQLDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql) {
-			console.log("SQL", sql, params);
+			console.debug("SQL", sql, params);
 		}
 
 		try {
@@ -130,7 +130,7 @@ class PgSQLDriver extends DBDriver {
 		} catch(err) {}
 
 		if (CONFIG.log_sql && table.indexOf("lgks_") < 0) {
-			console.log("SQL", sql, whereParams);
+			console.debug("SQL", sql, whereParams);
 		}
 
 		try {
@@ -153,7 +153,7 @@ class PgSQLDriver extends DBDriver {
 		const sql = "INSERT INTO " + table + " (" + cols.join(",") + ") VALUES (" + placeholders.join(",") + ") RETURNING id";
 
 		if (CONFIG.log_sql) {
-			console.log("SQL", sql, vals);
+			console.debug("SQL", sql, vals);
 		}
 
 		try {
@@ -178,7 +178,7 @@ class PgSQLDriver extends DBDriver {
 		const sql = "INSERT INTO " + table + " (" + cols.join(",") + ") VALUES " + rowsSql.join(",") + " RETURNING id";
 
 		if (CONFIG.log_sql) {
-			console.log("SQL", sql, dataArr);
+			console.debug("SQL", sql, dataArr);
 		}
 
 		try {
@@ -221,7 +221,7 @@ class PgSQLDriver extends DBDriver {
 		sql += " WHERE " + sqlWhere.join(" AND ");
 
 		if (CONFIG.log_sql) {
-			console.log("SQL", sql, params);
+			console.debug("SQL", sql, params);
 		}
 
 		try {
@@ -239,7 +239,7 @@ class PgSQLDriver extends DBDriver {
 		const sql = "DELETE FROM " + table + " WHERE " + sqlWhere.join(" AND ");
 
 		if (CONFIG.log_sql) {
-			console.log("SQL", sql, params);
+			console.debug("SQL", sql, params);
 		}
 
 		try {

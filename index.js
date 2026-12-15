@@ -39,7 +39,6 @@ global.isStaging = process.env.NODE_ENV === "uat" || process.env.NODE_ENV === "s
 global.isDevelopment = process.env.NODE_ENV === "development";
 
 console.log("\x1b[34m%s\x1b[0m","\nAppServer Initialization Started", process.env.NODE_ENV);
-console.log("");
 
 //Load Core Modules
 require('./api/commons');

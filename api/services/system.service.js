@@ -125,7 +125,7 @@ module.exports = {
 				const w = ctx.params;
 
 				if(!sameToken(w.token, process.env.CLUSTER_TOKEN)) {
-					console.log("CLUSTER_TOKEN_ERROR", "Worker registeration failed due to cluster token mismatch");
+					console.warn("CLUSTER_TOKEN_ERROR", "Worker registeration failed due to cluster token mismatch", { nodeID: w.nodeID, host: w.host });
 					// The token itself is not logged, and the worker is not added to the registry
 					LOGGER.get("server").warn("Worker registeration failed due to cluster token mismatch", { nodeID: w.nodeID, host: w.host });
 

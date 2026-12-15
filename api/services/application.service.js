@@ -507,7 +507,7 @@ async function loadTheme(themeId) {
 
 		return themeCache[themeId];
 	} catch (err) {
-		console.log(err);
+		console.error("Theme load failed:", err && err.message ? err.message : err);
 		return null;
 	}
 }

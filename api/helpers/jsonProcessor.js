@@ -677,7 +677,7 @@ module.exports = {
                     v.default = await _replaceCtx(v.default, ctx);
                 }
             } catch(errorField) {
-                console.log("FORM FIELD ERROR", errorField, objId, moduleId);
+                console.warn("FORM FIELD ERROR", errorField, objId, moduleId);
             }
         }
 

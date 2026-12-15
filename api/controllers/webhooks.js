@@ -38,7 +38,7 @@ module.exports = {
     },
 
     receiveRequest: async function(endpoint, ctx) {
-        console.log("\x1b[35m%s\x1b[0m","WEBHOOK RECIEVED", endpoint);
+        console.debug("\x1b[35m%s\x1b[0m","WEBHOOK RECIEVED", endpoint);
         const time1 = process.hrtime.bigint();
 
         const webhookData = await _DB.db_selectQ("appdb", "sys_webhooks", "*", { 

@@ -81,7 +81,7 @@ module.exports = {
 
             if (AUTO_RESPAWN && code !== 0) {
                 meta.crashes++;
-                console.log(`Auto-respawning ${workerName}`);
+                console.warn(`Auto-respawning ${workerName}`);
                 module.exports.loadWorker(workerName);
             }
         });
@@ -209,7 +209,7 @@ function sendRaw(worker, payload) {
     // ------------------------
     function setupGracefulShutdown() {
         const shutdown = (signal) => {
-            console.log(`Graceful shutdown triggered: ${signal}`);
+            console.info(`Graceful shutdown triggered: ${signal}`);
 
             for (const [name, worker] of workers.entries()) {
                 try {

@@ -65,7 +65,7 @@ class BullMQDriver extends QueueDriver {
         }
 
         this.connection.on("error", err => {
-            console.error("[Logiks Queue] BullMQ Redis error:", err.message);
+            log_throttled("bullmq:redis", "[Logiks Queue] BullMQ Redis error:", err.message);
         });
 
         await new Promise((resolve, reject) => {

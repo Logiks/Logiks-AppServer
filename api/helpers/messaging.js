@@ -49,7 +49,7 @@ module.exports = {
             })
         }
         
-        console.log("\x1b[35m%s\x1b[0m", `Loaded Messaging Drivers from Vendors - ${Object.keys(MESSAGING_DRIVER).length}`);
+        log_boot("\x1b[35m%s\x1b[0m", `Loaded Messaging Drivers from Vendors - ${Object.keys(MESSAGING_DRIVER).length}`);
     },
 
     getDrivers: function() {
@@ -68,7 +68,7 @@ module.exports = {
     },
 
     sendMessageByEvent: async function(driver, payload, ctx) {
-        console.log("sendMessageByEvent", driver, payload, ctx);
+        console.debug("sendMessageByEvent", driver, payload, ctx);
         this.sendMessage(driver, _.extend({}, payload.data || {}, payload.user || {}, payload));
     }, 
 
@@ -215,7 +215,7 @@ module.exports = {
                 }
             }, driverConfig));
 
-            console.log('API Call Sent:', response.status, response.headers, response.data);
+            console.debug('API Call Sent:', response.status);
             
             logData.status = "success";
             logData.provider_response = JSON.stringify({

@@ -174,7 +174,7 @@ module.exports = {
         const authTag = cipher.getAuthTag();
         fs.appendFileSync(outputFile, authTag);
 
-        console.log("Encrypted File", outputFile);
+        console.debug("Encrypted File", outputFile);
         return outputFile;
     },
 
@@ -233,7 +233,7 @@ module.exports = {
 
         await pipeline(input, decipher, output);
 
-        console.log("Decrypted File", outputFile);
+        console.debug("Decrypted File", outputFile);
 
         return outputFile;
     },

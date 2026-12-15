@@ -180,7 +180,7 @@ module.exports = {
 					);
 				}
 
-				console.log("SERVICE_HANDLER", cmdString);
+				console.debug("SERVICE_HANDLER", cmdString);
 
 				const a1 = await ctx.call(cmdString, ctx.params);
                 return {"status": "okay", "results": a1};
@@ -199,7 +199,7 @@ module.exports = {
 
 				var cmdString = `${moduleName}.www`;
 
-				console.log("UI_ASSET_HANDLER", cmdString, {folder: asset1, file: asset2});
+				console.debug("UI_ASSET_HANDLER", cmdString, {folder: asset1, file: asset2});
 
 				if(!asset2 || asset2.length<=0) {
 					const folder = "";
