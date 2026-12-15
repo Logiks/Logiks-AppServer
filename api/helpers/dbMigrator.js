@@ -39,7 +39,7 @@ module.exports = {
     },
 
     pluginMigration: async function(pluginID, schemaFile) {
-        printObj(`Plugin Migration Checking for ${pluginID} - mode:${process.env.MIGRATION_MODE}`, "pink", 2);
+        console.info(`Plugin Migration Checking for ${pluginID} - mode:${process.env.MIGRATION_MODE}`);
 
         const DBKEYS = _dbkeys();
         switch(process.env.MIGRATION_MODE) {
@@ -50,17 +50,17 @@ module.exports = {
                     const dbkey = dbkeyList[i];
                     const schema = schemaFile[dbkey];
 
-                    printObj(`Running Migration - Importing in ${dbkey} for ${pluginID}`, "pink", 3);
+                    console.info(`Running Migration - Importing in ${dbkey} for ${pluginID}`);
                     var schemaData = await DBMIGRATOR.generateMigration(dbkey, schema, false, false);
                     // console.log("XXXXXXXXXXX", pluginID, dbkey, schemaData);
                     
                     if(schemaData.success) {
                         if(schemaData.statements>0) {
-                            printObj(`DB Difference Found in ${dbkey} for with ${schemaData.statements} changes`, "pink", 3);
+                            console.info(`DB Difference Found in ${dbkey} for with ${schemaData.statements} changes`);
 
                             var result = await DBMIGRATOR.applyMigrationSchema(dbkey, schemaData.schema);
 
-                            printObj(`Migration Completed in ${dbkey} for with status - ${result.success}`, "pink", 3);
+                            console.info(`Migration Completed in ${dbkey} for with status - ${result.success}`);
                             reportMigrationNotes(dbkey, schemaData, result, 3);
                             await logMigration(dbkey, `plugin:${pluginID}`, schemaData.schema, result.success ? "imported" : "error", migrationDetails(schemaData, result), pluginID);
 
@@ -69,12 +69,12 @@ module.exports = {
                             else
                                 responses[dbkey] = {"mode": process.env.MIGRATION_MODE, "status": "error", "message": result.message};
                         } else {
-                            printObj(`Migration Completed in ${dbkey} for with No Changes Found`, "pink", 3);
+                            console.info(`Migration Completed in ${dbkey} for with No Changes Found`);
 
                             responses[dbkey] = {"mode": process.env.MIGRATION_MODE, "status": "success", "message": "No Changes Found"};
                         }
                     } else {
-                        printObj(`Migration Completed for ${dbkey} with Error - ${schemaData.message}`, "pink", 3);
+                        console.info(`Migration Completed for ${dbkey} with Error - ${schemaData.message}`);
                         await logMigration(dbkey, `plugin:${pluginID}`, "", "error", { error: schemaData.message }, pluginID);
                         responses[dbkey] = {"mode": process.env.MIGRATION_MODE, "status": "error", "message": schemaData.message};
                     }
@@ -85,13 +85,13 @@ module.exports = {
                 var result = {};
                 for(i=0;i<DBKEYS.length;i++) {
                     const dbkey = DBKEYS[i];
-                    printObj(`Running Migration - Exporting in ${dbkey} for ${pluginID}`, "pink", 3);
+                    console.info(`Running Migration - Exporting in ${dbkey} for ${pluginID}`);
                     result[dbkey] = await DBMIGRATOR.exportSchema(dbkey, false, pluginID);
                 }
                 return {"mode": process.env.MIGRATION_MODE, "schema": result};
                 break;
             default:
-                printObj("Running Migration - Mode Not Supported", "grey", 3);
+                console.info("Running Migration - Mode Not Supported");
                 return {"mode": process.env.MIGRATION_MODE, "status": "error", "message": "Running Migration - Mode Not Supported"};
         }
     },
@@ -101,22 +101,22 @@ module.exports = {
 
         const matched = await DBMIGRATOR.getMigrationFile(dbkey);
         if (matched===false) {
-            printObj(`Migration Completed for ${dbkey} with status - No Schema File Found For`, "yellow", 2);
+            console.info(`Migration Completed for ${dbkey} with status - No Schema File Found For`);
 
             return {"status": "error", "message": `No Schema File Found For - ${dbkey}`};
         }
 
         const fileName = matched.name;
-        printObj(`Migration Running for ${dbkey} from file - ${fileName}`, "yellow", 2);
+        console.info(`Migration Running for ${dbkey} from file - ${fileName}`);
 
         var schemaData = await DBMIGRATOR.generateMigration(dbkey, fileName, false);
         if(schemaData.success) {
             if(schemaData.statements>0) {
-                printObj(`DB Difference Found in ${dbkey} with ${schemaData.statements} changes`, "yellow", 2);
+                console.info(`DB Difference Found in ${dbkey} with ${schemaData.statements} changes`);
 
                 var result = await DBMIGRATOR.applyMigrationSchema(dbkey, schemaData.schema);
 
-                printObj(`Migration Completed for ${dbkey} with status - ${result.success}`, "yellow", 2);
+                console.info(`Migration Completed for ${dbkey} with status - ${result.success}`);
                 reportMigrationNotes(dbkey, schemaData, result, 2);
                 await logMigration(dbkey, fileName, schemaData.schema, result.success ? "imported" : "error", migrationDetails(schemaData, result));
 
@@ -125,7 +125,7 @@ module.exports = {
                 else
                     return {"status": "error", "message": result.message};
             } else {
-                printObj(`Migration Completed for ${dbkey} with No Changes Found`, "yellow", 2);
+                console.info(`Migration Completed for ${dbkey} with No Changes Found`);
 
                 return {"status": "success", "message": "No Changes Found"};
             }
@@ -339,7 +339,7 @@ async function logMigration(dbkey, fileName, sql, status, details = {}, appid = 
             "edited_by": "system",
         });
     } catch (err) {
-        printObj(`Unable to write log_migration for ${dbkey} - ${err.message}`, "yellow", 3);
+        console.info(`Unable to write log_migration for ${dbkey} - ${err.message}`, "yellow", 3);
     }
 }
 
@@ -352,9 +352,9 @@ function migrationDetails(schemaData, result) {
 
 // What the migration did not do, or did by inference, is printed rather than left silent
 function reportMigrationNotes(dbkey, schemaData, result, level) {
-    for (const note of (schemaData.skipped || [])) printObj(`[${dbkey}] Skipped: ${note}`, "yellow", level);
-    for (const note of (schemaData.inferred || [])) printObj(`[${dbkey}] Index rebuilt from its name: ${note}`, "yellow", level);
-    for (const note of (result?.warnings || [])) printObj(`[${dbkey}] ${note}`, "yellow", level);
+    for (const note of (schemaData.skipped || [])) console.info(`[${dbkey}] Skipped: ${note}`, "yellow", level);
+    for (const note of (schemaData.inferred || [])) console.info(`[${dbkey}] Index rebuilt from its name: ${note}`, "yellow", level);
+    for (const note of (result?.warnings || [])) console.info(`[${dbkey}] ${note}`, "yellow", level);
 }
 
 const q = (name) => "`" + String(name).replace(/`/g, "") + "`";

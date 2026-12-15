@@ -58,7 +58,7 @@ module.exports = {
       }
     }
 
-    console.log("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
+    ORIGINAL_CONSOLE['log']("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (Core)");
   },
 
   logKeys: function () {
@@ -76,6 +76,8 @@ module.exports = {
 
   console: function (logLevel, ...args) {
     if (logLevel == null) logLevel = "info";
+    else logLevel = logLevel.toLowerCase();
+    
     if (LEVELS[logLevel] > LOG_MAX) return;
 
     if (ORIGINAL_CONSOLE[logLevel]) {
@@ -151,7 +153,7 @@ module.exports = {
       });
     });
 
-    console.log("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (All)");
+    ORIGINAL_CONSOLE['log']("\x1b[36m%s\x1b[0m", "LOGGERS Initialized (All)");
   },
 
   log: function (logObj, logKey, logLevel) {

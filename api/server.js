@@ -276,7 +276,7 @@ module.exports = {
 						type: "Winston",
 						options: {
 							// Logging level
-							level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "warn" : "info"),
+							level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "error" : "debug"),
 
 							winston: {
 								// More settings: https://github.com/winstonjs/winston#creating-your-own-logger
@@ -285,7 +285,7 @@ module.exports = {
 									//new winston.transports.File({ filename: `${ROOT_PATH}/logs/moleculer.log` })
 									new DailyRotateFile({
 										filename: `${ROOT_PATH}/logs/moleculer.log`.replace(".log", "-%DATE%.log"),
-										level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "warn" : "info"),
+										level: process.env.MOLECULER_FILE_LOG_LEVEL || (isProd ? "error" : "debug"),
 										datePattern: "YYYY-MM-DD",
 										zippedArchive: true,
 										maxSize: "10m",

@@ -61,19 +61,19 @@ module.exports = {
         
         switch(process.env.MIGRATION_MODE) {
             case "IMPORT":
-                printObj("Running Migration - Importing", "yellow");
+                console.info("Running Migration - Importing");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.startMigration(dbkey);
                 }
                 break;
             case "EXPORT":
-                printObj("Running Migration - Exporting", "yellow");
+                console.info("Running Migration - Exporting");
                 for (const dbkey of _dbkeys()) {
                     await DBMIGRATOR.saveMigrationScript(dbkey);
                 }
                 break;
             default:
-                printObj("Running Migration - Mode Not Supported", "grey");
+                console.info("Running Migration - Mode Not Supported", "grey");
         }
 
         AUTOJOBS.startJobs();
