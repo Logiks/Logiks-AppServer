@@ -1,6 +1,7 @@
 "use strict";
-
 //To be used by LRC/DataControl Components
+
+const crypto = require("crypto");
 
 module.exports = {
 	name: "dbops",
