@@ -56,7 +56,7 @@ module.exports = {
 
         settings = _.extend({}, DEFAULTS, cfg, { url: String(cfg.url).replace(/\/+$/, "") });
         log_boot("\x1b[36m%s\x1b[0m", `AICore Tooling server: ${settings.url}`);
-        return false;
+        return true;
     },
 
     isEnabled: function() {

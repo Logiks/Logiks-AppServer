@@ -182,6 +182,30 @@ module.exports = {
         return await BASICS.extract(content, payload, ctx);
     },
 
+    //extractFromSource(source, payload, ctx, opts) - source: a files_tbl id, a
+    //path_uri under the upload root, or an http(s) URL. The text is pulled out
+    //via the tooling server, then run through extract(content, payload).
+    //Returns { content, data }; data is null when payload is empty/omitted
+    //(raw extraction only), and both are null/empty when the file has no text.
+    //opts.rawOnly = true skips the AI step. Throws if tooling isn't configured
+    //or the extraction fails.
+    extractFromSource: async function(source, payload = {}, ctx, opts = {}) {
+        const guid = ctx?.meta?.user?.guid;
+
+        const content = await KNOWLEDGE.extract(guid, source, ctx);
+        if (!content) return { content: null, data: null };
+
+        if (opts.rawOnly || !payload || !Object.keys(payload).length) return { content, data: null };
+
+        const data = await BASICS.extract(content, payload, ctx);
+        return { content, data };
+    },
+
+    //extractContent(source, ctx) -> raw text of a file id / path / URL (or null)
+    extractContent: async function(source, ctx) {
+        return await KNOWLEDGE.extract(ctx?.meta?.user?.guid, source, ctx);
+    },
+
     //classify(input, categories, ctx) -> { category, reason }
     classify: async function(input, categories = [], ctx) {
         return await BASICS.classify(input, categories, ctx);
