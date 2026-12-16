@@ -245,7 +245,7 @@ module.exports = {
 				middlewares: [require("./helpers/eventtap").middleware],
 
 				// Per-call timeout. Keep below the nginx proxy_read_timeout so clients get our error, not a 504
-				requestTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 120 * 1000),
+				requestTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 330 * 1000),
 				maxCallLevel: 20,
 
 				// Finish in-flight calls before a pm2 reload/stop instead of dropping them
@@ -421,7 +421,7 @@ module.exports = {
 					port: process.env.PORT || 3000,
 					ip: process.env.HOST || "0.0.0.0",
 					// Closes an idle socket, so it has to outlast the call timeout or the client never sees the response
-					httpServerTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 120 * 1000) + 30 * 1000,
+					httpServerTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 330 * 1000) + 30 * 1000,
 
 					cors: CORS_CONFIG,
 

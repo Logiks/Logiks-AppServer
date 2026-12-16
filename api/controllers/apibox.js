@@ -175,7 +175,7 @@ async function sendRequest(providerCode, apiInfo, dataParams, ctx) {
             ...(authorization === 'token' && authorization_token ? {'Authorization': `Bearer ${authorization_token}`} : {}),
         },
         data: await MISC._replaceObj(_.extend({}, body, dataParams.body || {})),
-        timeout: params.timeout_ms || providerParams.timeout_ms || 30000
+        timeout: params.timeout_ms || providerParams.timeout_ms || Number(process.env.PROVIDER_TIMEOUT_MS) || 300000
     };
     if(format !== 'json') options.responseType = 'text';
 

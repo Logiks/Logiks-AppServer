@@ -258,7 +258,7 @@ Distributed limiting is enabled on `/api` only — public/login routes use the s
 
 ### Timeouts and Idempotency
 
-A call may take `REQUEST_TIMEOUT_MS` (default 2 minutes). Set the proxy in front to wait longer than that (nginx: `proxy_read_timeout 150s;`, its default is 60s). A timeout only stops the caller waiting, the action keeps running.
+A call may take `REQUEST_TIMEOUT_MS` (default 5.5 minutes, longer than the 5 minutes an outgoing `PROVIDERS` / `APIBOX` call gets from `PROVIDER_TIMEOUT_MS`). Set the proxy in front to wait longer than that (nginx: `proxy_read_timeout 360s;`, its default is 60s). A timeout only stops the caller waiting, the action keeps running.
 
 To stop a re-sent request from running twice, a signed-in client sends an `Idempotency-Key` header on `POST`, `PUT`, `PATCH` or `DELETE` under `/api`. Make one key per user action (`crypto.randomUUID()`) and send the same key each time that action is re-sent. Keys are remembered for `IDEMPOTENCY_TTL_SECONDS` (default 24 hours), per user and endpoint.
 

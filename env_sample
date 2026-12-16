@@ -37,9 +37,11 @@ EVENT_LOG_EXCLUDE=logs.*,system.request_completed
 EVENT_LOG_DAYS=30
 BULKHEAD_CONCURRENCY=50
 BULKHEAD_MAX_QUEUE=500
-REQUEST_TIMEOUT_MS=120000
+REQUEST_TIMEOUT_MS=330000
 # Seconds an Idempotency-Key is remembered
 IDEMPOTENCY_TTL_SECONDS=86400
+# How long an outgoing PROVIDERS / APIBOX call may take, unless the call or provider sets timeout_ms
+PROVIDER_TIMEOUT_MS=300000
 RETRY_COUNT=2
 LB_STRATEGY=CpuUsage
 METRICS_ENABLED=false

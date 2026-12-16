@@ -104,7 +104,7 @@ Uploads: `POST /api/files/upload` (field `file`), `POST /api/files/uploadbulk` (
 
 ### 3.5 Broker settings (from `api/server.js`)
 
-Registry strategy `CpuUsage` (env `LB_STRATEGY`), `preferLocal: true`. Request timeout `REQUEST_TIMEOUT_MS` (120 s). Retry only calls that never ran: no node for them or queue full (`RETRY_COUNT`, default 2). Signed-in `POST/PUT/PATCH/DELETE` requests may send an `Idempotency-Key` header so a re-sent request is not run twice. Circuit breaker: threshold 0.5, min 20 requests, 30 s window, 5 s half-open. Bulkhead per action per process: concurrency `BULKHEAD_CONCURRENCY` (50), queue `BULKHEAD_MAX_QUEUE` (500). Heartbeat 5 s, timeout 15 s. `maxCallLevel` 20. In-flight call tracking with a 10 s shutdown wait. Metrics only when `METRICS_ENABLED=true`. Optional Redis cacher when `CLUSTER_CACHE=true`.
+Registry strategy `CpuUsage` (env `LB_STRATEGY`), `preferLocal: true`. Request timeout `REQUEST_TIMEOUT_MS` (330 s). Retry only calls that never ran: no node for them or queue full (`RETRY_COUNT`, default 2). Signed-in `POST/PUT/PATCH/DELETE` requests may send an `Idempotency-Key` header so a re-sent request is not run twice. Circuit breaker: threshold 0.5, min 20 requests, 30 s window, 5 s half-open. Bulkhead per action per process: concurrency `BULKHEAD_CONCURRENCY` (50), queue `BULKHEAD_MAX_QUEUE` (500). Heartbeat 5 s, timeout 15 s. `maxCallLevel` 20. In-flight call tracking with a 10 s shutdown wait. Metrics only when `METRICS_ENABLED=true`. Optional Redis cacher when `CLUSTER_CACHE=true`.
 
 ### 3.6 Platform services (`api/services/`)
 
@@ -135,7 +135,7 @@ Full detail: `Microapps-AppServer/docs/09-ai-layer.md`.
 
 ### 3.10 Key environment variables (AppServer)
 
-`NODE_ENV`, `SERVER_ID`, `PORT`, `HOST`, `TRANSPORTER`, `TRANSPORTER_SERIALIZER` (`json`, `Notepack`, `msgpack`), `NAMESPACE` (default `default`), `CLUSTER_TOKEN`, `ENC_SALT` (never change for an existing DB, it is part of password hashes), `SESSION_SECRET`, `CONFIG_TYPE`/`CONFIG_FILE`, `CLUSTER_CACHE`, `CLUSTER_CACHE_TTL`, `RATE_LIMIT_*`, `REQUEST_TIMEOUT_MS`, `IDEMPOTENCY_TTL_SECONDS`, `RETRY_COUNT`, `BULKHEAD_*`, `LB_STRATEGY`, `METRICS_ENABLED`, `MIGRATION_MODE`, `CORE_LOGGER_LEVEL`, `SYSTEM_LOGGER_LEVEL`. `config.json` holds the rest: `cors`, `noauth`, `ipwhitelisting`, `authjwt`, `mail`, `request_whitelist` (which helpers/controllers user-originated calls may reach), `token_access`, `fabric`, `mfa`, `aicore`.
+`NODE_ENV`, `SERVER_ID`, `PORT`, `HOST`, `TRANSPORTER`, `TRANSPORTER_SERIALIZER` (`json`, `Notepack`, `msgpack`), `NAMESPACE` (default `default`), `CLUSTER_TOKEN`, `ENC_SALT` (never change for an existing DB, it is part of password hashes), `SESSION_SECRET`, `CONFIG_TYPE`/`CONFIG_FILE`, `CLUSTER_CACHE`, `CLUSTER_CACHE_TTL`, `RATE_LIMIT_*`, `REQUEST_TIMEOUT_MS`, `IDEMPOTENCY_TTL_SECONDS`, `PROVIDER_TIMEOUT_MS` (outgoing PROVIDERS/APIBOX calls, default 300000), `RETRY_COUNT`, `BULKHEAD_*`, `LB_STRATEGY`, `METRICS_ENABLED`, `MIGRATION_MODE`, `CORE_LOGGER_LEVEL`, `SYSTEM_LOGGER_LEVEL`. `config.json` holds the rest: `cors`, `noauth`, `ipwhitelisting`, `authjwt`, `mail`, `request_whitelist` (which helpers/controllers user-originated calls may reach), `token_access`, `fabric`, `mfa`, `aicore`.
 
 ## 4. Worker
 

@@ -466,7 +466,7 @@ curl http://localhost:9999/api/me/info -H &quot;Authorization: Bearer &lt;access
 </ol>
 <p>Distributed limiting is enabled on <code>/api</code> only — public/login routes use the static per-node limiter.</p>
 <h3 id="timeouts-and-idempotency">Timeouts and Idempotency</h3>
-<p>A call may take <code>REQUEST_TIMEOUT_MS</code> (default 2 minutes). Set the proxy in front to wait longer than that (nginx: <code>proxy_read_timeout 150s;</code>, its default is 60s). A timeout only stops the caller waiting, the action keeps running.</p>
+<p>A call may take <code>REQUEST_TIMEOUT_MS</code> (default 5.5 minutes, longer than the 5 minutes an outgoing <code>PROVIDERS</code> / <code>APIBOX</code> call gets from <code>PROVIDER_TIMEOUT_MS</code>). Set the proxy in front to wait longer than that (nginx: <code>proxy_read_timeout 360s;</code>, its default is 60s). A timeout only stops the caller waiting, the action keeps running.</p>
 <p>To stop a re-sent request from running twice, a signed-in client sends an <code>Idempotency-Key</code> header on <code>POST</code>, <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code> under <code>/api</code>. Make one key per user action (<code>crypto.randomUUID()</code>) and send the same key each time that action is re-sent. Keys are remembered for <code>IDEMPOTENCY_TTL_SECONDS</code> (default 24 hours), per user and endpoint.</p>
 <pre><code class="language-js">const key = crypto.randomUUID();   // once per action, not once per attempt
 await fetch(&quot;/api/services/demo/create&quot;, { method: &quot;POST&quot;, headers: { Authorization: `Bearer ${token}`, &quot;Idempotency-Key&quot;: key, &quot;Content-Type&quot;: &quot;application/json&quot; }, body });

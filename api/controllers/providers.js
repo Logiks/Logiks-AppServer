@@ -25,6 +25,11 @@ const PROTECTED_HEADERS = ['authorization', 'cookie', 'set-cookie', 'x-api-key']
 const CONTROLS = ["health", "restart", "status", "metrics", "logs", "config", "update", "deploy", "backup", "restore", "shutdown"];
 const MAX_LOG_PAYLOAD = 64 * 1024;
 
+//How long an outgoing provider call may take when the caller does not set its own timeout_ms
+function defaultTimeout() {
+    return Number(process.env.PROVIDER_TIMEOUT_MS) || 300000;
+}
+
 module.exports = {
 
     initialize : function() {
@@ -104,7 +109,7 @@ module.exports = {
                 ...withoutSameHeaders(authHeader, rowHeaders),
                 ...rowHeaders,
             },
-            timeout: optionParams.timeout_ms || optionParams.timeout || 30000
+            timeout: optionParams.timeout_ms || optionParams.timeout || defaultTimeout()
         };
         // Body-less methods get no body at all (an empty {} would still be sent as JSON); other methods keep an empty JSON body
         if(!["GET", "HEAD", "OPTIONS"].includes(method)) options.data = {};
@@ -185,7 +190,7 @@ module.exports = {
                 policy: optionParams.policy,
                 scope: `${guid}:${providerEngine}`,
                 //a request still running past its own timeout is dead; stop counting it toward the provider's load
-                inflightDeadlineMs: (Number(optionParams.timeout_ms || optionParams.timeout) || 30000) + 10000,
+                inflightDeadlineMs: (Number(optionParams.timeout_ms || optionParams.timeout) || defaultTimeout()) + 10000,
                 //Re-sending to a second provider is only automatic when it cannot run an action twice
                 idempotent: optionParams.idempotent ?? ["GET", "HEAD", "OPTIONS"].includes(String(method || "POST").toUpperCase()),
             }
