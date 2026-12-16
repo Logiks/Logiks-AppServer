@@ -465,6 +465,47 @@ curl http://localhost:9999/api/me/info -H &quot;Authorization: Bearer &lt;access
 <li><strong>Distributed limit</strong> — the <code>applyDistributedRateLimit</code> method (<a href="../api/server.js#L1242-L1281">api/server.js:1242-1281</a>) increments a Redis counter keyed by user / API key / IP. Window: <code>RATE_LIMIT_WINDOW_MS</code> env (default 60s). Cap: <code>RATE_LIMIT_MAX</code> (default 300). Sets <code>Retry-After</code> header on 429.</li>
 </ol>
 <p>Distributed limiting is enabled on <code>/api</code> only — public/login routes use the static per-node limiter.</p>
+<h3 id="timeouts-and-idempotency">Timeouts and Idempotency</h3>
+<p>A call may take <code>REQUEST_TIMEOUT_MS</code> (default 2 minutes). Set the proxy in front to wait longer than that (nginx: <code>proxy_read_timeout 150s;</code>, its default is 60s). A timeout only stops the caller waiting, the action keeps running.</p>
+<p>To stop a re-sent request from running twice, a signed-in client sends an <code>Idempotency-Key</code> header on <code>POST</code>, <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code> under <code>/api</code>. Make one key per user action (<code>crypto.randomUUID()</code>) and send the same key each time that action is re-sent. Keys are remembered for <code>IDEMPOTENCY_TTL_SECONDS</code> (default 24 hours), per user and endpoint.</p>
+<pre><code class="language-js">const key = crypto.randomUUID();   // once per action, not once per attempt
+await fetch(&quot;/api/services/demo/create&quot;, { method: &quot;POST&quot;, headers: { Authorization: `Bearer ${token}`, &quot;Idempotency-Key&quot;: key, &quot;Content-Type&quot;: &quot;application/json&quot; }, body });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Response to a re-sent key</th>
+<th>Meaning</th>
+<th>What the client does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The original response, with <code>Idempotent-Replayed: true</code></td>
+<td>It already finished</td>
+<td>Use it</td>
+</tr>
+<tr>
+<td><code>409 IDEMPOTENCY_IN_PROGRESS</code></td>
+<td>Still running</td>
+<td>Wait, then send the same key again</td>
+</tr>
+<tr>
+<td><code>409 IDEMPOTENCY_OUTCOME_UNKNOWN</code></td>
+<td>It timed out or failed, and may have written data</td>
+<td>Check the data, then use a new key if it must run again</td>
+</tr>
+<tr>
+<td><code>409 IDEMPOTENCY_COMPLETED</code></td>
+<td>It finished, but the response was too large to keep</td>
+<td>Read the data</td>
+</tr>
+<tr>
+<td><code>422 IDEMPOTENCY_KEY_REUSED</code></td>
+<td>Same key, different payload</td>
+<td>Use a new key</td>
+</tr>
+</tbody></table>
+<p>A request rejected with a 4xx did not run, so its key is free to use again. Requests without the header behave as before.</p>
 <h3 id="service-discovery">Service Discovery</h3>
 <p>Service discovery from outside the cluster is via <code>developers.swagger</code>, which serialises the broker action catalog as OpenAPI 3. AI agents and client SDKs can consume this to learn what&#39;s callable.</p>
 <p>Inside the cluster, services discover each other through the Central registry. <code>ctx.call</code> resolves names; <code>$node.services</code> and <code>$node.actions</code> enumerate the catalogue programmatically.</p>
@@ -550,7 +591,7 @@ curl &quot;http://localhost:9999/api/services/demo/&quot; -H &quot;Authorization
 </article>
     <nav class="prevnext"><a class="pn prev" href="05-workers.html"><span>← Previous</span><strong>5. Workers</strong></a><a class="pn next" href="07-helpers-and-controllers.html"><span>Next →</span><strong>7. Helpers and Controllers</strong></a></nav>
   </main>
-  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#61-service-layer">6.1 Service Layer</a></li><li class="lvl3"><a href="#internal-services">Internal Services</a></li><li class="lvl3"><a href="#shared-services">Shared Services</a></li><li class="lvl3"><a href="#stateless-vs-stateful-services">Stateless vs Stateful Services</a></li><li class="lvl2"><a href="#62-api-system">6.2 API System</a></li><li class="lvl3"><a href="#rest-apis">REST APIs</a></li><li class="lvl3"><a href="#graphql">GraphQL</a></li><li class="lvl3"><a href="#rpc">RPC</a></li><li class="lvl3"><a href="#websockets">WebSockets</a></li><li class="lvl3"><a href="#streaming-apis">Streaming APIs</a></li><li class="lvl2"><a href="#63-api-gateway">6.3 API Gateway</a></li><li class="lvl3"><a href="#routing">Routing</a></li><li class="lvl3"><a href="#authentication">Authentication</a></li><li class="lvl3"><a href="#authorization">Authorization</a></li><li class="lvl3"><a href="#rate-limiting">Rate Limiting</a></li><li class="lvl3"><a href="#service-discovery">Service Discovery</a></li><li class="lvl3"><a href="#api-versioning">API Versioning</a></li><li class="lvl3"><a href="#error-handling">Error Handling</a></li><li class="lvl3"><a href="#security-headers">Security Headers</a></li><li class="lvl3"><a href="#cors">CORS</a></li><li class="lvl3"><a href="#file-uploads">File Uploads</a></li><li class="lvl2"><a href="#64-api-reference-examples--explorer">6.4 API Reference, Examples &amp; Explorer</a></li></ul></aside>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#61-service-layer">6.1 Service Layer</a></li><li class="lvl3"><a href="#internal-services">Internal Services</a></li><li class="lvl3"><a href="#shared-services">Shared Services</a></li><li class="lvl3"><a href="#stateless-vs-stateful-services">Stateless vs Stateful Services</a></li><li class="lvl2"><a href="#62-api-system">6.2 API System</a></li><li class="lvl3"><a href="#rest-apis">REST APIs</a></li><li class="lvl3"><a href="#graphql">GraphQL</a></li><li class="lvl3"><a href="#rpc">RPC</a></li><li class="lvl3"><a href="#websockets">WebSockets</a></li><li class="lvl3"><a href="#streaming-apis">Streaming APIs</a></li><li class="lvl2"><a href="#63-api-gateway">6.3 API Gateway</a></li><li class="lvl3"><a href="#routing">Routing</a></li><li class="lvl3"><a href="#authentication">Authentication</a></li><li class="lvl3"><a href="#authorization">Authorization</a></li><li class="lvl3"><a href="#rate-limiting">Rate Limiting</a></li><li class="lvl3"><a href="#timeouts-and-idempotency">Timeouts and Idempotency</a></li><li class="lvl3"><a href="#service-discovery">Service Discovery</a></li><li class="lvl3"><a href="#api-versioning">API Versioning</a></li><li class="lvl3"><a href="#error-handling">Error Handling</a></li><li class="lvl3"><a href="#security-headers">Security Headers</a></li><li class="lvl3"><a href="#cors">CORS</a></li><li class="lvl3"><a href="#file-uploads">File Uploads</a></li><li class="lvl2"><a href="#64-api-reference-examples--explorer">6.4 API Reference, Examples &amp; Explorer</a></li></ul></aside>
 </div>
 <div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
 <footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>

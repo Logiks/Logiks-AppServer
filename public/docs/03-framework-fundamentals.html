@@ -372,13 +372,25 @@
 <td><code>CORE_LOGGER_LEVEL</code></td>
 <td>no</td>
 <td><code>warn</code></td>
-<td>The single log setting (<code>error</code>/<code>warn</code>/<code>info</code>/<code>debug</code>): console, core logger and Moleculer file logs. Startup always shows at least <code>info</code>; <code>log_boot()</code> lines always show. <code>SYSTEM_LOGGER_LEVEL</code> optionally overrides the file log only</td>
+<td>The single log setting (<code>error</code>/<code>warn</code>/<code>info</code>/<code>debug</code>): console, core logger and Moleculer file logs. Startup follows the same level; only <code>log_boot()</code> lines always show. <code>SYSTEM_LOGGER_LEVEL</code> is the level for Moleculer&#39;s own internals (transit, registry, broker, gateway route list); default <code>warn</code>, or <code>CORE_LOGGER_LEVEL</code> if that is quieter</td>
 </tr>
 <tr>
 <td><code>SERVER_BOOT_LOG</code></td>
 <td>no</td>
 <td><code>true</code></td>
 <td>Set to <code>false</code> to mute the startup/lifecycle lines printed via <code>log_boot()</code></td>
+</tr>
+<tr>
+<td><em>(debug helper)</em></td>
+<td>—</td>
+<td>—</td>
+<td><code>log_system(...)</code> prints regardless of <code>CORE_LOGGER_LEVEL</code> and <code>SERVER_BOOT_LOG</code>, tagged with the caller&#39;s <code>file:line</code>. For temporary debug sessions only; remove before committing</td>
+</tr>
+<tr>
+<td><em>(worker logging)</em></td>
+<td>—</td>
+<td>—</td>
+<td>In a worker (thread or forked process) <code>log_system(...)</code> and <code>log_boot(...)</code> are sent to the main process and printed there as <code>[SYSTEM &lt;worker&gt; file:line] ...</code> (<code>api/helpers/workerLog.js</code>). A separate worker node can broadcast the event <code>logs.console</code> with <code>{ kind, text, where }</code> for the same result</td>
 </tr>
 <tr>
 <td><code>TRANSPORTER</code></td>

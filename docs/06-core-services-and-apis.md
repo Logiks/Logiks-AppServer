@@ -256,6 +256,27 @@ Two layers:
 
 Distributed limiting is enabled on `/api` only — public/login routes use the static per-node limiter.
 
+### Timeouts and Idempotency
+
+A call may take `REQUEST_TIMEOUT_MS` (default 2 minutes). Set the proxy in front to wait longer than that (nginx: `proxy_read_timeout 150s;`, its default is 60s). A timeout only stops the caller waiting, the action keeps running.
+
+To stop a re-sent request from running twice, a signed-in client sends an `Idempotency-Key` header on `POST`, `PUT`, `PATCH` or `DELETE` under `/api`. Make one key per user action (`crypto.randomUUID()`) and send the same key each time that action is re-sent. Keys are remembered for `IDEMPOTENCY_TTL_SECONDS` (default 24 hours), per user and endpoint.
+
+```js
+const key = crypto.randomUUID();   // once per action, not once per attempt
+await fetch("/api/services/demo/create", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": key, "Content-Type": "application/json" }, body });
+```
+
+| Response to a re-sent key | Meaning | What the client does |
+|---|---|---|
+| The original response, with `Idempotent-Replayed: true` | It already finished | Use it |
+| `409 IDEMPOTENCY_IN_PROGRESS` | Still running | Wait, then send the same key again |
+| `409 IDEMPOTENCY_OUTCOME_UNKNOWN` | It timed out or failed, and may have written data | Check the data, then use a new key if it must run again |
+| `409 IDEMPOTENCY_COMPLETED` | It finished, but the response was too large to keep | Read the data |
+| `422 IDEMPOTENCY_KEY_REUSED` | Same key, different payload | Use a new key |
+
+A request rejected with a 4xx did not run, so its key is free to use again. Requests without the header behave as before.
+
 ### Service Discovery
 
 Service discovery from outside the cluster is via `developers.swagger`, which serialises the broker action catalog as OpenAPI 3. AI agents and client SDKs can consume this to learn what's callable.

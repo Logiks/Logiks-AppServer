@@ -36,6 +36,7 @@ const { RedisStore } = require("connect-redis");
 const DailyRotateFile = require("winston-daily-rotate-file");
 const { FilteredConsoleLogger, FilteredWinstonLogger } = require("./helpers/moleculerLogFilter");
 const cookieParser = require("cookie-parser");
+const idempotency = require("./lib/idempotency");
 const helmet = require("helmet");
 
 const FastestValidator = require("fastest-validator");
@@ -244,7 +245,7 @@ module.exports = {
 				middlewares: [require("./helpers/eventtap").middleware],
 
 				// Per-call timeout. Keep below the nginx proxy_read_timeout so clients get our error, not a 504
-				requestTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 15 * 1000),
+				requestTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 120 * 1000),
 				maxCallLevel: 20,
 
 				// Finish in-flight calls before a pm2 reload/stop instead of dropping them
@@ -259,15 +260,15 @@ module.exports = {
 					preferLocal: true
 				},
 
-				// Retry only failures where the request never ran (node gone, queue full).
-				// Never retry a timeout: the worker may still be running it, and a retry doubles the load.
+				// Retry only failures where the request never ran (no node for it, queue full).
+				// A timed out or dropped request may still be running: a retry would run it again and duplicate its writes.
 				retryPolicy: {
 					enabled: true,
 					retries: Number(process.env.RETRY_COUNT || 2),
 					delay: 200,
-					maxDelay: 2000,
+					maxDelay: 100000,
 					factor: 2,
-					check: (err) => !!(err && err.retryable) && err.type !== "REQUEST_TIMEOUT"
+					check: (err) => ["SERVICE_NOT_FOUND", "SERVICE_NOT_AVAILABLE", "QUEUE_FULL"].includes(err?.type)
 				},
 				circuitBreaker: {
 					enabled: true,
@@ -419,7 +420,8 @@ module.exports = {
 				settings: {
 					port: process.env.PORT || 3000,
 					ip: process.env.HOST || "0.0.0.0",
-					httpServerTimeout: 30 * 1000,
+					// Closes an idle socket, so it has to outlast the call timeout or the client never sees the response
+					httpServerTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 120 * 1000) + 30 * 1000,
 
 					cors: CORS_CONFIG,
 
@@ -1481,6 +1483,9 @@ module.exports = {
 				},
 
 				methods: {
+					// Idempotency-Key header: a re-sent request is not run a second time (see lib/idempotency.js)
+					...idempotency(ApiService, () => rateRedis, (err) => LOGGER.get("server").error("Idempotency Redis error", { error: err })),
+
 					/**
 					 * Authentication: API key OR JWT (delegated to auth service).
 					 */
