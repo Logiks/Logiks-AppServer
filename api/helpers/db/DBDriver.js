@@ -95,6 +95,11 @@ class DBDriver {
         throw new Error("escape() not implemented");
     }
 
+    //-> { driver, commit(), rollback() }, where driver is this driver bound to one connection
+    async beginTransaction() {
+        throw new Error(`Transactions are not supported by ${this.constructor.name} (dbkey "${this.DBKEY}")`);
+    }
+
     //---- Document contract (used by api/helpers/_docdb.js, the document side of the drivers) ----
     //A document-capable driver (any NoSQL engine) returns true from supportsDocuments() and
     //implements the doc*() methods below. _docdb has already validated and normalised the input

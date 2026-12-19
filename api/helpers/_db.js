@@ -12,6 +12,18 @@ const DBMANAGER = require('./db/DBManager');
 const mysql = require('mysql2');
 const DBDRIVER = require('./db/DBDriver');
 const WRITEBUFFER = require('./db/writeBuffer');
+const TRANSACTION = require('./db/transaction');
+
+//Inside a transaction the dbkey is the transaction's handle (see db/transaction.js)
+function driverFor(dbkey) {
+	return dbkey?.isTransaction ? dbkey.driver : DBMANAGER.getDriver(dbkey);
+}
+
+//Inside a transaction a data model hook waits for the commit
+function fireHook(table, operation, dbkey, param) {
+	if(dbkey?.isTransaction) dbkey.hooks.push(() => DATAMODELS.checkHook(table, operation, dbkey.dbkey, param));
+	else DATAMODELS.checkHook(table, operation, dbkey, param);
+}
 
 //Column names are placed in SQL text (values are bound), and they can come from request JSON keys.
 //Returns an error envelope for the first unsafe name, or null when all are plain identifiers.
@@ -53,7 +65,7 @@ module.exports = {
 	},
 
 	db_connection : function(dbkey) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		return driver ? driver.getRawConnection() : undefined;
 	},
 
@@ -79,7 +91,7 @@ module.exports = {
 	//Raw SQL passthrough. For a SELECT on a named table the MySQL driver returns table-prefixed keys ("log_audit.id", ".n" for a
 	//computed column); the query engine relies on that. Pass { flat: true } to get plain column names instead.
 	db_query : async function(dbkey, sql, params, options = {}) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -164,7 +176,7 @@ module.exports = {
 	},
 
 	db_findOne : async function(dbkey, table, columns, where, orderBy = "id DESC", flatObj = false) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -209,7 +221,7 @@ module.exports = {
 	},
 
 	db_selectQ : async function(dbkey, table, columns, where, whereParams, additionalQueryParams, joins, flattenColumn = false) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -323,7 +335,7 @@ module.exports = {
 	},
 
 	db_insertQ1 : async function(dbkey, table, data) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -361,7 +373,7 @@ module.exports = {
 			};
 		}
 
-		DATAMODELS.checkHook(table, "insert", dbkey, {
+		fireHook(table, "insert", dbkey, {
 			id: insertId
 		});
 
@@ -372,7 +384,7 @@ module.exports = {
 	},
 
 	db_insert_batchQ : async function(dbkey, table, data) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -421,7 +433,7 @@ module.exports = {
 			};
 		}
 
-		DATAMODELS.checkHook(table, "batchq", dbkey, raw);
+		fireHook(table, "batchq", dbkey, raw);
 		return {
 			"status": "success",
 			"results": raw
@@ -473,6 +485,16 @@ module.exports = {
 		WRITEBUFFER.start();
 	},
 
+	//Runs work(trx) on one connection: committed when it returns, rolled back when it throws or any statement
+	//fails. Unlike the other helpers this throws. trx has the query helpers without the dbkey argument.
+	//options.retries (default 2): how often the whole block is run again after a deadlock.
+	db_transaction : async function(dbkey, work, options) {
+		const driver = DBMANAGER.getDriver(dbkey);
+		if(driver==null) throw new Error(`DATABASE Not Connected for ${dbkey}`);
+
+		return await TRANSACTION.run(this, driver, dbkey, work, options);
+	},
+
 	db_increamentQ : async function(dbkey, table, column, where, userid, increamentBy = 1) {
 		var dated = moment().format("YYYY-MM-DD HH:mm:ss");
 		return await this.db_updateQ(dbkey, table, `${column} = ${column} + ${increamentBy}, edited_on = '${dated}', edited_by = '${userid}'`, where);
@@ -484,7 +506,7 @@ module.exports = {
 	},
 
 	db_updateQ : async function(dbkey, table, data, where) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -542,7 +564,7 @@ module.exports = {
 			};
 		}
 
-		DATAMODELS.checkHook(table, "update", dbkey, builtWhere);
+		fireHook(table, "update", dbkey, builtWhere);
 
 		return {
 			"status": "success",
@@ -551,7 +573,7 @@ module.exports = {
 	},
 
 	db_deleteQ : async function(dbkey, table, where) {
-		const driver = DBMANAGER.getDriver(dbkey);
+		const driver = driverFor(dbkey);
 		if(driver==null) {
 			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
 			return false;
@@ -568,7 +590,7 @@ module.exports = {
 			};
 		}
 
-		DATAMODELS.checkHook(table, "delete", dbkey, builtWhere);
+		fireHook(table, "delete", dbkey, builtWhere);
 
 		return {
 			"status": "success",

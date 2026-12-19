@@ -59,6 +59,34 @@ class PgSQLDriver extends DBDriver {
 		return this.DBCON;
 	}
 
+	async beginTransaction() {
+		const client = await this.DBCON.connect();
+		let released = false;
+		//release(true) closes the connection instead of returning it to the pool
+		const release = (broken) => { if(!released) { released = true; client.release(broken); } };
+
+		const run = async (sql) => {
+			try {
+				await client.query(sql);
+			} catch(e) {
+				release(true);
+				throw e;
+			}
+		};
+
+		await run("BEGIN");
+
+		const driver = Object.create(this);
+		driver.DBCON = client;
+
+		return {
+			driver,
+			commit: async () => { await run("COMMIT"); release(); },
+			//A failed commit has already closed the connection, so there is nothing left to roll back
+			rollback: async () => { if(released) return; await run("ROLLBACK"); release(); }
+		};
+	}
+
 	async rawQuery(sql, params, table) {
 		try {
 			const result = await this.DBCON.query(sql, params && params.length > 0 ? params : undefined);

@@ -71,6 +71,22 @@ class MSSQLDriver extends DBDriver {
 		return this.DBCON;
 	}
 
+	async beginTransaction() {
+		const transaction = new mssql.Transaction(await this._ready());
+		await transaction.begin();
+
+		//Every query takes its request from _ready(), so these run inside the transaction
+		const driver = Object.create(this);
+		driver._ready = async () => transaction;
+
+		return {
+			driver,
+			commit: () => transaction.commit(),
+			//After a deadlock the server has already rolled back, and mssql reports that as EABORT
+			rollback: () => transaction.rollback().catch(e => { if(e.code !== "EABORT") throw e; })
+		};
+	}
+
 	async rawQuery(sql, params, table) {
 		try {
 			//db_query's sql text is written the MySQL way ("?" positional

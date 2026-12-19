@@ -67,6 +67,36 @@ class MySQLDriver extends DBDriver {
 		return this.DBCON;
 	}
 
+	async beginTransaction() {
+		const conn = await new Promise((resolve, reject) => this.DBCON.getConnection((err, c) => err ? reject(err) : resolve(c)));
+		const call = (method) => new Promise((resolve, reject) => conn[method]((err) => err ? reject(err) : resolve()));
+
+		try {
+			await call("beginTransaction");
+		} catch(e) {
+			conn.destroy();
+			throw e;
+		}
+
+		const driver = Object.create(this);
+		driver.DBCON = conn;
+
+		//A connection whose commit or rollback failed is in an unknown state, so it does not go back to the pool
+		return {
+			driver,
+			commit: async () => { await call("commit"); conn.release(); },
+			rollback: async () => {
+				try {
+					await call("rollback");
+					conn.release();
+				} catch(e) {
+					conn.destroy();
+					throw e;
+				}
+			}
+		};
+	}
+
 	async rawQuery(sql, params, table) {
 		if (table && table != "lgks_domains") sql = { sql: sql, nestTables: "." };
 

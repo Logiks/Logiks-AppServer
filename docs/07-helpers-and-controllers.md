@@ -48,6 +48,21 @@ List what's available at runtime: `system.helpers { cmd: "list_helpers" }` and `
 - **`db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)`** — build and run a SELECT.
 - **`db_insertQ1(dbkey, table, data)`** — insert one row from an object; returns the insert id.
 - **`db_insert_batchQ(dbkey, table, data)`** — bulk-insert an array of rows.
+- **`db_transaction(dbkey, async (trx) => {...}, options)`** — run several statements as one unit: committed when the block returns, rolled back when it throws or any statement fails. Returns what the block returns.
+  - `trx` has `db_query`, `db_findOne`, `db_selectQ`, `db_selectObj`, `db_insertQ1`, `db_insert_batchQ`, `db_updateQ`, `db_increamentQ`, `db_decreamentQ` and `db_deleteQ`, without the `dbkey` argument. Unlike the `_DB` helpers, they **throw** on failure (a `db_findOne` with no match does not).
+  - Use `trx` for every statement and `await` each one. A `_DB.…` call inside the block runs outside the transaction, as do `db_insertQueue` and `db_updateQueue`.
+  - Keep the block short. Send messages, emails and API calls after it returns.
+  - After a deadlock the whole block runs again (`options.retries`, default 2), so it must not have outside effects.
+  - One `dbkey` only. MySQL/MariaDB (InnoDB tables), PostgreSQL, CockroachDB and MSSQL; other drivers throw.
+  - Data model hooks run after the commit.
+
+  ```js
+  const orderId = await _DB.db_transaction("appdb", async (trx) => {
+      const order = await trx.db_insertQ1("orders", orderData);
+      await trx.db_insert_batchQ("order_items", items.map(i => ({ ...i, order_id: order.insertId })));
+      return order.insertId;
+  });
+  ```
 - **`db_insertQueue(dbkey, table, data)`** — deferred insert of a row or an array of rows. Returns `{status: "queued"}` with no `insertId`.
 - **`db_updateQueue(dbkey, table, data, where)`** — deferred update. `data` must be an object and `where` is required.
   - Writes wait in Redis (the `cache` server) and are applied when `db_buffer.threshold` (default 100) are waiting for a table, or every `db_buffer.flush_ms` (default 5000).
