@@ -95,7 +95,7 @@ class DBDriver {
         throw new Error("escape() not implemented");
     }
 
-    //-> { driver, commit(), rollback() }, where driver is this driver bound to one connection
+    //-> { driver, commit(), rollback(), abort() }, where driver is this driver bound to one connection
     async beginTransaction() {
         throw new Error(`Transactions are not supported by ${this.constructor.name} (dbkey "${this.DBKEY}")`);
     }

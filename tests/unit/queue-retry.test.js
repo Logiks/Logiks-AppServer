@@ -44,3 +44,16 @@ test("unset queue options do not wipe out the driver defaults", () => {
 
 	expect(driver.config).toMatchObject({ attempts: 5, prefix: "lgksq", backoffMs: 1000 });
 });
+
+test("RabbitMQ and NATS wait longer before each retry", async () => {
+	const rabbit = new RabbitMQDriver({ backoffMs: 100 });
+	rabbit.channel = { ack: jest.fn() };
+	rabbit.publish = jest.fn();
+	await rabbit.handleError({}, { id: "1", queue: "q", attempts: 2 }, new Error("x"), { maxAttempts: 5 });
+	expect(rabbit.publish.mock.calls[0][2].delayMs).toBe(400);
+
+	const nats = new NatsDriver({ backoffMs: 100 });
+	const msg = { info: { deliveryCount: 3 }, nak: jest.fn() };
+	await nats.handleError(msg, { id: "1", queue: "q" }, new Error("x"), { maxAttempts: 5 });
+	expect(msg.nak).toHaveBeenCalledWith(400);
+});

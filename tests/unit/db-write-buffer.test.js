@@ -35,6 +35,7 @@ const ok = { status: "success" };
 global.CONFIG = { db_buffer: { threshold: 3 } };
 global._CACHE = { getRedisInstance: () => fakeRedis };
 global._DB = {
+	db_dialect: () => null,
 	db_insert_batchQ: jest.fn(),
 	db_insertQ1: jest.fn(),
 	db_updateQ: jest.fn()

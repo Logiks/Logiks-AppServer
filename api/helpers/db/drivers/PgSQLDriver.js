@@ -92,6 +92,8 @@ class PgSQLDriver extends DBDriver {
 		return {
 			driver,
 			commit: async () => { await run("COMMIT"); release(); },
+			//The server rolls back when the connection goes
+			abort: async () => release(true),
 			//A failed commit has already closed the connection, so there is nothing left to roll back
 			rollback: async () => { if(released) return; await run("ROLLBACK"); release(); }
 		};

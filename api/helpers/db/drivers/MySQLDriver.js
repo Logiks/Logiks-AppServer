@@ -85,6 +85,8 @@ class MySQLDriver extends DBDriver {
 		return {
 			driver,
 			commit: async () => { await call("commit"); conn.release(); },
+			//The server rolls back when the connection goes
+			abort: async () => conn.destroy(),
 			rollback: async () => {
 				try {
 					await call("rollback");

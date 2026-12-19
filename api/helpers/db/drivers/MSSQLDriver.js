@@ -82,6 +82,12 @@ class MSSQLDriver extends DBDriver {
 		return {
 			driver,
 			commit: () => transaction.commit(),
+			//A transaction cannot be rolled back while one of its requests runs, so that is cancelled first
+			abort: async () => {
+				transaction._activeRequest?.cancel();
+				await new Promise(resolve => setTimeout(resolve, 500));
+				await transaction.rollback().catch(e => { if(e.code !== "EABORT") throw e; });
+			},
 			//After a deadlock the server has already rolled back, and mssql reports that as EABORT
 			rollback: () => transaction.rollback().catch(e => { if(e.code !== "EABORT") throw e; })
 		};

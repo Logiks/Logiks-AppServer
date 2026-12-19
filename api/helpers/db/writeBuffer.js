@@ -5,10 +5,11 @@
 //list's lock flushes it, so writes to a table are applied one statement at a time, in the order they arrived.
 //Consecutive inserts go as one batch.
 //
-//Writes are applied at least once: a node that dies between a statement and removing it from the list leaves
-//it there, and the next flush runs it again.
+//A node that dies between a statement and removing it from the list leaves it there, and the next flush takes
+//it again. On MySQL and PostgreSQL the id of each write is stored in lgks_write_ledger in the same transaction
+//as the write, so the second run is skipped. Other databases, or "exactly_once": false, apply at least once.
 //
-//config: "db_buffer": { "threshold": 100, "flush_ms": 5000 }
+//config: "db_buffer": { "threshold": 100, "flush_ms": 5000, "exactly_once": true }
 
 const crypto = require("crypto");
 
@@ -25,6 +26,19 @@ const RELEASE = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call
 const RENEW = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("pexpire", KEYS[1], ARGV[2]) end return 0`;
 //Only the lock holder may trim, so a node that lost the lock cannot drop writes another one is working on
 const TRIM = `if redis.call("get", KEYS[1]) == ARGV[1] then redis.call("ltrim", KEYS[2], 0, ARGV[2]) return 1 end return 0`;
+
+const LEDGER = "lgks_write_ledger";
+const LEDGER_KEEP_DAYS = 7;
+const LEDGER_DDL = {
+    MYSQL: `CREATE TABLE IF NOT EXISTS ${LEDGER} (id BIGINT AUTO_INCREMENT PRIMARY KEY, entry_id VARCHAR(40) NOT NULL UNIQUE, applied_on TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY (applied_on))`,
+    PGSQL: `CREATE TABLE IF NOT EXISTS ${LEDGER} (id BIGSERIAL PRIMARY KEY, entry_id VARCHAR(40) NOT NULL UNIQUE, applied_on TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)`
+};
+const DUPLICATE = /^ER_DUP_ENTRY$|^23505$/;
+const ALREADY = { status: "already" };
+
+//dbkey -> whether its ledger table can be used
+const ledgers = new Map();
+let cleanedAt = 0;
 
 let timer = null;
 let stopping = false;
@@ -52,7 +66,7 @@ async function add(dbkey, table, entries) {
         await redis().sadd(INDEX_KEY, `${dbkey}|${table}`);
         //In chunks: too many arguments in one call overflows the stack
         for(let i = 0; i < entries.length; i += 1000) {
-            pending = await redis().lpush(key, ...entries.slice(i, i + 1000).map(serialize));
+            pending = await redis().lpush(key, ...entries.slice(i, i + 1000).map(e => serialize({ id: crypto.randomUUID(), ...e })));
         }
     } catch(e) {
         return { "status": "error", "err_code": "BUFFER_UNAVAILABLE", "err_message": e.message };
@@ -117,8 +131,46 @@ async function drain(dbkey, table) {
     return done;
 }
 
+//Whether writes to this dbkey can be recorded in a ledger. Creates the table on first use.
+async function hasLedger(dbkey) {
+    if(CONFIG.db_buffer?.exactly_once === false) return false;
+    if(ledgers.has(dbkey)) return ledgers.get(dbkey);
+
+    const ddl = LEDGER_DDL[_DB.db_dialect(dbkey)];
+    if(!ddl) return false;
+
+    //Throws when the database is unreachable, so that is not remembered
+    const result = await attempt(() => _DB.db_query(dbkey, ddl, []));
+    const usable = result.status !== "error";
+    if(!usable) console.warn(`DB buffer: cannot create ${LEDGER} in ${dbkey}, so a write can run twice after a crash:`, result.err_message);
+
+    ledgers.set(dbkey, usable);
+    return usable;
+}
+
+//Runs write(trx) and records the ids in one transaction. ALREADY when one of them was applied before.
+async function once(dbkey, ids, write) {
+    let seen = false;
+    try {
+        return await _DB.db_transaction(dbkey, async (trx) => {
+            try {
+                await trx.db_insert_batchQ(LEDGER, ids.map(entry_id => ({ entry_id })));
+            } catch(e) {
+                seen = DUPLICATE.test(String(e.code));
+                throw e;
+            }
+            return await write(trx);
+        });
+    } catch(e) {
+        if(seen) return ALREADY;
+        throw e;
+    }
+}
+
 //Applies entries in order. Returns false if the lock was lost; throws when the database is unreachable.
 async function apply(dbkey, table, entries, applied, renew) {
+    const ledger = await hasLedger(dbkey);
+
     let i = 0;
     while(i < entries.length) {
         if(!await renew()) return false;
@@ -131,9 +183,13 @@ async function apply(dbkey, table, entries, applied, renew) {
         }
 
         if(j - i > 1) {
+            const batch = entries.slice(i, j);
             //A copy, because the insert helpers encrypt fields in place
-            const result = await attempt(() => _DB.db_insert_batchQ(dbkey, table, entries.slice(i, j).map(e => ({ ...e.data }))));
-            if(result.status !== "error") {
+            const rows = () => batch.map(e => ({ ...e.data }));
+            const result = await attempt(() => ledger && batch.every(e => e.id) ?
+                once(dbkey, batch.map(e => e.id), trx => trx.db_insert_batchQ(table, rows())) :
+                _DB.db_insert_batchQ(dbkey, table, rows()));
+            if(result.status === "success") {
                 await applied(j - i);
                 i = j;
                 continue;
@@ -144,10 +200,15 @@ async function apply(dbkey, table, entries, applied, renew) {
         for(; i < j; i++) {
             if(!await renew()) return false;
 
-            const { op, data, where } = entries[i];
-            const result = await attempt(() => op === "insert" ?
-                _DB.db_insertQ1(dbkey, table, { ...data }) :
-                _DB.db_updateQ(dbkey, table, { ...data }, where));
+            const { id, op, data, where } = entries[i];
+            const result = await attempt(() => {
+                if(ledger && id) return once(dbkey, [id], trx => op === "insert" ?
+                    trx.db_insertQ1(table, { ...data }) :
+                    trx.db_updateQ(table, { ...data }, where));
+                return op === "insert" ?
+                    _DB.db_insertQ1(dbkey, table, { ...data }) :
+                    _DB.db_updateQ(dbkey, table, { ...data }, where);
+            });
 
             if(result.status === "error") {
                 console.error(`DB buffer ${op} refused (${dbkey}.${table}), moved to the failed list:`, result.err_message);
@@ -189,6 +250,45 @@ async function flushAll() {
             log_throttled(`dbbuffer:${member}`, `DB buffer flush failed (${dbkey}.${table}):`, e.message);
         }
     }
+
+    await cleanLedgers();
+}
+
+//A replay comes within minutes of a crash, so old ids are not needed
+async function cleanLedgers() {
+    if(Date.now() - cleanedAt < 3600000) return;
+    cleanedAt = Date.now();
+
+    const before = moment().subtract(LEDGER_KEEP_DAYS, "days").format("YYYY-MM-DD HH:mm:ss");
+    for(const [dbkey, usable] of ledgers) {
+        if(usable) await _DB.db_deleteQ(dbkey, LEDGER, { applied_on: [before, "<"] });
+    }
+}
+
+//Writes the database refused, waiting for somebody to look at them. null when Redis cannot say.
+async function failedCount() {
+    try {
+        let total = 0;
+        for(const member of await redis().smembers(INDEX_KEY)) {
+            const [dbkey, table] = member.split("|");
+            total += await redis().llen(`${listKey(dbkey, table)}:failed`);
+        }
+        return total;
+    } catch(e) {
+        return null;
+    }
+}
+
+//Waiting writes live only in Redis. Managed servers often refuse CONFIG GET, and then nothing can be said.
+async function checkRedis() {
+    const read = async (name) => (await redis().config("GET", name))?.[1];
+    try {
+        if(await read("appendonly") === "no") console.warn("DB buffer: Redis has appendonly off, so writes waiting in db_insertQueue/db_updateQueue are lost if it restarts");
+        const policy = await read("maxmemory-policy");
+        if(policy && policy !== "noeviction") console.warn(`DB buffer: Redis maxmemory-policy is ${policy}, so waiting writes can be evicted. Use noeviction`);
+    } catch(e) {
+        //CONFIG is not available
+    }
 }
 
 //Every node runs the timer; the per-list lock keeps them from doing the same work
@@ -198,6 +298,7 @@ function start() {
     const interval = Number(CONFIG.db_buffer?.flush_ms) > 0 ? Number(CONFIG.db_buffer.flush_ms) : 5000;
     timer = setInterval(() => flushAll().catch(e => log_throttled("dbbuffer", "DB buffer flush failed:", e.message)), interval);
     timer.unref?.();
+    checkRedis();
 }
 
 //For shutdown: lets the statement in progress finish and be removed from its list, so that a restart does not
@@ -209,4 +310,4 @@ async function stop() {
     await Promise.allSettled([...running]);
 }
 
-module.exports = { add, flush, flushAll, start, stop };
+module.exports = { add, flush, flushAll, start, stop, failedCount };

@@ -25,7 +25,8 @@ const DEFAULT_RULES = {
 	ram: { threshold: 90, enabled: true, severity: "warning", what: "RAM used on a node (%)" },
 	heap: { threshold: 90, enabled: true, severity: "warning", what: "Node heap used of heap total (%)" },
 	errorRate: { threshold: 5, enabled: true, severity: "critical", what: "Requests answered with 5xx in the last minute (%)" },
-	unreachable: { threshold: 0, enabled: true, severity: "critical", what: "Nodes which did not answer the health check (more than)" }
+	unreachable: { threshold: 0, enabled: true, severity: "critical", what: "Nodes which did not answer the health check (more than)" },
+	bufferFailed: { threshold: 0, enabled: true, severity: "warning", what: "Buffered writes the database refused, waiting in the :failed lists (more than)" }
 };
 
 let LOCAL_HISTORY = [];
@@ -201,6 +202,7 @@ function readings(sample) {
 	}
 	if (sample.errorRate != null) out.push(["errorRate", "cluster", sample.errorRate]);
 	out.push(["unreachable", "cluster", sample.unreachable]);
+	if (sample.bufferFailed != null) out.push(["bufferFailed", "cluster", sample.bufferFailed]);
 	return out;
 }
 
@@ -267,6 +269,7 @@ async function takeSample(broker) {
 			rss: n.heap.rss
 		})),
 		unreachable: stats.cluster.unreachable,
+		bufferFailed: typeof _DB !== "undefined" && _DB.db_bufferFailed ? await _DB.db_bufferFailed() : null,
 		requests,
 		bytesIn,
 		bytesOut,

@@ -1,6 +1,6 @@
 // Alerts on the health of the cluster. The monitor (admin.monitor) takes a sample every minute and checks it
 // against these rules: CPU, RAM and heap of each node, the share of requests which failed with 5xx, and nodes
-// which did not answer. Platform admins only.
+// which did not answer, and buffered writes the database refused. Platform admins only.
 //
 //   list     the rules, the alerts which are active now, and what was raised or cleared lately
 //   rules    changes the threshold of a rule, or switches it on or off (kept in Redis, so all gateways use it)
@@ -11,7 +11,7 @@
 
 "use strict";
 
-const METRICS = ["cpu", "ram", "heap", "errorRate", "unreachable"];
+const METRICS = ["cpu", "ram", "heap", "errorRate", "unreachable", "bufferFailed"];
 
 module.exports = {
 	name: "admin.alerts",

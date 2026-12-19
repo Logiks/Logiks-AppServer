@@ -19,6 +19,46 @@ function driverFor(dbkey) {
 	return dbkey?.isTransaction ? dbkey.driver : DBMANAGER.getDriver(dbkey);
 }
 
+//One INSERT takes its columns from its first row, so rows are sent in runs of the same shape. Several runs
+//share a transaction where the engine has one, so the batch is still all or nothing. A row without a column
+//leaves it to the table's default.
+async function insertRows(dbkey, driver, table, rows) {
+	const runs = [];
+	let shape = null;
+	for(const row of rows) {
+		const columns = Object.keys(row).sort().join(",");
+		if(columns !== shape) runs.push([]);
+		runs[runs.length - 1].push(row);
+		shape = columns;
+	}
+	if(runs.length === 1) return await driver.insertBatch(table, rows);
+
+	//Already inside one when the dbkey is a transaction handle
+	const transactional = !dbkey?.isTransaction && driver.beginTransaction && driver.beginTransaction !== DBDRIVER.prototype.beginTransaction;
+	let connection = null;
+	try {
+		if(transactional) connection = await driver.beginTransaction();
+
+		const results = [];
+		for(const run of runs) {
+			const result = await (connection?.driver || driver).insertBatch(table, run);
+			if(result.error) {
+				await connection?.rollback();
+				return result;
+			}
+			results.push(result.raw);
+		}
+		await connection?.commit();
+
+		const raw = { ...results[0], affectedRows: results.reduce((n, r) => n + (r?.affectedRows || 0), 0) };
+		if(raw.insertIds) raw.insertIds = results.flatMap(r => r.insertIds);
+		return { raw };
+	} catch(e) {
+		await connection?.rollback().catch(() => {});
+		return { error: { code: e.code, sqlMessage: e.message } };
+	}
+}
+
 //Inside a transaction a data model hook waits for the commit
 function fireHook(table, operation, dbkey, param) {
 	if(dbkey?.isTransaction) dbkey.hooks.push(() => DATAMODELS.checkHook(table, operation, dbkey.dbkey, param));
@@ -394,7 +434,8 @@ module.exports = {
 			return false;
 		}
 
-		let cols = Object.keys(data[0]);
+		//Every column any row has: rows need not be shaped alike
+		let cols = [...new Set(data.flatMap(row => Object.keys(row)))];
 
 		for(var r=0;r<data.length;r++) {
 			const badColumn = unsafeColumnError(Object.keys(data[r]));
@@ -422,7 +463,7 @@ module.exports = {
 			}
 		}
 
-		const { error, raw } = await driver.insertBatch(table, data);
+		const { error, raw } = await insertRows(dbkey, driver, table, data);
 
 		if(error) {
 			if(CONFIG.log_sql) console.log(error);
@@ -487,6 +528,16 @@ module.exports = {
 
 	db_stopWriteBuffer : async function() {
 		await WRITEBUFFER.stop();
+	},
+
+	//Buffered writes the database refused, or null when that cannot be read
+	db_bufferFailed : async function() {
+		return await WRITEBUFFER.failedCount();
+	},
+
+	//Engine behind a dbkey (MYSQL, PGSQL, ...), or null when it is not connected
+	db_dialect : function(dbkey) {
+		return DBMANAGER.getDriver(dbkey)?.DRIVER_NAME || null;
 	},
 
 	//Runs work(trx) on one connection: committed when it returns, rolled back when it throws or any statement

@@ -70,3 +70,18 @@ test("parallel calls run one at a time, and none runs after a failure", async ()
 	await expect(run((trx) => Promise.all([trx.db_updateQ("t"), trx.db_updateQ("t"), trx.db_updateQ("t")]))).rejects.toThrow("dup");
 	expect(log).toEqual(["update", "rollback"]);
 });
+
+test("a block past its time limit is abandoned and its connection dropped", async () => {
+	const slow = { beginTransaction: async () => ({ ...(await driver.beginTransaction()), abort: async () => log.push("abort") }) };
+	await expect(TRANSACTION.run(db, slow, "appdb", () => new Promise(() => {}), { timeout: 20 })).rejects.toMatchObject({ code: "TRANSACTION_TIMEOUT" });
+	expect(log).toEqual(["abort"]);
+});
+
+test("a nested transaction joins the outer one, and its failure fails both", async () => {
+	await run(async () => { await run(async (trx) => { await trx.db_updateQ("t"); }); });
+	expect(log).toEqual(["update", "commit", "hook"]);
+
+	log = [];
+	await expect(run(async () => { await run(async () => { throw new Error("inner"); }).catch(() => {}); })).rejects.toThrow("inner");
+	expect(log).toEqual(["rollback"]);
+});

@@ -85,9 +85,32 @@ class RabbitMQDriver extends QueueDriver {
         );
     }
 
+    // Where a message waits before its next try: it expires there and the
+    // broker moves it back to the queue. One per delay, as expiry is only
+    // checked at the head of a queue.
+    async ensureRetryQueue(queue, delayMs) {
+
+        const name = `${queue}.retry.${delayMs}`;
+
+        await this.channel.assertQueue(name, {
+            durable: this.config.durable,
+            arguments: {
+                "x-queue-type": this.config.queueType,
+                "x-message-ttl": delayMs,
+                "x-dead-letter-exchange": "",
+                "x-dead-letter-routing-key": queue
+            }
+        });
+
+        return name;
+    }
+
     async publish(queue, payload, options = {}) {
 
-        await this.ensureQueue(queue);
+        let target = queue;
+
+        if (options.delayMs) target = await this.ensureRetryQueue(queue, options.delayMs);
+        else await this.ensureQueue(queue);
 
         const id =
             options.id ||
@@ -118,7 +141,7 @@ class RabbitMQDriver extends QueueDriver {
 
         const published =
             this.channel.sendToQueue(
-                queue,
+                target,
                 buffer,
                 {
                     persistent: true,
@@ -251,6 +274,12 @@ class RabbitMQDriver extends QueueDriver {
         return result;
     }
 
+    // Doubles with every attempt, up to a minute
+    retryDelay(attempts) {
+
+        return Math.min((this.config.backoffMs || 1000) * 2 ** (attempts - 1), 60000);
+    }
+
     async handleError(
         msg,
         message,
@@ -311,7 +340,8 @@ class RabbitMQDriver extends QueueDriver {
                 await this.publish(message.queue, message.payload, {
                     id: message.id,
                     headers: message.headers,
-                    attempts
+                    attempts,
+                    delayMs: this.retryDelay(attempts)
                 });
 
                 this.channel.ack(msg);

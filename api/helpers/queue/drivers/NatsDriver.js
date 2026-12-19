@@ -198,8 +198,10 @@ class NatsDriver extends QueueDriver {
                 durable
             );
 
+        // One at a time: messages are handled in turn, and one fetched ahead
+        // would run out of its ack wait while waiting and be delivered again
         const messages =
-            await consumerInstance.consume();
+            await consumerInstance.consume({ max_messages: 1 });
 
         this.consumers.set(queue, messages);
 
@@ -232,6 +234,13 @@ class NatsDriver extends QueueDriver {
                         raw: msg
                     });
 
+                // Tells JetStream the message is still being worked on, so a
+                // long handler is not given the same message a second time
+                const working = setInterval(
+                    () => msg.working(),
+                    this.config.heartbeatMs || 10000
+                );
+
                 try {
 
                     await handler(
@@ -248,6 +257,10 @@ class NatsDriver extends QueueDriver {
                         err,
                         options
                     );
+
+                } finally {
+
+                    clearInterval(working);
                 }
             }
 
@@ -300,8 +313,10 @@ class NatsDriver extends QueueDriver {
 
             // Leave unacknowledged.
             // JetStream will redeliver it.
+            // Doubles with every attempt, up to a minute
             await msg.nak(
-                options.retryDelay || 0
+                options.retryDelay ??
+                    Math.min((this.config.backoffMs || 1000) * 2 ** (message.attempts - 1), 60000)
             );
         }
     }

@@ -47,12 +47,14 @@ List what's available at runtime: `system.helpers { cmd: "list_helpers" }` and `
 - **`db_findOne(dbkey, table, columns, where, orderBy="id DESC", flatObj=false)`** — fetch a single row.
 - **`db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)`** — build and run a SELECT.
 - **`db_insertQ1(dbkey, table, data)`** — insert one row from an object; returns the insert id.
-- **`db_insert_batchQ(dbkey, table, data)`** — bulk-insert an array of rows.
+- **`db_insert_batchQ(dbkey, table, data)`** — bulk-insert an array of rows. Rows may have different columns; one without a column gets the table's default. All or nothing on MySQL, PostgreSQL and MSSQL.
 - **`db_transaction(dbkey, async (trx) => {...}, options)`** — run several statements as one unit: committed when the block returns, rolled back when it throws or any statement fails. Returns what the block returns.
   - `trx` has `db_query`, `db_findOne`, `db_selectQ`, `db_selectObj`, `db_insertQ1`, `db_insert_batchQ`, `db_updateQ`, `db_increamentQ`, `db_decreamentQ` and `db_deleteQ`, without the `dbkey` argument. Unlike the `_DB` helpers, they **throw** on failure (a `db_findOne` with no match does not).
   - Use `trx` for every statement and `await` each one (a call still running when the block returns rolls everything back). Calls run one at a time, even under `Promise.all`. A `_DB.…` call inside the block runs outside the transaction, as do `db_insertQueue` and `db_updateQueue`.
   - Keep the block short. Send messages, emails and API calls after it returns.
   - After a deadlock the whole block runs again (`options.retries`, default 2), so it must not have outside effects.
+  - A block running longer than `options.timeout` (default 30000 ms, 0 for none) is rolled back and its connection dropped.
+  - A `db_transaction` on the same `dbkey` inside a block joins the outer one: all of it commits or none. A different `dbkey` commits on its own.
   - One `dbkey` only. MySQL/MariaDB (InnoDB tables), PostgreSQL, CockroachDB and MSSQL; other drivers throw.
   - Data model hooks run after the commit.
 
@@ -67,9 +69,10 @@ List what's available at runtime: `system.helpers { cmd: "list_helpers" }` and `
 - **`db_updateQueue(dbkey, table, data, where)`** — deferred update. `data` must be an object and `where` is required.
   - Writes wait in Redis (the `cache` server) and are applied when `db_buffer.threshold` (default 100) are waiting for a table, or every `db_buffer.flush_ms` (default 5000).
   - Writes to one table are applied in order, one statement at a time. Consecutive inserts with the same columns go as one batch.
-  - A write can run twice if a node dies mid-flush. Rows the database refuses move to `lgksdbbuf:<dbkey>:<table>:failed`; if the database is unreachable they stay and are retried.
+  - On MySQL and PostgreSQL a write runs once even if a node dies mid-flush: its id is stored in `lgks_write_ledger` (created on first use, kept 7 days) in the same transaction. Elsewhere, or with `db_buffer.exactly_once: false`, it can run twice. Rows the database refuses move to `lgksdbbuf:<dbkey>:<table>:failed`; if the database is unreachable they stay and are retried.
   - Batched inserts fire the `batchq` data model hook, not `insert`. Encrypted fields are encrypted at flush time, so they are plain text while waiting in Redis.
-  - Run that Redis with `maxmemory-policy noeviction`, or waiting writes can be lost.
+  - Run that Redis with `appendonly yes` and `maxmemory-policy noeviction`, or waiting writes can be lost (a warning is logged at start). With `appendfsync everysec` the last second can still be lost.
+  - Refused writes raise the `bufferFailed` admin alert.
 - **`db_updateQ(dbkey, table, data, where)`** — update rows matching `where`.
 - **`db_deleteQ(dbkey, table, where)`** — delete rows matching `where`.
 
