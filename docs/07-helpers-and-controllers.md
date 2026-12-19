@@ -50,7 +50,7 @@ List what's available at runtime: `system.helpers { cmd: "list_helpers" }` and `
 - **`db_insert_batchQ(dbkey, table, data)`** — bulk-insert an array of rows.
 - **`db_transaction(dbkey, async (trx) => {...}, options)`** — run several statements as one unit: committed when the block returns, rolled back when it throws or any statement fails. Returns what the block returns.
   - `trx` has `db_query`, `db_findOne`, `db_selectQ`, `db_selectObj`, `db_insertQ1`, `db_insert_batchQ`, `db_updateQ`, `db_increamentQ`, `db_decreamentQ` and `db_deleteQ`, without the `dbkey` argument. Unlike the `_DB` helpers, they **throw** on failure (a `db_findOne` with no match does not).
-  - Use `trx` for every statement and `await` each one. A `_DB.…` call inside the block runs outside the transaction, as do `db_insertQueue` and `db_updateQueue`.
+  - Use `trx` for every statement and `await` each one (a call still running when the block returns rolls everything back). Calls run one at a time, even under `Promise.all`. A `_DB.…` call inside the block runs outside the transaction, as do `db_insertQueue` and `db_updateQueue`.
   - Keep the block short. Send messages, emails and API calls after it returns.
   - After a deadlock the whole block runs again (`options.retries`, default 2), so it must not have outside effects.
   - One `dbkey` only. MySQL/MariaDB (InnoDB tables), PostgreSQL, CockroachDB and MSSQL; other drivers throw.

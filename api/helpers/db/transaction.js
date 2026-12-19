@@ -36,8 +36,9 @@ function failure(err) {
 //The trx object given to the block: the _DB helpers without the dbkey argument, throwing instead of
 //returning an error
 function scope(db, handle) {
-    const run = async (name, args, notFoundOk = false) => {
+    const execute = async (name, args, notFoundOk) => {
         if(handle.closed) throw new Error("This transaction has already ended. Await every trx call inside the block.");
+        if(handle.failed) throw failure(handle.failed);
 
         const result = await db[name](handle, ...args);
 
@@ -45,6 +46,15 @@ function scope(db, handle) {
         if(notFoundOk && (result === false || result?.err_code === "NOT_FOUND")) return result;
         if(!result || result.status === "error") throw failure(result || { err_message: `${name} did not run` });
         return result;
+    };
+
+    //One at a time, even under Promise.all: a transaction is a single connection
+    const run = (name, args, notFoundOk = false) => {
+        handle.pending++;
+        const call = handle.queue.then(() => execute(name, args, notFoundOk)).finally(() => handle.pending--);
+        //Also marks the rejection as handled, so a call nobody awaited cannot take the server down
+        handle.queue = call.catch(() => {});
+        return call;
     };
 
     return {
@@ -64,16 +74,19 @@ function scope(db, handle) {
 
 async function once(db, driver, dbkey, work) {
     const connection = await driver.beginTransaction();
-    const handle = { isTransaction: true, dbkey, driver: connection.driver, hooks: [], failed: null, closed: false, toString: () => dbkey };
+    const handle = { isTransaction: true, dbkey, driver: connection.driver, hooks: [], failed: null, closed: false, pending: 0, queue: Promise.resolve(), toString: () => dbkey };
     watch(handle, connection.driver);
 
     let result;
     try {
         result = await work(scope(db, handle));
+        if(handle.pending > 0) throw new Error("A trx call was not awaited inside the transaction block, so it was rolled back");
         if(handle.failed) throw failure(handle.failed);
         handle.closed = true;
         await connection.commit();
     } catch(e) {
+        //Let calls which are still queued finish (or refuse to run) before the rollback
+        await handle.queue;
         handle.closed = true;
         try {
             await connection.rollback();

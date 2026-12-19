@@ -59,3 +59,14 @@ test("trx cannot be used after the block has ended", async () => {
 	await run(async (trx) => { kept = trx; });
 	await expect(kept.db_updateQ("t")).rejects.toThrow("already ended");
 });
+
+test("a call that is not awaited rolls the transaction back", async () => {
+	await expect(run(async (trx) => { trx.db_updateQ("t"); })).rejects.toThrow("not awaited");
+	expect(log).toEqual(["update", "rollback"]);
+});
+
+test("parallel calls run one at a time, and none runs after a failure", async () => {
+	failNext = [null, { code: "ER_DUP_ENTRY", sqlMessage: "dup" }];
+	await expect(run((trx) => Promise.all([trx.db_updateQ("t"), trx.db_updateQ("t"), trx.db_updateQ("t")]))).rejects.toThrow("dup");
+	expect(log).toEqual(["update", "rollback"]);
+});

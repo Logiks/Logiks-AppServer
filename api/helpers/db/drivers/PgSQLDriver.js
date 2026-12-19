@@ -62,8 +62,18 @@ class PgSQLDriver extends DBDriver {
 	async beginTransaction() {
 		const client = await this.DBCON.connect();
 		let released = false;
+		//A checked out client has no error listener of its own: without one a dropped connection ends the process.
+		//The next statement on it fails anyway, which is what rolls the transaction back.
+		const onError = (err) => console.error(`PGSQL connection lost in a transaction - ${this.DBKEY}:`, err.message);
+		client.on("error", onError);
+
 		//release(true) closes the connection instead of returning it to the pool
-		const release = (broken) => { if(!released) { released = true; client.release(broken); } };
+		const release = (broken) => {
+			if(released) return;
+			released = true;
+			client.removeListener("error", onError);
+			client.release(broken);
+		};
 
 		const run = async (sql) => {
 			try {
