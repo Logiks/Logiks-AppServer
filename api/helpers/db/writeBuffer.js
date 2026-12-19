@@ -18,7 +18,7 @@ const LOCK_MS = 30000;
 
 //Errors that say nothing about the row itself: keep it and try again on a later flush.
 //Drivers differ in what they put in the code, so both the code and the message are checked.
-const TRANSIENT_CODE = /ECONN|ETIMEDOUT|ETIMEOUT|EPIPE|ENOTFOUND|EAI_AGAIN|ENOTOPEN|ELOGIN|PROTOCOL_|POOL_|CON_COUNT|SERVER_SHUTDOWN|LOCK_WAIT|DEADLOCK|OPTION_PREVENTS|READ_ONLY|^25006$|^40001$|^40P01$|^08|^53|^57P/i;
+const TRANSIENT_CODE = /ECONN|ETIMEDOUT|ETIMEOUT|EPIPE|ENOTFOUND|EAI_AGAIN|ENOTOPEN|ELOGIN|PROTOCOL_|POOL_|CON_COUNT|SERVER_SHUTDOWN|LOCK_WAIT|DEADLOCK|OPTION_PREVENTS|READ_ONLY|ACCESS_DENIED|AUTH|^28|^42501$|^25006$|^40001$|^40P01$|^08|^53|^57P/i;
 const TRANSIENT_MESSAGE = /connection (terminated|lost|closed|refused|reset|timed? ?out)|ECONNREFUSED|server has gone away|deadlock|lock wait timeout|too many connections|shutting down|closed state|read[- ]only/i;
 
 const RELEASE = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) end return 0`;
@@ -27,14 +27,19 @@ const RENEW = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("
 const TRIM = `if redis.call("get", KEYS[1]) == ARGV[1] then redis.call("ltrim", KEYS[2], 0, ARGV[2]) return 1 end return 0`;
 
 let timer = null;
+let stopping = false;
+const running = new Set();
 
 const redis = () => _CACHE.getRedisInstance();
 const threshold = () => Number(CONFIG.db_buffer?.threshold) > 0 ? Number(CONFIG.db_buffer.threshold) : 100;
 const listKey = (dbkey, table) => `${PREFIX}:${dbkey}:${table}`;
 
-//Dates would otherwise become ISO strings, which MySQL refuses
+//JSON would change two things on the way through Redis. Dates would become ISO strings, which MySQL refuses.
+//Keys holding undefined would disappear, and a where of {id, guid: undefined} would then update every tenant's
+//row: they are stored as null, which is what a direct db_updateQ sends.
 function serialize(entry) {
     return JSON.stringify(entry, function(key, value) {
+        if(value === undefined) return null;
         return this[key] instanceof Date ? moment(this[key]).format("YYYY-MM-DD HH:mm:ss") : value;
     });
 }
@@ -55,14 +60,22 @@ async function add(dbkey, table, entries) {
 
     if(pending >= threshold()) {
         //Not awaited: the caller does not wait for the database
-        flush(dbkey, table).catch(e => console.error(`DB buffer flush failed (${dbkey}.${table}):`, e.message));
+        flush(dbkey, table).catch(e => log_throttled(`dbbuffer:${dbkey}|${table}`, `DB buffer flush failed (${dbkey}.${table}):`, e.message));
     }
 
     return { "status": "queued", "queued": entries.length, "pending": pending };
 }
 
 //Returns how many writes left the buffer
-async function flush(dbkey, table) {
+function flush(dbkey, table) {
+    if(stopping) return Promise.resolve(0);
+
+    const work = drain(dbkey, table);
+    running.add(work);
+    return work.finally(() => running.delete(work));
+}
+
+async function drain(dbkey, table) {
     const key = listKey(dbkey, table);
     const processing = `${key}:processing`;
     const lock = `${key}:lock`;
@@ -71,11 +84,12 @@ async function flush(dbkey, table) {
     if(await redis().set(lock, token, "PX", LOCK_MS, "NX") !== "OK") return 0;
 
     //Called before every statement; false means the lock expired and another node may be flushing
-    const renew = async () => (await redis().eval(RENEW, 1, lock, token, LOCK_MS)) === 1;
+    //It is also false once the server is shutting down, so that no new statement starts
+    const renew = async () => !stopping && (await redis().eval(RENEW, 1, lock, token, LOCK_MS)) === 1;
 
     let done = 0;
     //A single slow statement can outlast the lock, so it is also renewed while one is running
-    const heartbeat = setInterval(() => renew().catch(() => {}), LOCK_MS / 3);
+    const heartbeat = setInterval(() => redis().eval(RENEW, 1, lock, token, LOCK_MS).catch(() => {}), LOCK_MS / 3);
     try {
         while(await renew()) {
             //What an earlier flush did not finish comes first
@@ -156,7 +170,11 @@ async function attempt(write) {
     }
 
     if(!result) throw new Error("Database not connected");
-    if(result.status === "error" && (TRANSIENT_CODE.test(String(result.err_code)) || TRANSIENT_MESSAGE.test(String(result.err_message)))) {
+    //Messages quote the offending values, which must not decide anything: a row holding the text "deadlock" would
+    //otherwise be retried for ever and block its table
+    const message = String(result.err_message).replace(/'[^']*'|"[^"]*"|\([^)]*\)/g, "");
+
+    if(result.status === "error" && (TRANSIENT_CODE.test(String(result.err_code)) || TRANSIENT_MESSAGE.test(message))) {
         throw new Error(result.err_message || result.err_code);
     }
     return result;
@@ -182,4 +200,13 @@ function start() {
     timer.unref?.();
 }
 
-module.exports = { add, flush, flushAll, start };
+//For shutdown: lets the statement in progress finish and be removed from its list, so that a restart does not
+//run it a second time. What is still waiting stays in Redis for the next node.
+async function stop() {
+    stopping = true;
+    clearInterval(timer);
+    timer = null;
+    await Promise.allSettled([...running]);
+}
+
+module.exports = { add, flush, flushAll, start, stop };

@@ -127,3 +127,50 @@ test("a write that throws is set aside, but a lost connection is retried", async
 	await expect(BUFFER.flush("appdb", "t")).rejects.toThrow("Connection terminated");
 	expect(waiting()).toBe(1);
 });
+
+test("data quoted in an error message does not make a bad row look like an outage", async () => {
+	for (const error of [
+		{ err_code: "ER_DUP_ENTRY", err_message: "Duplicate entry 'read-only' for key 't.name'" },
+		{ err_code: "22P02", err_message: "invalid input syntax for type integer: \"deadlock\"" },
+		{ err_code: "EREQUEST", err_message: "Violation of UNIQUE KEY constraint. The duplicate key value is (shutting down)." }
+	]) {
+		lists.clear();
+		_DB.db_insertQ1.mockResolvedValueOnce({ status: "error", ...error });
+		await queue(insert(1));
+		await BUFFER.flush("appdb", "t");
+		expect(list("lgksdbbuf:appdb:t:failed")).toHaveLength(1);
+		expect(waiting()).toBe(0);
+	}
+});
+
+test("an undefined value keeps its place, so a where condition is never dropped", async () => {
+	await BUFFER.add("appdb", "t", [{ op: "update", data: { n: 1, note: undefined }, where: { id: 5, guid: undefined } }]);
+	const stored = JSON.parse(list("lgksdbbuf:appdb:t")[0]);
+	expect(stored.where).toEqual({ id: 5, guid: null });
+	expect(stored.data).toEqual({ n: 1, note: null });
+});
+
+test("a rejected login keeps the writes", async () => {
+	_DB.db_insertQ1.mockResolvedValueOnce({ status: "error", err_code: "ER_ACCESS_DENIED_ERROR", err_message: "Access denied" });
+	await queue(insert(1));
+	await expect(BUFFER.flush("appdb", "t")).rejects.toThrow("Access denied");
+	expect(waiting()).toBe(1);
+});
+
+//Last, because a stopped buffer stays stopped
+test("stop waits for the statement in progress, removes it, and starts no other", async () => {
+	let finish;
+	_DB.db_updateQ.mockImplementation(() => new Promise(resolve => { finish = () => resolve(ok); }));
+	await queue({ op: "update", data: { n: 1 }, where: { id: 1 } }, { op: "update", data: { n: 2 }, where: { id: 2 } });
+
+	const flushing = BUFFER.flush("appdb", "t");
+	while (!finish) await new Promise(r => setImmediate(r));
+	const stopped = BUFFER.stop();
+	finish();
+	await stopped;
+	await flushing;
+
+	expect(_DB.db_updateQ).toHaveBeenCalledTimes(1);
+	expect(waiting()).toBe(1);
+	expect(await BUFFER.flush("appdb", "t")).toBe(0);
+});

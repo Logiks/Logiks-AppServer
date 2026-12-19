@@ -1829,6 +1829,8 @@ module.exports = {
 				setTimeout(() => process.exit(code || 1), 10000).unref();
 
 				try {
+					//Before the broker stops, as data model hooks of a last write may need it
+					await _DB.db_stopWriteBuffer();
 					await MAINBROKER.stop();
 					LOGGER.get("server").info("Broker stopped cleanly");
 					process.exit(code);

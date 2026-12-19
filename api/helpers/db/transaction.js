@@ -109,7 +109,9 @@ async function run(db, driver, dbkey, work, options = {}) {
         try {
             return await once(db, driver, dbkey, work);
         } catch(e) {
-            if(attempt >= retries || !(RETRYABLE.test(String(e.code)) || RETRYABLE.test(String(e.message)))) throw e;
+            //Only MSSQL needs the message (its code is just EREQUEST). Other messages quote data.
+            const deadlock = RETRYABLE.test(String(e.code)) || (e.code === "EREQUEST" && /was deadlocked on/i.test(e.message));
+            if(attempt >= retries || !deadlock) throw e;
             await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)));
         }
     }

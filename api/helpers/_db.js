@@ -485,6 +485,10 @@ module.exports = {
 		WRITEBUFFER.start();
 	},
 
+	db_stopWriteBuffer : async function() {
+		await WRITEBUFFER.stop();
+	},
+
 	//Runs work(trx) on one connection: committed when it returns, rolled back when it throws or any statement
 	//fails. Unlike the other helpers this throws. trx has the query helpers without the dbkey argument.
 	//options.retries (default 2): how often the whole block is run again after a deadlock.
