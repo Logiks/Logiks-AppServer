@@ -80,6 +80,10 @@ module.exports = {
 
         AICORE.startQueueConsumer();
 
+        WEBHOOKS.startQueueConsumer();
+
+        _DB.db_startWriteBuffer();
+
         DATAMODELS.initializeCompleted();
 
         log_boot("\x1b[36m%s\x1b[0m",`Post Initalization Completed`);

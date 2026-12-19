@@ -6237,6 +6237,13 @@
         "primary": false,
         "extra": ""
       },
+      "use_queue": {
+        "type": "enum('true','false')",
+        "nullable": false,
+        "default": "false",
+        "primary": false,
+        "extra": ""
+      },
       "blocked": {
         "type": "enum('true','false')",
         "nullable": true,

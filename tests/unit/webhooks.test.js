@@ -70,3 +70,85 @@ describe("webhook request log", () => {
 		expect(stored.headers.authorization).toBe("[REDACTED]");
 	});
 });
+
+describe("queued webhooks (use_queue)", () => {
+	const authed = () => request({
+		params: { event: "paid", auth: "s3cret-key" },
+		meta: { ...request().meta, headers: { "x-webhook-auth": "s3cret-key", "x-signature": "abc" } }
+	});
+
+	beforeEach(() => {
+		webhookRow.use_queue = "true";
+		global.SERVER = { getBroker: () => ({ call: jest.fn(), emit: jest.fn(), broadcast: jest.fn() }) };
+		global.BASEAPP = { getAppInfo: async (appid) => ({ appid }) };
+		global.QUEUE = { publish: jest.fn(async () => ({ published: true })) };
+		jest.spyOn(console, "warn").mockImplementation(() => {});
+		jest.spyOn(console, "error").mockImplementation(() => {});
+	});
+
+	test("the request is queued without credentials and answered 202", async () => {
+		const run = jest.spyOn(MISC, "executeFunctionByName");
+		const req = authed();
+
+		expect(await WEBHOOKS.receiveRequest("hook", req)).toEqual({ status: "accepted" });
+		expect(req.meta.$statusCode).toBe(202);
+		expect(run).not.toHaveBeenCalled();
+
+		const [guid, key, message] = QUEUE.publish.mock.calls[0];
+		expect([guid, key]).toEqual(["g1", "webhooks"]);
+		expect(message).toMatchObject({ func: "billing.paid", logId: 1, meta: { appid: "app1", headers: { "x-signature": "abc" } } });
+		expect(JSON.stringify(message)).not.toContain("s3cret-key");
+	});
+
+	test("an unavailable queue answers 503 and does not run the function inline", async () => {
+		const run = jest.spyOn(MISC, "executeFunctionByName");
+		for (const publish of [async () => false, async () => { throw new Error("broker down"); }]) {
+			QUEUE.publish = publish;
+			const req = authed();
+			expect(await WEBHOOKS.receiveRequest("hook", req)).toMatchObject({ status: "error" });
+			expect(req.meta.$statusCode).toBe(503);
+		}
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	test("an unauthenticated request is never queued", async () => {
+		await WEBHOOKS.receiveRequest("hook", request());
+		expect(QUEUE.publish).not.toHaveBeenCalled();
+	});
+
+	test("the consumer runs the function with a context and logs the result", async () => {
+		const run = jest.spyOn(MISC, "executeFunctionByName");
+		const out = await WEBHOOKS.runQueued({ func: "billing.paid", params: { event: "paid" }, meta: { appid: "app1" }, keepLog: "true", logId: 1 });
+
+		expect(out).toEqual({ status: "success" });
+		expect(run.mock.calls[0][2].meta.appInfo).toEqual({ appid: "app1" });
+		expect(updates.at(-1)).toMatchObject({ status_code: "200" });
+	});
+
+	test("a failing function is logged and rethrown so the queue retries it", async () => {
+		jest.spyOn(MISC, "executeFunctionByName").mockRejectedValue(new Error("boom"));
+
+		await expect(WEBHOOKS.runQueued({ func: "billing.paid", meta: {}, logId: 1 })).rejects.toThrow("boom");
+		expect(updates.at(-1)).toMatchObject({ status_code: "500" });
+	});
+
+	test("a queue that never answers ends in 503 instead of a hanging request", async () => {
+		jest.useFakeTimers();
+		QUEUE.publish = () => new Promise(() => {});
+		const req = authed();
+		const out = WEBHOOKS.receiveRequest("hook", req);
+		await jest.advanceTimersByTimeAsync(5000);
+
+		expect(await out).toMatchObject({ status: "error" });
+		expect(req.meta.$statusCode).toBe(503);
+		jest.useRealTimers();
+	});
+});
+
+describe("webhook request without a query object", () => {
+	test("a missing auth header is refused, not a crash", async () => {
+		const req = request();
+		delete req.query;
+		expect(await WEBHOOKS.receiveRequest("hook", req)).toMatchObject({ status: "error", message: /Unauthorized/ });
+	});
+});

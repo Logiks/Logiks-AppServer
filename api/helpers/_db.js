@@ -11,6 +11,7 @@
 const DBMANAGER = require('./db/DBManager');
 const mysql = require('mysql2');
 const DBDRIVER = require('./db/DBDriver');
+const WRITEBUFFER = require('./db/writeBuffer');
 
 //Column names are placed in SQL text (values are bound), and they can come from request JSON keys.
 //Returns an error envelope for the first unsafe name, or null when all are plain identifiers.
@@ -425,6 +426,51 @@ module.exports = {
 			"status": "success",
 			"results": raw
 		};
+	},
+
+	//Deferred insert of a row or an array of rows: batched once db_buffer.threshold (100) writes are waiting,
+	//or by the flush timer. No insertId is returned. See db/writeBuffer.js.
+	db_insertQueue : async function(dbkey, table, data) {
+		if(DBMANAGER.getDriver(dbkey)==null) {
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			return false;
+		}
+
+		const rows = Array.isArray(data) ? data : [data];
+		if(rows.length === 0 || rows.some(r => !r || typeof r !== "object" || Object.keys(r).length === 0)) {
+			return { "status": "error", "err_code": "DATA_NOT_FOUND", "err_message": "Rows to insert not found" };
+		}
+		for(const row of rows) {
+			const badColumn = unsafeColumnError(Object.keys(row));
+			if(badColumn) return badColumn;
+		}
+
+		return await WRITEBUFFER.add(dbkey, table, rows.map(row => ({ op: "insert", data: row })));
+	},
+
+	//Deferred update, applied in the background one statement at a time. Raw SET strings are refused,
+	//because a write can run twice and "a = a + 1" would then count twice.
+	db_updateQueue : async function(dbkey, table, data, where) {
+		if(DBMANAGER.getDriver(dbkey)==null) {
+			console.warn("\x1b[31m%s\x1b[0m",`DATABASE Not Connected for ${dbkey}`);
+			return false;
+		}
+
+		if(!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length === 0) {
+			return { "status": "error", "err_code": "DATA_NOT_FOUND", "err_message": "Columns to update not found" };
+		}
+		if(!where || Object.keys(where).length === 0) {
+			return { "status": "error", "err_code": "WHERE_NOT_FOUND", "err_message": "A where condition is required" };
+		}
+
+		const badColumn = unsafeColumnError(Object.keys(data));
+		if(badColumn) return badColumn;
+
+		return await WRITEBUFFER.add(dbkey, table, [{ op: "update", data, where }]);
+	},
+
+	db_startWriteBuffer : function() {
+		WRITEBUFFER.start();
 	},
 
 	db_increamentQ : async function(dbkey, table, column, where, userid, increamentBy = 1) {

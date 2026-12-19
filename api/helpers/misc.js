@@ -70,7 +70,7 @@ module.exports = {
 
     if (typeof func === "function") {
       return func(dataParams, ctx);
-    } else if(global[functionArr[0]] && typeof global[functionArr[0]][functionArr[1]] === "object") {
+    } else if(global[functionArr[0]] && typeof global[functionArr[0]][functionArr[1]] === "function") {
       return global[functionArr[0]][functionArr[1]](dataParams, ctx);
     } else {
       return ctx.call(functionName, dataParams);

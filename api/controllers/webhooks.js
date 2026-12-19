@@ -8,6 +8,20 @@
 
 const crypto = require("crypto");
 
+//All queued webhooks share one queue
+const QUEUE_TASK_KEY = "webhooks";
+
+//Some brokers hold a publish until they are back, which would leave the sender waiting with no answer
+const PUBLISH_TIMEOUT_MS = 5000;
+
+function publishInTime(guid, message) {
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`Queue did not answer in ${PUBLISH_TIMEOUT_MS}ms`)), PUBLISH_TIMEOUT_MS);
+    });
+    return Promise.race([QUEUE.publish(guid, QUEUE_TASK_KEY, message), timeout]).finally(() => clearTimeout(timer));
+}
+
 const SENSITIVE_HEADERS = ["authorization", "cookie", "set-cookie", "x-api-key", "x-webhook-auth"];
 
 function redactHeaders(headers = {}) {
@@ -31,10 +45,94 @@ function safeEqual(a, b) {
     return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
+//What a queued webhook carries to the consumer. Credentials stay behind: the request is already authenticated,
+//and queue messages are stored by the broker and in log_queue.
+function queueMessage(webhookInfo, ctx, logId) {
+    const headers = _.omitBy(ctx.meta.headers || {}, (v, k) => SENSITIVE_HEADERS.includes(k.toLowerCase()));
+
+    //Signed messages are verified after a JSON round trip, so send exactly what survives one
+    return JSON.parse(JSON.stringify({
+        func: webhookInfo.func_name,
+        params: _.omit(ctx.params || {}, ["auth"]),
+        meta: {
+            appid: ctx.meta.appInfo?.appid,
+            method: ctx.meta.method,
+            remoteIP: ctx.meta.remoteIP,
+            headers
+        },
+        keepLog: webhookInfo.keep_log,
+        logId
+    }));
+}
+
+//The queue consumer has no HTTP request, so handlers get a context with the same params and meta
+async function queueContext(data) {
+    const broker = SERVER.getBroker();
+    const { appid, ...meta } = data.meta || {};
+    if(appid) meta.appInfo = await BASEAPP.getAppInfo(appid);
+
+    return {
+        params: data.params,
+        meta,
+        broker,
+        call: (action, params, opts = {}) => broker.call(action, params, { meta, ...opts }),
+        emit: (...args) => broker.emit(...args),
+        broadcast: (...args) => broker.broadcast(...args)
+    };
+}
+
 module.exports = {
 
     initialize : function() {
         log_boot("\x1b[36m%s\x1b[0m","Webhook System Initialized");
+    },
+
+    //Runs the functions of webhooks that have use_queue set. Called from baseapp.js once QUEUE has connected.
+    startQueueConsumer: async function() {
+        if(!CONFIG.queue || CONFIG.queue.enable === false) return;
+
+        QUEUE.registerQueue(QUEUE_TASK_KEY);
+        try {
+            await QUEUE.setupConsumer(QUEUE_TASK_KEY, WEBHOOKS.runQueued);
+        } catch(e) {
+            //The broker may still be connecting. An unhandled rejection here could take the server down.
+            console.error("Webhook queue consumer not started, retrying in 10s:", e.message);
+            setTimeout(() => WEBHOOKS.startQueueConsumer(), 10000).unref();
+        }
+    },
+
+    //Throwing makes the queue retry the message
+    runQueued: async function(data) {
+        const time1 = process.hrtime.bigint();
+        const updateLog = (fields) => _DB.db_updateQ("logdb", "log_webhooks", {
+            latency_ms: Number(process.hrtime.bigint() - time1) / 1e6,
+            ...fields
+        }, {
+            id: data.logId
+        });
+
+        try {
+            const response = await MISC.executeFunctionByName(data.func, _.extend({}, data.params), await queueContext(data));
+
+            await updateLog({
+                status_code: "200",
+                error_message: "",
+                response_payload: (data.keepLog=="true"?JSON.stringify(response || {}):JSON.stringify({"msg": "Response hidden as per webhook settings"})),
+            });
+
+            //Only the status goes back, so log_queue does not keep a response that keep_log hides
+            return { status: "success" };
+        } catch(err) {
+            console.warn("\x1b[31m%s\x1b[0m","QUEUED WEBHOOK FUNCTION EXECUTION FAILED", data.func, err);
+
+            await updateLog({
+                status_code: "500",
+                error_message: "Webhook Function Execution Failed",
+                response_payload: JSON.stringify({"error": "Webhook Function Execution Failed", "details": err.message}),
+            });
+
+            throw err;
+        }
     },
 
     receiveRequest: async function(endpoint, ctx) {
@@ -100,7 +198,7 @@ module.exports = {
         }
 
         if(webhookInfo.authkey && webhookInfo.authkey != "") {
-            const reqAuthKey = ctx.meta.headers["x-webhook-auth"] || ctx.query.auth || ctx.params.auth || "";
+            const reqAuthKey = ctx.meta.headers["x-webhook-auth"] || ctx.query?.auth || ctx.params.auth || "";
             if(!safeEqual(reqAuthKey, webhookInfo.authkey)) {
                 console.warn("\x1b[31m%s\x1b[0m","WEBHOOK AUTH FAILED", endpoint);
 
@@ -147,6 +245,47 @@ module.exports = {
         //params
         
         if(webhookInfo.func_name && webhookInfo.func_name != "") {
+            if(webhookInfo.use_queue === "true") {
+                const updateLog = (fields) => _DB.db_updateQ("logdb", "log_webhooks", {
+                    guid: webhookInfo.guid,
+                    latency_ms: Number(process.hrtime.bigint() - time1) / 1e6,
+                    ...fields
+                }, {
+                    id: logRecord.insertId
+                });
+
+                //Written before publishing, so it cannot overwrite the result of a quick consumer
+                await updateLog({ status_code: "202", response_payload: JSON.stringify({"msg": "Queued"}) });
+
+                let published = false;
+                try {
+                    published = await publishInTime(webhookInfo.guid, queueMessage(webhookInfo, ctx, logRecord.insertId));
+                } catch(err) {
+                    console.error("WEBHOOK QUEUE PUBLISH FAILED", endpoint, err);
+                }
+
+                //Not run inline instead: that would put the load back on this request. 503 tells the sender to retry.
+                if(published === false) {
+                    await updateLog({
+                        status_code: "503",
+                        error_message: "Queue Unavailable",
+                        response_payload: JSON.stringify({"error": "Queue Unavailable"}),
+                    });
+                    ctx.meta.$statusCode = 503;
+
+                    return {
+                        "status": "error",
+                        "message": "Queue Unavailable, retry later"
+                    }
+                }
+
+                ctx.meta.$statusCode = 202;
+
+                return {
+                    "status": "accepted"
+                }
+            }
+
             try {
                 const funcResponse = await MISC.executeFunctionByName(webhookInfo.func_name, _.extend({}, ctx.params || webhookInfo.params || {}), ctx);
                 response = funcResponse;

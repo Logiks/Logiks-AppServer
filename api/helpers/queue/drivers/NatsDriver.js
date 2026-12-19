@@ -265,8 +265,9 @@ class NatsDriver extends QueueDriver {
             options.maxAttempts ||
             this.config.maxDeliver;
 
+        // The stored message never changes, so the count comes from JetStream
         message.attempts =
-            (message.attempts || 0) + 1;
+            msg.info?.deliveryCount || msg.info?.redeliveryCount || (message.attempts || 0) + 1;
 
         if (message.attempts >= maxAttempts) {
 

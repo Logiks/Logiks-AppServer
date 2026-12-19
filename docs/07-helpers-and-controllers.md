@@ -48,6 +48,13 @@ List what's available at runtime: `system.helpers { cmd: "list_helpers" }` and `
 - **`db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)`** — build and run a SELECT.
 - **`db_insertQ1(dbkey, table, data)`** — insert one row from an object; returns the insert id.
 - **`db_insert_batchQ(dbkey, table, data)`** — bulk-insert an array of rows.
+- **`db_insertQueue(dbkey, table, data)`** — deferred insert of a row or an array of rows. Returns `{status: "queued"}` with no `insertId`.
+- **`db_updateQueue(dbkey, table, data, where)`** — deferred update. `data` must be an object and `where` is required.
+  - Writes wait in Redis (the `cache` server) and are applied when `db_buffer.threshold` (default 100) are waiting for a table, or every `db_buffer.flush_ms` (default 5000).
+  - Writes to one table are applied in order, one statement at a time. Consecutive inserts with the same columns go as one batch.
+  - A write can run twice if a node dies mid-flush. Rows the database refuses move to `lgksdbbuf:<dbkey>:<table>:failed`; if the database is unreachable they stay and are retried.
+  - Batched inserts fire the `batchq` data model hook, not `insert`. Encrypted fields are encrypted at flush time, so they are plain text while waiting in Redis.
+  - Run that Redis with `maxmemory-policy noeviction`, or waiting writes can be lost.
 - **`db_updateQ(dbkey, table, data, where)`** — update rows matching `where`.
 - **`db_deleteQ(dbkey, table, where)`** — delete rows matching `where`.
 

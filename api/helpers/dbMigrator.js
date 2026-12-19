@@ -415,7 +415,9 @@ function columnDDL(def, name, col) {
 function indexClause(key) {
     const type = String(key.type || "").toUpperCase();
     const kind = type === "FULLTEXT" ? "FULLTEXT KEY" : type === "SPATIAL" ? "SPATIAL KEY" : key.unique ? "UNIQUE KEY" : "KEY";
-    const cols = key.columns.map(c => q(c) + (key.lengths && key.lengths[c] ? `(${key.lengths[c]})` : ""));
+    // SHOW INDEX reports a length (32) for spatial keys, but MySQL refuses one when the key is created
+    const lengths = type === "SPATIAL" || type === "FULLTEXT" ? null : key.lengths;
+    const cols = key.columns.map(c => q(c) + (lengths && lengths[c] ? `(${lengths[c]})` : ""));
     return `${kind} ${q(key.name)} (${cols.join(",")})`;
 }
 

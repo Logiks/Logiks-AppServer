@@ -204,3 +204,24 @@ describe("inferKeyColumns / buildKeys / splitSQLStatements", () => {
 		expect(parts).toEqual(["A 'x;y'", "B", "C"]);
 	});
 });
+
+describe("indexes MySQL would refuse", () => {
+	test("a spatial key is created without the prefix length SHOW INDEX reports for it", () => {
+		const sql = buildCreateTableSQL("g", {
+			columns: { area: { type: "geometry", nullable: false } },
+			keys: [{ name: "a", type: "SPATIAL", columns: ["area"], lengths: { area: 32 } }]
+		});
+		expect(sql).toContain("SPATIAL KEY `a` (`area`)");
+	});
+
+	test("no shipped index prefix is over 768 characters (3072 bytes in utf8mb4)", () => {
+		for (const name of ["appdb_100", "logdb_100"]) {
+			const schema = require(`../../misc/dbschema/schema_${name}.json`);
+			for (const [table, def] of Object.entries(schema)) {
+				for (const key of def.keys || []) {
+					for (const length of Object.values(key.lengths || {})) expect([table, key.name, length <= 768]).toEqual([table, key.name, true]);
+				}
+			}
+		}
+	});
+});

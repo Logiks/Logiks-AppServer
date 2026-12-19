@@ -304,12 +304,22 @@ class RabbitMQDriver extends QueueDriver {
 
         } else {
 
-            // Requeue for retry.
-            this.channel.nack(
-                msg,
-                false,
-                true
-            );
+            // A plain requeue returns the same bytes, so the count would
+            // never grow. Publish a copy that carries it, then ack this one.
+            try {
+
+                await this.publish(message.queue, message.payload, {
+                    id: message.id,
+                    headers: message.headers,
+                    attempts
+                });
+
+                this.channel.ack(msg);
+
+            } catch (e) {
+
+                this.channel.nack(msg, false, true);
+            }
         }
     }
 

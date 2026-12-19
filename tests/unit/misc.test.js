@@ -22,6 +22,18 @@ describe("MISC helper (pure logic, no DB/network)", () => {
 		expect(meters).toBeLessThan(310000);
 	});
 
+	test("executeFunctionByName calls a controller method, and falls back to a service action", async () => {
+		global.DEMOCTRL = { run: async (params) => ({ local: params.n }) };
+		const ctx = { call: jest.fn(async () => "remote") };
+
+		await expect(MISC.executeFunctionByName("DEMOCTRL.run", { n: 1 }, ctx)).resolves.toEqual({ local: 1 });
+		expect(ctx.call).not.toHaveBeenCalled();
+
+		await expect(MISC.executeFunctionByName("billing.paid", { n: 2 }, ctx)).resolves.toBe("remote");
+		expect(ctx.call).toHaveBeenCalledWith("billing.paid", { n: 2 });
+		delete global.DEMOCTRL;
+	});
+
 	describe("redact", () => {
 		test("masks secret-looking keys at any depth and leaves the rest, without changing the input", () => {
 			const input = { user: "u", password: "hunter2", headers: { Authorization: "Bearer x", "x-ok": "v" }, list: [{ apiKey: "K", n: 1 }] };

@@ -124,6 +124,15 @@ A stateful service that runs on multiple nodes without coordination is a correct
 
 REST is the primary API style in Logiks. Actions become REST endpoints in two ways:
 
+**Queued webhooks.** Set `use_queue = 'true'` on a `sys_webhooks` row to run its `func_name` through the queue instead of inside the request. It needs the queue enabled (`queue` in the config), and existing databases need the new column (start once with `MIGRATION_MODE=IMPORT`).
+
+- The request is still authenticated and validated first. It is then answered `202 {"status": "accepted"}`; the function's response is not returned to the sender.
+- If the queue is unavailable the answer is `503`, so the sender can retry. The function is not run inline. A broker that does not answer within 5 seconds counts as unavailable; the message may still arrive later, so a retried request can run twice.
+- The function gets the same params and a context with `meta` and `call`, without the `auth` param or credential headers.
+- A function that throws is retried, so it must be safe to run twice.
+- `log_webhooks` shows `202` while waiting, then `200` or `500`.
+- Messages older than `queue.max_age_sec` (default 24 hours) are dropped. The per-IP limit `limits.rate.webhooks` (default 120 a minute) still applies.
+
 **1. Auto-aliasing.** Routes with `autoAliases: true` (the default on `/api`, `/api/public`, `/`, `/webhooks`) pick up `rest:` annotations from actions:
 
 ```javascript

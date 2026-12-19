@@ -11,7 +11,10 @@ const BullMQDriver =
 
 class QueueManager {
 
-    constructor(config = {}) {
+    constructor(options = {}) {
+
+        // Drivers spread this over their defaults, so an unset option must be absent, not undefined
+        const config = Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined));
 
         this.config = config;
         this.connected = false;
