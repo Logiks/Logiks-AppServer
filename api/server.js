@@ -223,6 +223,8 @@ module.exports = {
 			MAINBROKER = new ServiceBroker({
 				nodeID: `gateway-${process.env.SERVER_ID}-${os.hostname()}-${process.pid}`,
 				namespace: process.env.NAMESPACE || "default",
+				// Moleculer's own signal handler exits as soon as the broker has stopped, cutting off the shutdown below
+				skipProcessEventRegistration: true,
 				transporter: process.env.TRANSPORTER,
 				internalServices: true,
 				// validator: v,
