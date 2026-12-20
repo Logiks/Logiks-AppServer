@@ -1,10 +1,10 @@
-# Logiks AppServer for Microapps
+# Logiks AppServer
 
-**Logiks Microapps AppServer** is a next-generation **Node.js framework** built for **microservice-first architectures**. Unlike traditional frameworks that depend on external orchestrators, it introduces **self-orchestration capabilities**, enabling services to **discover, scale, and heal themselves dynamically**.
+**Logiks AppServer** is a next-generation Application Server built for **microservice-first architectures**. Unlike traditional frameworks that depend on external orchestrators, it introduces **self-orchestration capabilities**, enabling services to **discover, scale, and heal themselves dynamically**.
 
 It features an integrated **service catalog** that automates registration, discovery, and versioning of microapps — eliminating manual configuration. On top of this, the framework provides **automation layers** to streamline deployment, monitoring, and lifecycle management, reducing DevOps overhead while ensuring resilience and agility.
 
-At its core, Logiks Microapps AppServer leverages the **MoleculerJS framework** for service discovery and versioning, and extends it to tackle the **complex challenges of modern IT landscapes**, making it an ideal platform for building **modular, distributed, and intelligent enterprise applications**.
+At its core, Logiks AppServer leverages the **MoleculerJS framework** for service discovery and versioning, and extends it to tackle the **complex challenges of modern IT landscapes**, making it an ideal platform for building **modular, distributed, and intelligent enterprise applications**.
 
 ---
 
@@ -32,8 +32,8 @@ At its core, Logiks Microapps AppServer leverages the **MoleculerJS framework** 
 ### Installation
 
 ```bash
-git clone https://github.com/logiks/logiks-microapps-appserver.git
-cd logiks-microapps-appserver
+git clone https://github.com/logiks/logiks-appserver.git
+cd logiks-appserver
 npm install
 ```
 
@@ -55,7 +55,7 @@ npm start
 * Use the **service catalog** for automatic discovery and versioning.
 * Leverage **orchestration layers** to simplify deployment and monitoring.
 * Leverage **automation layers** to automate process and repeat tasks with the apps.
-* Extend using **Logiks-Microapps-Boilerplate** when building advanced microservices.
+* Extend using **Logiks-Boilerplate** when building advanced microservices.
 
 ---
 
