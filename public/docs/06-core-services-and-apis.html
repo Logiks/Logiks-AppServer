@@ -336,6 +336,15 @@
 <h2 id="62-api-system">6.2 API System</h2>
 <h3 id="rest-apis">REST APIs</h3>
 <p>REST is the primary API style in Logiks. Actions become REST endpoints in two ways:</p>
+<p><strong>Queued webhooks.</strong> Set <code>use_queue = &#39;true&#39;</code> on a <code>sys_webhooks</code> row to run its <code>func_name</code> through the queue instead of inside the request. It needs the queue enabled (<code>queue</code> in the config), and existing databases need the new column (start once with <code>MIGRATION_MODE=IMPORT</code>).</p>
+<ul>
+<li>The request is still authenticated and validated first. It is then answered <code>202 {&quot;status&quot;: &quot;accepted&quot;}</code>; the function&#39;s response is not returned to the sender.</li>
+<li>If the queue is unavailable the answer is <code>503</code>, so the sender can retry. The function is not run inline. A broker that does not answer within 5 seconds counts as unavailable; the message may still arrive later, so a retried request can run twice.</li>
+<li>The function gets the same params and a context with <code>meta</code> and <code>call</code>, without the <code>auth</code> param or credential headers.</li>
+<li>A function that throws is retried, so it must be safe to run twice.</li>
+<li><code>log_webhooks</code> shows <code>202</code> while waiting, then <code>200</code> or <code>500</code>.</li>
+<li>Messages older than <code>queue.max_age_sec</code> (default 24 hours) are dropped. The per-IP limit <code>limits.rate.webhooks</code> (default 120 a minute) still applies.</li>
+</ul>
 <p><strong>1. Auto-aliasing.</strong> Routes with <code>autoAliases: true</code> (the default on <code>/api</code>, <code>/api/public</code>, <code>/</code>, <code>/webhooks</code>) pick up <code>rest:</code> annotations from actions:</p>
 <pre><code class="language-javascript">actions: {
     listInvoices: {

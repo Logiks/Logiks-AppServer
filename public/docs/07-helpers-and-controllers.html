@@ -45,16 +45,56 @@ await ctx.call(&quot;system.controllers&quot;, { cmd: &quot;USERS.getUserInfo&qu
 <h2 id="72-helpers">7.2 Helpers</h2>
 <h3 id="_db--database-access-_dbjs"><code>_DB</code> — database access (<a href="../api/helpers/_db.js">_db.js</a>)</h3>
 <ul>
-<li><strong><code>db_connection(dbkey)</code></strong> — get the connection/pool for a database key (<code>&quot;appdb&quot;</code>, <code>&quot;logdb&quot;</code>).</li>
-<li><strong><code>db_now()</code></strong> — current DB datetime string. <strong><code>db_nowunix()</code></strong> — current unix timestamp.</li>
-<li><strong><code>db_clean(value)</code></strong> — escape a value for SQL. <strong><code>db_clean_key(value)</code></strong> — escape an identifier (table/column).</li>
-<li><strong><code>db_query(dbkey, sql, params)</code></strong> — run a parameterised raw SQL query.</li>
-<li><strong><code>db_findOne(dbkey, table, columns, where, orderBy=&quot;id DESC&quot;, flatObj=false)</code></strong> — fetch a single row.</li>
-<li><strong><code>db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)</code></strong> — build and run a SELECT.</li>
-<li><strong><code>db_insertQ1(dbkey, table, data)</code></strong> — insert one row from an object; returns the insert id.</li>
-<li><strong><code>db_insert_batchQ(dbkey, table, data)</code></strong> — bulk-insert an array of rows.</li>
-<li><strong><code>db_updateQ(dbkey, table, data, where)</code></strong> — update rows matching <code>where</code>.</li>
-<li><strong><code>db_deleteQ(dbkey, table, where)</code></strong> — delete rows matching <code>where</code>.</li>
+<li><p><strong><code>db_connection(dbkey)</code></strong> — get the connection/pool for a database key (<code>&quot;appdb&quot;</code>, <code>&quot;logdb&quot;</code>).</p>
+</li>
+<li><p><strong><code>db_now()</code></strong> — current DB datetime string. <strong><code>db_nowunix()</code></strong> — current unix timestamp.</p>
+</li>
+<li><p><strong><code>db_clean(value)</code></strong> — escape a value for SQL. <strong><code>db_clean_key(value)</code></strong> — escape an identifier (table/column).</p>
+</li>
+<li><p><strong><code>db_query(dbkey, sql, params)</code></strong> — run a parameterised raw SQL query.</p>
+</li>
+<li><p><strong><code>db_findOne(dbkey, table, columns, where, orderBy=&quot;id DESC&quot;, flatObj=false)</code></strong> — fetch a single row.</p>
+</li>
+<li><p><strong><code>db_selectQ(dbkey, table, columns, where, whereParams, additionalQueryParams)</code></strong> — build and run a SELECT.</p>
+</li>
+<li><p><strong><code>db_insertQ1(dbkey, table, data)</code></strong> — insert one row from an object; returns the insert id.</p>
+</li>
+<li><p><strong><code>db_insert_batchQ(dbkey, table, data)</code></strong> — bulk-insert an array of rows. Rows may have different columns; one without a column gets the table&#39;s default. All or nothing on MySQL, PostgreSQL and MSSQL.</p>
+</li>
+<li><p><strong><code>db_transaction(dbkey, async (trx) =&gt; {...}, options)</code></strong> — run several statements as one unit: committed when the block returns, rolled back when it throws or any statement fails. Returns what the block returns.</p>
+<ul>
+<li><code>trx</code> has <code>db_query</code>, <code>db_findOne</code>, <code>db_selectQ</code>, <code>db_selectObj</code>, <code>db_insertQ1</code>, <code>db_insert_batchQ</code>, <code>db_updateQ</code>, <code>db_increamentQ</code>, <code>db_decreamentQ</code> and <code>db_deleteQ</code>, without the <code>dbkey</code> argument. Unlike the <code>_DB</code> helpers, they <strong>throw</strong> on failure (a <code>db_findOne</code> with no match does not).</li>
+<li>Use <code>trx</code> for every statement and <code>await</code> each one (a call still running when the block returns rolls everything back). Calls run one at a time, even under <code>Promise.all</code>. A <code>_DB.…</code> call inside the block runs outside the transaction, as do <code>db_insertQueue</code> and <code>db_updateQueue</code>.</li>
+<li>Keep the block short. Send messages, emails and API calls after it returns.</li>
+<li>After a deadlock the whole block runs again (<code>options.retries</code>, default 2), so it must not have outside effects.</li>
+<li>A block running longer than <code>options.timeout</code> (default 30000 ms, 0 for none) is rolled back and its connection dropped.</li>
+<li>A <code>db_transaction</code> on the same <code>dbkey</code> inside a block joins the outer one: all of it commits or none. A different <code>dbkey</code> commits on its own.</li>
+<li>One <code>dbkey</code> only. MySQL/MariaDB (InnoDB tables), PostgreSQL, CockroachDB and MSSQL; other drivers throw.</li>
+<li>Data model hooks run after the commit.</li>
+</ul>
+<pre><code class="language-js">const orderId = await _DB.db_transaction(&quot;appdb&quot;, async (trx) =&gt; {
+    const order = await trx.db_insertQ1(&quot;orders&quot;, orderData);
+    await trx.db_insert_batchQ(&quot;order_items&quot;, items.map(i =&gt; ({ ...i, order_id: order.insertId })));
+    return order.insertId;
+});
+</code></pre>
+</li>
+<li><p><strong><code>db_insertQueue(dbkey, table, data)</code></strong> — deferred insert of a row or an array of rows. Returns <code>{status: &quot;queued&quot;}</code> with no <code>insertId</code>.</p>
+</li>
+<li><p><strong><code>db_updateQueue(dbkey, table, data, where)</code></strong> — deferred update. <code>data</code> must be an object and <code>where</code> is required.</p>
+<ul>
+<li>Writes wait in Redis (the <code>cache</code> server) and are applied when <code>db_buffer.threshold</code> (default 100) are waiting for a table, or every <code>db_buffer.flush_ms</code> (default 5000).</li>
+<li>Writes to one table are applied in order, one statement at a time. Consecutive inserts with the same columns go as one batch.</li>
+<li>On MySQL and PostgreSQL a write runs once even if a node dies mid-flush: its id is stored in <code>lgks_write_ledger</code> (created on first use, kept 7 days) in the same transaction. Elsewhere, or with <code>db_buffer.exactly_once: false</code>, it can run twice. Rows the database refuses move to <code>lgksdbbuf:&lt;dbkey&gt;:&lt;table&gt;:failed</code>; if the database is unreachable they stay and are retried.</li>
+<li>Batched inserts fire the <code>batchq</code> data model hook, not <code>insert</code>. Encrypted fields are encrypted at flush time, so they are plain text while waiting in Redis.</li>
+<li>Run that Redis with <code>appendonly yes</code> and <code>maxmemory-policy noeviction</code>, or waiting writes can be lost (a warning is logged at start). With <code>appendfsync everysec</code> the last second can still be lost.</li>
+<li>Refused writes raise the <code>bufferFailed</code> admin alert.</li>
+</ul>
+</li>
+<li><p><strong><code>db_updateQ(dbkey, table, data, where)</code></strong> — update rows matching <code>where</code>.</p>
+</li>
+<li><p><strong><code>db_deleteQ(dbkey, table, where)</code></strong> — delete rows matching <code>where</code>.</p>
+</li>
 </ul>
 <h3 id="_dblogger--db-log-writer-_dbloggerjs"><code>_DBLOGGER</code> — DB log writer (<a href="../api/helpers/_dbLogger.js">_dbLogger.js</a>)</h3>
 <ul>
