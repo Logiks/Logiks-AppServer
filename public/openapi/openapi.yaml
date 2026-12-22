@@ -4781,6 +4781,106 @@ paths:
           description: Success
       security:
       - BearerAuth: []
+  /api/admin/plugins/blacklist/list:
+    get:
+      tags:
+      - admin
+      summary: admin.plugins.blacklist.list
+      description: 'Plugins that gateways currently refuse requests for, with reason, who, when and expiry.'
+      operationId: admin.plugins.blacklist.list
+      parameters: []
+      responses:
+        '200':
+          description: Success
+        '403':
+          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
+      security:
+      - BearerAuth: []
+  /api/admin/plugins/blacklist/check:
+    get:
+      tags:
+      - admin
+      summary: admin.plugins.blacklist.check
+      description: Whether one plugin is blacklisted.
+      operationId: admin.plugins.blacklist.check
+      parameters:
+      - name: plugin
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Plugin id (its folder and service name)'
+      responses:
+        '200':
+          description: Success
+        '403':
+          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
+      security:
+      - BearerAuth: []
+  /api/admin/plugins/blacklist/add:
+    post:
+      tags:
+      - admin
+      summary: admin.plugins.blacklist.add
+      description: 'Refuse requests to a plugin on every gateway (503 PLUGIN_BLOCKED). Redis-backed, no restart. Platform services cannot be listed.'
+      operationId: admin.plugins.blacklist.add
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plugin:
+                  type: string
+                reason:
+                  type: string
+                  maxLength: 300
+                ttlSec:
+                  type: integer
+                  minimum: 0
+                  maximum: 31536000
+                  description: Seconds until the entry ends by itself; omit or 0 for no end
+              required:
+              - plugin
+      responses:
+        '200':
+          description: Success
+        '403':
+          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
+        '400':
+          description: INVALID_PLUGIN or PLUGIN_RESERVED
+      security:
+      - BearerAuth: []
+  /api/admin/plugins/blacklist/remove:
+    post:
+      tags:
+      - admin
+      summary: admin.plugins.blacklist.remove
+      description: Let a plugin receive requests again.
+      operationId: admin.plugins.blacklist.remove
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plugin:
+                  type: string
+              required:
+              - plugin
+      responses:
+        '200':
+          description: Success
+        '403':
+          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
+        '404':
+          description: PLUGIN_NOT_BLACKLISTED
+      security:
+      - BearerAuth: []
   /api/admin/update:
     get:
       tags:
