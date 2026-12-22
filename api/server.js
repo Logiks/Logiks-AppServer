@@ -244,7 +244,7 @@ module.exports = {
 				},
 
 				// Records the events fired in the cluster in log_sysevents (when ENABLE_EVENT_LOG=true)
-				middlewares: [require("./helpers/eventtap").middleware],
+				middlewares: [require("./helpers/eventtap").middleware, require("./lib/pluginblacklist").middleware],
 
 				// Per-call timeout. Keep below the nginx proxy_read_timeout so clients get our error, not a 504
 				requestTimeout: Number(process.env.REQUEST_TIMEOUT_MS || 330 * 1000),

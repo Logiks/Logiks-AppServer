@@ -10,7 +10,7 @@
 "use strict";
 
 const MAX_SCAN = 20000;
-const PROTECTED = ["user:", "refresh:", "user_sessions:", "revoked_before:", "blacklist:", "cluster:", "admin:"];
+const PROTECTED = ["user:", "refresh:", "user_sessions:", "revoked_before:", "blacklist:", "pluginblock:", "cluster:", "admin:"];
 
 async function scan(redis, pattern, max = MAX_SCAN) {
 	const keys = [];

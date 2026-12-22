@@ -119,6 +119,8 @@ Every `worker.*` service is callable by gateways only (`COMMONS.assertAppServer`
 | `worker.jobs` / `worker.tasks` | [§17.3](#173-long-jobs-longjobs) / [§17.4](#174-scheduled-tasks-tasks) |
 | `worker.events` | `list` |
 
+`enable` / `disable` switch a plugin on or off at runtime without a restart ([§4.8](04-microapps.md#enabling-and-disabling-plugins-at-runtime)); to refuse requests cluster-wide without touching Workers use the [plugin blacklist](16-queues-jobs-and-webhooks.md#168-the-plugin-blacklist).
+
 Restart sends the worker SIGTERM; without PM2, Docker or Kubernetes it answers `RESTART_NOT_AVAILABLE`.
 
 ---

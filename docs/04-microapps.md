@@ -380,6 +380,25 @@ Schemas are keyed by DB (`appdb`, `logdb`) → table → column/index definition
 
 Because a plugin is just a folder loaded into a Worker, plugins can be added or removed without restarting the whole cluster — the Worker re-catalogs `plugins/`, registers/derigsters the affected services, and re-announces itself to the AppServer (which updates its worker registry on the next `registerWorker`). Heartbeats keep the AppServer's view current, and a draining Worker (`SIGINT`/`SIGTERM`) tells the AppServer to stop routing to it before it exits. This is what lets you ship and retire capabilities live, without a full stack restart.
 
+### Enabling and disabling plugins at runtime
+
+Plugins live on Workers, so none of this restarts the AppServer. Three controls exist, from strongest to lightest:
+
+| Control | Effect | Where it applies | Restart? |
+|---|---|---|---|
+| **Disable / enable** | The folder `<name>` is renamed `z_<name>` (and back). The plugin is unloaded: its services, routes and menus leave the cluster. Files stay | One Worker | No |
+| **Reload** | Re-reads `api.js`, `routes.json`, `logiks.json` and menus. For development | One Worker | No |
+| **Blacklist** | The plugin keeps running, but gateways refuse requests to it with `503 PLUGIN_BLOCKED` | Whole cluster, at once | No |
+
+```
+POST /api/admin/plugins/disable   { "nodeId": "worker-demo-host-1234", "plugin": "billing" }
+POST /api/admin/plugins/enable    { "nodeId": "worker-demo-host-1234", "plugin": "billing" }
+```
+
+Platform admin only; each call runs `worker.plugins.disable` / `enable` on that Worker and is written to the audit log. `disable` answers 409 `PLUGIN_EXISTS` if a `z_<name>` already exists, `enable` 404 `PLUGIN_NOT_DISABLED` if there is none. A plugin that runs on several Workers must be switched on each of them, otherwise it stays live on the others. In-flight requests are not drained, and new npm dependencies still need a Worker restart. To stop requests *everywhere immediately* without touching Workers, use the blacklist ([§16.8](16-queues-jobs-and-webhooks.md#168-the-plugin-blacklist)).
+
+Webhooks are separate: a row in `sys_webhooks` with `blocked = "true"` stops answering on the next request. A webhook whose `func_name` points into a disabled or blacklisted plugin fails with 500.
+
 ---
 
 ## 4.9 Contributing to the AI Layer

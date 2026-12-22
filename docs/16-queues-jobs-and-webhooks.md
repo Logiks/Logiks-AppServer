@@ -235,3 +235,47 @@ AICore recurring tasks use this same scheduler ([§9.3](09-ai-layer.md)). There 
 | A job runs on two nodes | Redis unreachable during election. Check [§12.1](12-troubleshooting.md) |
 | Webhook returns 403 | The caller's IP is not in `ip_whitelist`. Check the `remoteIP` in `log_webhooks` and `trust_proxy` |
 | Webhook returns 401 | No `authkey` on the row (and `webhooks.allow_unauthenticated` not set), or the wrong `x-webhook-auth` |
+
+---
+
+## 16.8 The plugin blacklist
+
+Switches a plugin off for requests, on every gateway at once, with no restart and no change on the Workers. Use it for an incident ("stop `billing` now"), a bad release, or maintenance. Code: [api/lib/pluginblacklist.js](../api/lib/pluginblacklist.js), service [admin.plugins.blacklist](../api/services/admin/pluginblacklist.service.js).
+
+```
+GET  /api/admin/plugins/blacklist/list
+GET  /api/admin/plugins/blacklist/check?plugin=billing
+POST /api/admin/plugins/blacklist/add     { "plugin": "billing", "reason": "incident 42", "ttlSec": 3600 }
+POST /api/admin/plugins/blacklist/remove  { "plugin": "billing" }
+```
+
+All calls need `Authorization: Bearer <platform admin token>`, and the paths are under the authenticated `/api` route group. `plugin` is the plugin folder name (its service name). `ttlSec` is optional: the entry ends by itself after that many seconds (without it, it stays until removed). `add` and `remove` are written to the audit log.
+
+Example:
+
+```bash
+curl -X POST https://HOST/api/admin/plugins/blacklist/add \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"plugin":"billing","reason":"incident 42","ttlSec":3600}'
+# {"status":"success","entry":{"plugin":"billing","reason":"incident 42","by":"root","at":"...","expires_at":"..."}}
+```
+
+Errors: 400 `INVALID_PLUGIN`, 400 `PLUGIN_RESERVED`, 404 `PLUGIN_NOT_BLACKLISTED` (on `remove`), 403 `FORBIDDEN_PLATFORM_ADMIN_ONLY`.
+
+**How it works**
+
+- The list is one Redis hash, `pluginblock:list` (plugin id → reason, who, when, end). Every gateway reads the same list. Without Redis each gateway keeps its own list in memory, so run Redis in production.
+- A gateway keeps a copy for 3 seconds. Every change broadcasts `pluginblock.changed`, so other gateways drop their copy at once.
+- The check is a Moleculer middleware on the gateway broker. Any call a gateway makes to `<plugin>.<action>` is refused with `503 PLUGIN_BLOCKED` (and the reason): HTTP requests, `source` and `www` endpoints, queued and inline webhooks, AUTOJOBS `method` jobs, queue consumers.
+- Platform services (`admin`, `auth`, `system`, `webhooks`, `worker`, `agents`, `mcp`, and so on) cannot be listed (`PLUGIN_RESERVED`), so an admin cannot lock themselves out.
+
+**What it does not do**
+
+- The plugin keeps running on its Workers: its own long jobs and scheduled tasks continue, and calls between two Workers do not pass a gateway, so they are not stopped. To stop it fully, also disable it on the Workers ([§4.8](04-microapps.md#enabling-and-disabling-plugins-at-runtime)).
+- If Redis cannot be read, the last copy is used; with none, calls are allowed, so a Redis outage never takes the platform down. Set `plugin_blacklist.fail_closed: true` in `config.json` to refuse every plugin call instead (it then fails closed for all plugins, not just listed ones, since the list is unknown).
+
+| Symptom | Check |
+|---|---|
+| A plugin answers 503 `PLUGIN_BLOCKED` | `GET /api/admin/plugins/blacklist/check?plugin=<id>`; remove it or wait for `expires_at` |
+| A removed plugin is still refused on one gateway | A copy lives at most 3 s; longer means that gateway lost the `pluginblock.changed` event or is not on the same Redis |
+| `admin.cache.flush` refuses `pluginblock:` | Protected on purpose; use `remove` |
