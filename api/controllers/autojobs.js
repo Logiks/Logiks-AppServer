@@ -253,29 +253,39 @@ async function runJobNow(jobConfig, userId = "system") {
             }
             break;
         case "plugin":
-            if(LOADED_PLUGINS[jobConfig.job_script] && LOADED_PLUGINS[jobConfig.job_script].runJob!=null && typeof LOADED_PLUGINS[jobConfig.job_script].runJob==="function") {
-                var response = await LOADED_PLUGINS[jobConfig.job_script].runJob(jobConfig.params, userId);
-                if(!response) {
-                    log_jobrun(jobConfig, jobConfig.params, response, "FAILED", `JOB Plugin Failed at Running`, userId);
-                    return false;
+            try {
+                if(LOADED_PLUGINS[jobConfig.job_script] && LOADED_PLUGINS[jobConfig.job_script].runJob!=null && typeof LOADED_PLUGINS[jobConfig.job_script].runJob==="function") {
+                    var response = await LOADED_PLUGINS[jobConfig.job_script].runJob(jobConfig.params, userId);
+                    if(!response) {
+                        log_jobrun(jobConfig, jobConfig.params, response, "FAILED", `JOB Plugin Failed at Running`, userId);
+                        return false;
+                    } else {
+                        log_jobrun(jobConfig, jobConfig.params, response, "SUCCESS", `JOB Plugin Ran Successfully`, userId);
+                        return true;
+                    }
                 } else {
-                    log_jobrun(jobConfig, jobConfig.params, response, "SUCCESS", `JOB Plugin Ran Successfully`, userId);
-                    return true;
+                    log_jobrun(jobConfig, jobConfig.params, {}, "FAILED", `JOB Plugin Not Found or corrupt - ${jobConfig.job_script}`, userId);
+                    return false;
                 }
-            } else {
-                log_jobrun(jobConfig, jobConfig.params, response, "FAILED", `JOB Plugin Not Found or corrupt - ${jobConfig.job_script}`, userId);
+            } catch(e) {
+                log_jobrun(jobConfig, jobConfig.params, {}, "ERROR", "JOB Run Error - "+e.message, userId);
                 return false;
             }
-            return true;
             break;
         case "rest":
-            var response = await axios.request(jobConfig.params);
-            if(!response) {
-                log_jobrun(jobConfig, jobConfig.params, response, "FAILED", `JOB REST API Failed at Running`, userId);
+            try {
+                var response = await axios.request(jobConfig.params);
+                if(!response) {
+                    log_jobrun(jobConfig, jobConfig.params, response, "FAILED", `JOB REST API Failed at Running`, userId);
+                    return false;
+                } else {
+                    //Only what is useful to keep: the whole axios response holds sockets and request objects
+                    log_jobrun(jobConfig, jobConfig.params, {status: response.status, data: response.data}, "SUCCESS", `JOB REST API Ran Successfully`, userId);
+                    return true;
+                }
+            } catch(e) {
+                log_jobrun(jobConfig, jobConfig.params, {}, "ERROR", "JOB Run Error - "+e.message, userId);
                 return false;
-            } else {
-                log_jobrun(jobConfig, jobConfig.params, response, "SUCCESS", `JOB REST API Ran Successfully`, userId);
-                return true;
             }
             break;
         case "script":

@@ -52,6 +52,17 @@ module.exports = {
         return apiKeyInfo;
     },
 
+    //Whether an IP is in a list of exact IPs / CIDR ranges ("*" matches all). The list is a JSON array or comma separated text.
+    //An empty list matches nothing, so the caller decides what "no list" means.
+    parseWhitelist: function(list) {
+        return parseList(list);
+    },
+
+    ipInList: function(clientIP, list) {
+        const ip = String(clientIP || "").replace(/^::ffff:/, "");
+        return parseList(list).some(entry => ipMatchesRule(ip, entry));
+    },
+
     //IP rules for an app (rows for the app or "*"). Entries are exact IPs or CIDR ranges ("10.0.0.0/8").
     //  - an IP matching a blacklist entry is always refused
     //  - onlyFailIfWhitelisted = true: everyone else is allowed (blacklist mode), unless CONFIG.security.ip_allowlist_enforced

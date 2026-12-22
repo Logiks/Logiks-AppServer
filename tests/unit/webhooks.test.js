@@ -18,6 +18,8 @@ global._DB = {
 	db_selectQ: async () => ({ results: webhookRow ? [webhookRow] : [] })
 };
 
+global.net = require("net");
+global.AUTHKEY = require("../../api/controllers/authkey");
 const WEBHOOKS = require("../../api/controllers/webhooks");
 
 const request = (overrides = {}) => ({
@@ -150,5 +152,28 @@ describe("webhook request without a query object", () => {
 		const req = request();
 		delete req.query;
 		expect(await WEBHOOKS.receiveRequest("hook", req)).toMatchObject({ status: "error", message: /Unauthorized/ });
+	});
+});
+
+describe("webhook ip whitelist", () => {
+	const withKey = ip => request({ meta: { ...request().meta, remoteIP: ip, headers: { "x-webhook-auth": "s3cret-key" } } });
+
+	test("an address outside the list is refused with 403 in the log", async () => {
+		webhookRow.ip_whitelist = JSON.stringify(["10.0.0.0/8", "5.5.5.5"]);
+		const out = await WEBHOOKS.receiveRequest("hook", withKey("1.2.3.4"));
+		expect(out.status).toBe("error");
+		expect(updates.pop()).toMatchObject({ status_code: "403" });
+	});
+
+	test("an exact address and a CIDR range pass, as JSON or comma separated", async () => {
+		webhookRow.ip_whitelist = "5.5.5.5, 10.0.0.0/8";
+		expect((await WEBHOOKS.receiveRequest("hook", withKey("5.5.5.5"))).status).toBe("success");
+		webhookRow.ip_whitelist = JSON.stringify(["10.0.0.0/8"]);
+		expect((await WEBHOOKS.receiveRequest("hook", withKey("10.9.8.7"))).status).toBe("success");
+	});
+
+	test("an empty list does not restrict", async () => {
+		webhookRow.ip_whitelist = "";
+		expect((await WEBHOOKS.receiveRequest("hook", withKey("1.2.3.4"))).status).toBe("success");
 	});
 });

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17. The Node.js Worker · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="17-the-nodejs-worker">17. The Node.js Worker</h1>
+<blockquote>
+<p>Audience: <strong>plugin developers</strong> and <strong>platform engineers</strong>. Source: the partner repo <code>Microapps-Worker-NodeJS</code>. Its own guides (<code>Readme.md</code>, <code>docs/Readme_plugins.md</code>, <code>docs/Readme_longjobs.md</code>, <code>docs/Readme_tasks.md</code>, <code>docs/Readme_express.md</code>) hold the full option tables; this chapter is the map and the AppServer-side view. Plugin anatomy and loading are in <a href="04-microapps.html">§4</a>, cluster behaviour in <a href="05-workers.html">§5</a>.</p>
+</blockquote>
+<hr>
+<h2 id="171-boot-and-cluster-membership">17.1 Boot and cluster membership</h2>
+<p><code>index.js</code> loads <code>helpers/</code> and <code>controllers/</code> into globals, then:</p>
+<ol>
+<li><code>BOOSTRAP.start()</code> creates the broker (<code>nodeID = worker-&lt;NODE_ID&gt;-&lt;host&gt;-&lt;pid&gt;</code>, metadata <code>role: worker</code> and <code>color</code>).</li>
+<li>Plugins are loaded, dependencies checked, plugins activated (<a href="04-microapps.html">§4.3</a>).</li>
+<li><code>LONGJOBS.resume()</code>, then <code>TASKS.resume()</code>, so jobs left from the last run continue only after plugins have registered their handlers.</li>
+<li>The worker registers with <code>system.registerWorker</code> (authenticated with <code>CLUSTER_TOKEN</code>), heartbeats every 10 s through <code>system.workerHeartbeat</code>, re-registers on transporter reconnect, and drains with <code>system.drainWorker</code> on <code>SIGINT</code> / <code>SIGTERM</code>.</li>
+</ol>
+<p>Calls are retried only when they never ran (<code>SERVICE_NOT_FOUND</code>, <code>SERVICE_NOT_AVAILABLE</code>, <code>QUEUE_FULL</code>), so a timed-out request is never repeated. <code>CLUSTER_CALL_TIMEOUT_MS</code> sets the request timeout (default 10 minutes).</p>
+<p><strong>Blue/green.</strong> <code>WORKER_COLOR</code> (<code>blue</code> default) is sent in the metadata. The AppServer&#39;s <code>system.switchActiveColor</code> (<code>POST /system/switch-color</code>) sets the active colour; <code>ACTIVE_WORKER_COLOR</code> is its start value.</p>
+<p><strong>Instance slots</strong> (<code>helpers/instance.js</code>). Several processes may share one <code>NODE_ID</code> and one <code>data/</code> folder (PM2 <code>cluster</code> with more than one instance, or the overlap of a <code>pm2 reload</code>). Each claims the lowest free slot with a lock file in <code>data/instances/</code>: slot 0 is <code>NODE_ID</code>, then <code>NODE_ID-1</code> and so on. Long jobs, tasks and the event log store their files under the slot id, and a slot nobody holds any more is taken over within about 15 s. Do not share <code>data/</code> between machines.</p>
+<hr>
+<h2 id="172-settings-from-the-appserver-remote-config">17.2 Settings from the AppServer (remote config)</h2>
+<p>An admin can set a fixed list of worker settings from the AppServer without touching the worker&#39;s <code>.env</code>.</p>
+<ul>
+<li>Store: <code>appdb.lgks_workers</code>, one row per scope. <code>node_key = &quot;*&quot;</code> is global; any other key is the workers started with that <code>NODE_ID</code> and overrides the global row. Written through <code>admin.workerconfig</code> (<code>get</code>, <code>set</code>, <code>schema</code>, <code>running</code>, <code>effective</code>) (<a href="06-core-services-and-apis.html">§6.1</a>).</li>
+<li>Allowed keys (<a href="../api/lib/workerconfig.js">api/lib/workerconfig.js</a>, identical copy in the worker): <code>ENABLE_FILE_EDIT</code>, <code>ENABLE_PLUGIN_INSTALL</code>, <code>ENABLE_PLUGINS_INSTALL_DEPS</code>, <code>ENABLE_DBMIGRATION</code>, <code>PLUGIN_INSTALL_HOSTS</code>, <code>PLUGIN_INSTALL_ALLOW_SSH</code>, <code>PLUGIN_INSTALL_ALLOW_PRIVATE</code>, <code>PLUGINS_WATCH</code>, <code>ENABLE_APP_UPDATE</code>, <code>LONGJOBS_*</code> (concurrency, keep days, timeout, health window, stall) and <code>EVENTLOG_MAX</code>. Folders, Redis URLs and secrets are never settable remotely.</li>
+<li>Both sides validate: the AppServer when saving, the worker again on receipt.</li>
+<li>Delivery: the heartbeat answer carries a revision; a different one makes the worker fetch <code>system.workerConfig</code> and put the values in <code>process.env</code>. Keys marked <code>restart</code> are read once at start and report <code>restartRequired</code>.</li>
+<li>The last settings are cached in <code>data/config/remote.json</code>, so a worker that starts while the AppServer is away still has them. A removed setting returns to its <code>.env</code> value. <code>WORKER_REMOTE_CONFIG=false</code> ignores the AppServer.</li>
+</ul>
+<hr>
+<h2 id="173-long-jobs-longjobs">17.3 Long jobs (<code>LONGJOBS</code>)</h2>
+<p>For minutes-to-hours work such as looping 100000 records. Saved to disk, resumed from the last checkpoint after a restart, retried, with time limits, pause and priority.</p>
+<pre><code class="language-javascript">LONGJOBS.register(&quot;crm.recalculate&quot;, async (ctx) =&gt; {
+    const ids = await loadIds(ctx.params.filter);              // same order every time
+    await ctx.each(ids, async (id) =&gt; recalc(id), { batchSize: 200 });
+}, { maxAttempts: 5, timeoutMs: 3600_000, remote: false });
+
+await LONGJOBS.start(&quot;crm.recalculate&quot;, { filter: &quot;active&quot; }, { key: &quot;recalc-active&quot; });
+</code></pre>
+<p>Key rules: the list in <code>ctx.each</code> must be identical after a restart (checked; changed lists fail the job unless <code>onChange: &quot;restart&quot;</code>); work since the last checkpoint can run again, so make it repeatable; a handler that ignores <code>ctx.check()</code> / <code>ctx.signal</code> cannot be killed. Status: <code>queued</code>, <code>running</code>, <code>retrying</code>, <code>paused</code>, <code>completed</code>, <code>failed</code>, <code>cancelled</code>. Files: <code>data/longjobs/</code> (<code>LONGJOBS_DIR</code>).</p>
+<p>From the AppServer, <code>worker.jobs</code> (<code>list</code>, <code>get</code>, <code>stats</code>, <code>types</code>, <code>start</code>, <code>cancel</code>, <code>pause</code>, <code>resume</code>, <code>retry</code>) is called with <code>{ nodeID }</code>. <code>start</code> works only for types registered with <code>remote: true</code> (else 403 <code>JOB_NOT_REMOTE</code>). Do not put secrets in job params: they are stored in the job file.</p>
+<hr>
+<h2 id="174-scheduled-tasks-tasks">17.4 Scheduled tasks (<code>TASKS</code>)</h2>
+<p>Run at a time (<code>at</code>), on an interval (<code>every</code>) or by <code>cron</code> with an optional <code>tz</code>. Saved to <code>data/tasks/</code>, retried, one run recorded each time.</p>
+<pre><code class="language-json">&quot;tasks&quot;: [
+  { &quot;name&quot;: &quot;daily-report-sales&quot;, &quot;handler&quot;: &quot;reports.daily&quot;, &quot;cron&quot;: &quot;0 6 * * *&quot;, &quot;tz&quot;: &quot;Asia/Kolkata&quot; }
+]
+</code></pre>
+<p>Put it in the worker&#39;s or a plugin&#39;s <code>logiks.json</code> (plugin tasks are named <code>&lt;plugin&gt;:&lt;name&gt;</code>), or call <code>TASKS.schedule({...})</code>. Fields: <code>handler</code> or <code>longjob</code>, <code>params</code>, <code>maxAttempts</code> (3), <code>timeoutMs</code> (5 min), <code>catchup</code> (<code>once</code> / <code>skip</code>), <code>pauseAfter</code>, <code>singleton</code>, <code>enabled</code>.</p>
+<p><strong>Every worker that holds a task runs it.</strong> The same <code>logiks.json</code> on three workers runs it three times. Set <code>singleton: true</code> to let one win a Redis key (<code>TASKS_LOCK_REDIS</code>, else the <code>TRANSPORTER</code> if it is Redis). If Redis is unreachable the task runs anyway, since a double run is judged better than a missed one. Overlapping runs are skipped on one worker.</p>
+<p>From the AppServer: <code>worker.tasks</code> (<code>list</code>, <code>get</code>, <code>handlers</code>, <code>schedule</code>, <code>unschedule</code>, <code>runNow</code>, <code>enable</code>, <code>disable</code>). The AppServer can schedule only handlers registered with <code>remote: true</code>, and change only tasks it created.</p>
+<p>Compare with AUTOJOBS in <a href="15-system-blocks.html#152-how-the-blocks-connect">§15.2</a>.</p>
+<hr>
+<h2 id="175-events-and-health">17.5 Events and health</h2>
+<ul>
+<li><code>worker.events.list</code> (<code>type</code>, <code>level</code>, <code>afterId</code>, <code>since</code>, <code>limit</code> up to 1000) returns the saved event list, newest first; keep <code>lastId</code> and ask with <code>afterId</code> to follow. <code>EVENTLOG</code> keeps the last <code>EVENTLOG_MAX</code> (1000) events in <code>data/events/</code>. Types: <code>jobs.failed|completed|cancelled</code>, <code>tasks.failed|paused</code>, <code>worker.started</code>, <code>worker.config</code>.</li>
+<li>Failures are also broadcast on the cluster as <code>worker.jobs.failed</code>, <code>worker.tasks.failed</code> and so on, so the AppServer can alert.</li>
+<li>The worker&#39;s event tap (<code>helpers/eventtap.js</code>) forwards cluster events to the gateway as <code>logs.event</code>, which writes <code>log_sysevents</code> for the whole cluster (<code>ENABLE_EVENT_LOG=true</code>; see <a href="08-event-system.html">§8</a>). Secrets and personal data are masked.</li>
+<li><code>worker.node.healthCheck</code> reports <code>degraded</code> for failed long jobs, silent running jobs, jobs with no handler, failed or late tasks, missing handlers, failed plugins, a late AppServer heartbeat and event-loop lag. <code>admin.nodes.info</code> shows it.</li>
+</ul>
+<hr>
+<h2 id="176-plugin-runtime-extras">17.6 Plugin runtime extras</h2>
+<p><strong>Express bridge</strong> (<code>helpers/expressbridge.js</code>). A plugin whose <code>logiks.json</code> has <code>&quot;express&quot;: { &quot;entry&quot;: &quot;app.js&quot;, &quot;public&quot;: &quot;public&quot; }</code> runs an unmodified Express app: export it with <code>module.exports = app</code> instead of <code>listen()</code>. Requests arrive as actions and are replayed into the app (via <code>light-my-request</code>). <code>req.user</code> and <code>req.microapp</code> are provided. Static files in <code>public/</code> take a fast path (ETag, 2 MB cap by default). Multipart uploads, WebSockets and SSE are not supported. The gateway must pass <code>ctx.meta.$http</code> (headers, query, ip).</p>
+<p><strong>JSX compiler</strong> (<code>helpers/jitcompiler.js</code>). <code>.jsx</code> files are compiled with <code>@swc/core</code> to the <code>.js</code> next to them and cached until the file changes. Use it for dynamic UI components.</p>
+<p><strong>Watch mode.</strong> <code>PLUGINS_WATCH=true</code> reloads a plugin when <code>api.js</code>, <code>routes.json</code>, <code>logiks.json</code> or <code>menus/</code> change. Development only.</p>
+<hr>
+<h2 id="177-installing-and-updating">17.7 Installing and updating</h2>
+<p>Off by default; both need <code>ENABLE_FILE_EDIT=true</code>, and installs need <code>ENABLE_PLUGIN_INSTALL=true</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Admin service (AppServer)</th>
+<th>Worker service</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Install a plugin</td>
+<td><code>admin.plugins.install</code>, <code>chunk</code> (upload parts of 512 KB), <code>records</code>, <code>rollback</code>, <code>transfer</code></td>
+<td><code>worker.install</code></td>
+<td>From git repo, URL (zip / tar.gz) or upload; several workers at once. Unpacked to <code>temp/plugin-staging/</code>, checked (has <code>logiks.json</code>, safe name, no links, size caps 50 MB packed / 300 MB unpacked), old copy backed up, dependencies installed, DB changes applied, loaded. On failure the old plugin is put back. DB changes are not undone</td>
+</tr>
+<tr>
+<td>Update plugins from git</td>
+<td><code>admin.plugins.updates</code> <code>check</code>, <code>apply</code>, <code>rollback</code></td>
+<td><code>worker.install.gitCheck</code> / <code>gitUpdate</code> / <code>gitRollback</code></td>
+<td>Fast-forward only; refused with uncommitted changes; rolled back automatically on failure</td>
+</tr>
+<tr>
+<td>Update the worker itself</td>
+<td><code>admin.update</code></td>
+<td><code>worker.update</code> (<code>info</code>, <code>check</code>, <code>apply</code>, <code>rollback</code>)</td>
+<td>Needs <code>ENABLE_APP_UPDATE=true</code> and PM2 / Docker / Kubernetes to restart it. A version running 30 s is marked confirmed</td>
+</tr>
+</tbody></table>
+<p>Installs are restricted by <code>PLUGIN_INSTALL_HOSTS</code>, and private-network and <code>ssh://</code> sources are refused unless <code>PLUGIN_INSTALL_ALLOW_PRIVATE</code> / <code>PLUGIN_INSTALL_ALLOW_SSH</code> are set. Git logic is the shared <code>lib/gitops.js</code> (one identical copy in each repo).</p>
+<hr>
+<h2 id="178-control-services">17.8 Control services</h2>
+<p>Every <code>worker.*</code> service is callable by gateways only (<code>COMMONS.assertAppServer</code>). Admin services reach them through <code>_WORKERS.callWorker</code> / <code>callWorkers</code> (<a href="../api/helpers/_workers.js">api/helpers/_workers.js</a>): platform admin required, the worker must be online (else <code>WORKER_NOT_FOUND</code>), and each write is audited in <code>log_audit</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Actions (summary)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>worker.node</code></td>
+<td><code>info</code>, <code>stats</code>, <code>healthCheck</code>, <code>processInfo</code>, <code>jobs</code> (requests running now), <code>listPlugins</code>, <code>restart</code></td>
+</tr>
+<tr>
+<td><code>worker.files</code></td>
+<td><code>listFiles</code>, <code>getFile</code>, <code>putFile</code>, <code>deleteFile</code>, <code>getVers</code>, <code>revertFile</code> (versions in <code>temp/files/</code>)</td>
+</tr>
+<tr>
+<td><code>worker.plugins</code></td>
+<td><code>info</code>, <code>dbTables</code>, <code>list</code>, <code>enable</code>, <code>disable</code>, <code>reload</code>, <code>copy</code>, <code>move</code>, <code>delete</code>, <code>listDeleted</code>, <code>restore</code></td>
+</tr>
+<tr>
+<td><code>worker.dev</code></td>
+<td><code>validatePlugin</code>, <code>validateAll</code>, <code>analyseQueries</code>, <code>logs</code></td>
+</tr>
+<tr>
+<td><code>worker.install</code> / <code>worker.update</code></td>
+<td><a href="#177-installing-and-updating">§17.7</a></td>
+</tr>
+<tr>
+<td><code>worker.jobs</code> / <code>worker.tasks</code></td>
+<td><a href="#173-long-jobs-longjobs">§17.3</a> / <a href="#174-scheduled-tasks-tasks">§17.4</a></td>
+</tr>
+<tr>
+<td><code>worker.events</code></td>
+<td><code>list</code></td>
+</tr>
+</tbody></table>
+<p>Restart sends the worker SIGTERM; without PM2, Docker or Kubernetes it answers <code>RESTART_NOT_AVAILABLE</code>.</p>
+<hr>
+<h2 id="179-development-and-tests">17.9 Development and tests</h2>
+<ul>
+<li><code>npm run new-plugin -- &lt;name&gt;</code> makes a starter plugin (<code>scripts/new-plugin.js</code>); <code>examples/sample</code> and <code>examples/express_demo</code> are working references.</li>
+<li><code>npm test</code> uses Node&#39;s built-in runner: bootstrap, cluster (a full worker next to a stand-in AppServer on one in-process transporter), event log and tap, instance slots, long jobs, tasks (including the singleton lock against a fake Redis), plugin install and remote config. <code>WORKER_ROOT</code> points tests at their own <code>plugins/</code> and <code>data/</code>.</li>
+<li>Production: PM2 with <code>ecosystem.config.js</code> (<code>npm run deploy</code>).</li>
+</ul>
+<h3 id="environment-summary">Environment summary</h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TRANSPORTER</code>, <code>TRANSPORTER_SERIALIZER</code>, <code>NAMESPACE</code></td>
+<td>Must match the AppServer</td>
+</tr>
+<tr>
+<td><code>NODE_ID</code>, <code>WORKER_COLOR</code>, <code>CLUSTER_TOKEN</code></td>
+<td>Identity, blue/green, shared secret</td>
+</tr>
+<tr>
+<td><code>ENABLE_FILE_EDIT</code>, <code>ENABLE_PLUGIN_INSTALL</code>, <code>ENABLE_PLUGINS_INSTALL_DEPS</code>, <code>ENABLE_DBMIGRATION</code>, <code>ENABLE_APP_UPDATE</code>, <code>PLUGINS_WATCH</code></td>
+<td>Capability switches (all off by default except dependency install)</td>
+</tr>
+<tr>
+<td><code>LONGJOBS_*</code>, <code>TASKS_*</code>, <code>EVENTLOG_*</code>, <code>INSTANCE_DIR</code></td>
+<td>Job, task, event and slot settings</td>
+</tr>
+<tr>
+<td><code>WORKER_REMOTE_CONFIG</code>, <code>WORKER_ROOT</code>, <code>PLUGIN_LOG_LEVEL</code></td>
+<td>Remote config switch, test root, log level</td>
+</tr>
+</tbody></table>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="16-queues-jobs-and-webhooks.html"><span>← Previous</span><strong>16. Queues, Jobs and Webhooks</strong></a><a class="pn next" href="data-flow-diagram.html"><span>Next →</span><strong>Data Flow Diagram</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#171-boot-and-cluster-membership">17.1 Boot and cluster membership</a></li><li class="lvl2"><a href="#172-settings-from-the-appserver-remote-config">17.2 Settings from the AppServer (remote config)</a></li><li class="lvl2"><a href="#173-long-jobs-longjobs">17.3 Long jobs (LONGJOBS)</a></li><li class="lvl2"><a href="#174-scheduled-tasks-tasks">17.4 Scheduled tasks (TASKS)</a></li><li class="lvl2"><a href="#175-events-and-health">17.5 Events and health</a></li><li class="lvl2"><a href="#176-plugin-runtime-extras">17.6 Plugin runtime extras</a></li><li class="lvl2"><a href="#177-installing-and-updating">17.7 Installing and updating</a></li><li class="lvl2"><a href="#178-control-services">17.8 Control services</a></li><li class="lvl2"><a href="#179-development-and-tests">17.9 Development and tests</a></li><li class="lvl3"><a href="#environment-summary">Environment summary</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

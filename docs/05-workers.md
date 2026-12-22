@@ -2,7 +2,7 @@
 
 > Audience: **platform engineers** and **architects** primarily; **app developers** should still read §5.1 to understand where their code runs.
 
-A Worker is a long-lived Node.js process that hosts microapps. Workers join a Logiks cluster over the shared transporter and become callable from any other node automatically. The AppServer in this repo is itself a Worker (Gateway-flavoured). The general-purpose Worker template lives in [Logiks-Microapps-Worker-NodeJS](https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS).
+A Worker is a long-lived Node.js process that hosts microapps. Workers join a Logiks cluster over the shared transporter and become callable from any other node automatically. The AppServer in this repo is itself a Worker (Gateway-flavoured). Chapter [§17](17-nodejs-worker.md) documents its long jobs, scheduled tasks, remote settings and install/update flows. The general-purpose Worker template lives in [Logiks-Microapps-Worker-NodeJS](https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS).
 
 ---
 

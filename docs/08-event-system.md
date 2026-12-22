@@ -171,11 +171,11 @@ The logs service handles the DB write idempotently and adds timestamps via `MISC
 
 ### Queue Systems
 
-Logiks does not bundle a job queue. The `config_sample.json` includes a stubbed `queue: { enable: false, host: "amqp://…" }` block; the framework does not wire it. To run background jobs:
+Logiks has a built-in durable queue, `QUEUE`, over NATS JetStream, RabbitMQ or BullMQ. It is off until `queue.enable` is set, signs every message, retries failures and dead-letters after 5 attempts. See [§16](16-queues-jobs-and-webhooks.md). For other needs:
 
-1. **Scheduled jobs** — use `AUTOJOBS` (cron-style, leader-elected via Redis lock).
-2. **Async work from requests** — emit an event and subscribe asynchronously, or persist a "todo" row and have a worker poll it.
-3. **External queue integration** — install BullMQ / RabbitMQ client in your microapp's Worker; subscribe to events that enqueue work.
+1. **Scheduled jobs**: use `AUTOJOBS` (cron-style, leader-elected via Redis lock), or worker tasks ([§17.4](17-nodejs-worker.md)).
+2. **Durable async work**: `QUEUE.publish` / `QUEUE.setupConsumer`, or a queued webhook.
+3. **Long resumable loops**: worker long jobs ([§17.3](17-nodejs-worker.md)).
 
 ### Streaming
 

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16. Queues, Jobs and Webhooks · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="16-queues-jobs-and-webhooks">16. Queues, Jobs and Webhooks</h1>
+<blockquote>
+<p>Audience: <strong>app developers</strong> adding background work or inbound integrations, and <strong>platform engineers</strong> operating them.</p>
+</blockquote>
+<p>This chapter covers the AppServer&#39;s three ways of doing work outside a normal request, and one inbound door:</p>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Global</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Queue</td>
+<td><code>QUEUE</code></td>
+<td>Durable, retried, cross-node messages</td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td><code>WEBHOOKS</code></td>
+<td>Inbound HTTP endpoints, optionally run through the queue</td>
+</tr>
+<tr>
+<td>Auto jobs</td>
+<td><code>AUTOJOBS</code></td>
+<td>Cron scheduling on one elected node</td>
+</tr>
+<tr>
+<td>Local worker threads</td>
+<td><code>WORKERS</code></td>
+<td>CPU or long work in a thread / child process of the same node</td>
+</tr>
+</tbody></table>
+<p>Long jobs and scheduled tasks that run <strong>on a Worker</strong> are in <a href="17-nodejs-worker.html">§17</a>. <a href="15-system-blocks.html#152-how-the-blocks-connect">§15.2</a> compares all of them.</p>
+<hr>
+<h2 id="161-the-queue">16.1 The Queue</h2>
+<p><code>QUEUE</code> (<a href="../api/helpers/queue.js">api/helpers/queue.js</a>) is loaded as a helper. It does nothing until the config enables it:</p>
+<pre><code class="language-json">&quot;queue&quot;: { &quot;enable&quot;: true, &quot;driver&quot;: &quot;nats&quot;, &quot;host&quot;: &quot;nats://127.0.0.1:4222&quot; }
+</code></pre>
+<p>With <code>queue</code> missing or <code>enable: false</code>, <code>QUEUE.publish</code> logs <code>QUEUE Not Initiated</code> and returns <code>false</code>. Every caller must treat <code>false</code> as &quot;not queued&quot;.</p>
+<h3 id="drivers">Drivers</h3>
+<table>
+<thead>
+<tr>
+<th><code>queue.driver</code></th>
+<th>Broker</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nats</code> (default)</td>
+<td>NATS JetStream</td>
+<td>One stream per queue (prefix <code>LOGIKS</code>), durable consumers</td>
+</tr>
+<tr>
+<td><code>rabbitmq</code> / <code>rabbit</code></td>
+<td>RabbitMQ</td>
+<td>Quorum queues by default, <code>prefetch</code> 10</td>
+</tr>
+<tr>
+<td><code>bullmq</code> / <code>bull</code></td>
+<td>Redis (BullMQ)</td>
+<td>Uses <code>queue.redis</code>, else the system Redis (<code>cache</code>). Keys start with <code>queue.prefix</code> (default <code>lgksq</code>). Run Redis with <code>maxmemory-policy noeviction</code></td>
+</tr>
+</tbody></table>
+<p>Config keys (<code>queue.host</code>, <code>token</code>, <code>user</code>/<code>pass</code>, <code>redis</code>, <code>prefix</code>, <code>attempts</code>, <code>backoff_ms</code>, <code>prefetch</code>, <code>max_age_sec</code>) are listed in <a href="03-framework-fundamentals.html">§3</a>. The drivers live in <a href="../api/helpers/queue/drivers/">api/helpers/queue/drivers/</a> and share one interface through <code>QueueManager</code>, so a new broker is one file.</p>
+<h3 id="using-it">Using it</h3>
+<pre><code class="language-javascript">// consumer, once at startup (each node that should process the work)
+QUEUE.registerQueue(&quot;email.send&quot;);
+await QUEUE.setupConsumer(&quot;email.send&quot;, async (payload) =&gt; {
+    await MESSAGING.sendMessageByEvent(&quot;email&quot;, payload);   // throw to retry
+    return { status: &quot;sent&quot; };
+});
+
+// producer, anywhere
+const ok = await QUEUE.publish(guid, &quot;email.send&quot;, { to: &quot;a@b.c&quot; });
+if (ok === false) { /* queue off, unsigned, or broker refused */ }
+
+const stats = await QUEUE.stats(&quot;email.send&quot;);
+</code></pre>
+<ul>
+<li><code>setupConsumer(taskKey, handler)</code>: <code>handler</code> is a function, the name of a global function, or an action name (called with <code>_call</code>).</li>
+<li><code>publish(guid, taskKey, payload)</code> sets <code>payload.guid</code>, signs, publishes and emits <code>queue.created</code> so other nodes list the queue (<code>QUEUE.listQueues()</code>).</li>
+<li>Internal name: <code>lgksQueue.guid.&lt;taskKey&gt;</code>. Dead letters go to <code>lgksQueue.&lt;taskKey&gt;.failed</code>.</li>
+</ul>
+<h3 id="retries-and-dead-letters">Retries and dead letters</h3>
+<p>A handler that <strong>throws</strong> is a failed attempt. After 5 attempts (<code>maxAttempts</code>) the message is copied to the <code>.failed</code> queue with <code>x-error</code>, <code>x-original-queue</code> and <code>x-attempts</code> headers, then dropped from the main queue. BullMQ retries with exponential backoff (<code>queue.backoff_ms</code>, default 1000 ms doubling); NATS and RabbitMQ redeliver the message.</p>
+<p>So <strong>a handler can run more than once for one message</strong>. Make it safe to repeat.</p>
+<h3 id="signing">Signing</h3>
+<p>Brokers accept anything published to them, and payloads carry identity (<code>user</code>, <code>guid</code>). So every message is signed:</p>
+<ul>
+<li>HMAC-SHA256 over <code>queueKey | timestamp | canonical(payload)</code>, with <code>CLUSTER_TOKEN</code> (or <code>authjwt.secret</code>). Without a key, <code>publish</code> refuses (returns <code>false</code>).</li>
+<li>The consumer verifies the signature and the age before running the handler. A missing, wrong or expired (<code>queue.max_age_sec</code>, default 86400) signature is <strong>acknowledged and dropped</strong>, not retried, since a retry cannot make a forged message valid. It logs <code>QUEUE message … rejected</code>.</li>
+<li>Producers and consumers must share the same <code>CLUSTER_TOKEN</code>.</li>
+<li>Send plain JSON. Values that do not survive a JSON round trip (dates, <code>undefined</code>, class instances) are altered by the broker and fail verification.</li>
+</ul>
+<h3 id="result-log">Result log</h3>
+<p>After a handler returns, one row goes to <code>logdb.log_queue</code> (<code>guid</code>, <code>queueKey</code>, <code>payload</code>, <code>response</code>, <code>processId</code>). Failed attempts write nothing, so a message that never succeeds shows up only in the <code>.failed</code> queue and the console. Return small results: they are stored.</p>
+<h3 id="who-uses-it-today">Who uses it today</h3>
+<table>
+<thead>
+<tr>
+<th>Producer</th>
+<th>Queue</th>
+<th>Consumer started from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Queued webhooks (<a href="#163-queued-webhooks">§16.3</a>)</td>
+<td><code>webhooks</code></td>
+<td><code>WEBHOOKS.startQueueConsumer()</code></td>
+</tr>
+<tr>
+<td>AICore agent runs with <code>execution_mode: &quot;queue&quot;</code> (<a href="09-ai-layer.html">§9</a>)</td>
+<td><code>aicore.agent.run</code></td>
+<td><code>AICORE.startQueueConsumer()</code></td>
+</tr>
+</tbody></table>
+<p>Both consumers are started from <code>BASEAPP.postInitalization</code> (<a href="../api/baseapp.js">api/baseapp.js</a>) once the queue has connected. A consumer that cannot start (broker still connecting) retries every 10 seconds for webhooks.</p>
+<hr>
+<h2 id="162-queue-or-something-else">16.2 Queue or something else?</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Must survive a restart, retried on error, any node may run it</td>
+<td><code>QUEUE</code></td>
+</tr>
+<tr>
+<td>Notify other services, loss is acceptable</td>
+<td>broker event (<a href="08-event-system.html">§8</a>)</td>
+</tr>
+<tr>
+<td>Many small DB writes, batch them</td>
+<td><code>_DB.db_insertQueue</code> / <code>db_updateQueue</code> (<a href="07-helpers-and-controllers.html">§7.2</a>)</td>
+</tr>
+<tr>
+<td>Run at a time or interval</td>
+<td>AUTOJOBS (<a href="#164-auto-jobs-cron">§16.4</a>) or worker tasks (<a href="17-nodejs-worker.html">§17.4</a>)</td>
+</tr>
+<tr>
+<td>One huge resumable loop</td>
+<td>worker long job (<a href="17-nodejs-worker.html">§17.3</a>)</td>
+</tr>
+<tr>
+<td>Protect a client retry from running twice</td>
+<td><code>Idempotency-Key</code> (<a href="06-core-services-and-apis.html">§6.2</a>)</td>
+</tr>
+</tbody></table>
+<p>The queue is at-least-once. For exactly-once effects, use an idempotency key in the payload and check it in the handler.</p>
+<hr>
+<h2 id="163-webhooks">16.3 Webhooks</h2>
+<p>Inbound endpoints for external systems: <code>POST</code> and <code>GET /webhooks/:webhookid</code>, served by the <code>webhooks</code> service (<a href="../api/services/webhooks.service.js">webhooks.service.js</a>) and handled by <code>WEBHOOKS.receiveRequest</code> (<a href="../api/controllers/webhooks.js">webhooks.js</a>). No login is needed. The route group is rate limited per IP (<code>limits.rate.webhooks</code>, default 120 a minute) and its body limit is <code>limits.webhook_body</code>.</p>
+<p>A webhook is a row of <code>appdb.sys_webhooks</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>endpointid</code></td>
+<td>The <code>:webhookid</code> in the URL</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td><code>GET</code> or <code>POST</code>; both must match</td>
+</tr>
+<tr>
+<td><code>site</code></td>
+<td><code>appid</code> the hook belongs to, or <code>*</code> for all</td>
+</tr>
+<tr>
+<td><code>authkey</code></td>
+<td>Secret the caller must send</td>
+</tr>
+<tr>
+<td><code>func_name</code></td>
+<td>What to run, for example <code>MYPLUGIN.handleOrder</code> or a global function name</td>
+</tr>
+<tr>
+<td><code>validations</code></td>
+<td>JSON rules checked against the params</td>
+</tr>
+<tr>
+<td><code>keep_log</code></td>
+<td><code>&quot;true&quot;</code> stores the function&#39;s response in <code>log_webhooks</code>, else it is hidden</td>
+</tr>
+<tr>
+<td><code>use_queue</code></td>
+<td><code>&quot;true&quot;</code> runs <code>func_name</code> through the queue</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td><code>&quot;true&quot;</code> disables it</td>
+</tr>
+</tbody></table>
+<h3 id="the-pipeline">The pipeline</h3>
+<ol>
+<li>Look up the row by endpoint, method, app and <code>blocked = false</code>. Not found: <code>Webhook Not Found or Blocked</code>, and <strong>nothing is logged</strong>, so random URLs cannot grow the table.</li>
+<li>Insert a <code>log_webhooks</code> row (headers with <code>authorization</code>, <code>cookie</code>, <code>x-api-key</code> and <code>x-webhook-auth</code> redacted; request capped at 64 KB).</li>
+<li><strong>Auth key.</strong> The caller sends it as header <code>x-webhook-auth</code>, or <code>?auth=</code> / <code>auth</code> param. It is compared in constant time. A hook with no <code>authkey</code> is refused (401) unless <code>webhooks.allow_unauthenticated</code> is <code>true</code>.</li>
+<li><strong>Validation.</strong> <code>validations</code> is run through <code>VALIDATIONS.validateRule</code>. Failure: 400 with the errors.</li>
+<li><strong>Run.</strong> Inline (below) or queued.</li>
+<li>The log row is updated with status, latency and response.</li>
+</ol>
+<p>Inline: the response of <code>func_name</code> is returned to the caller (status <code>success</code> is added when missing); an exception logs 500 and returns <code>Webhook Function Execution Failed</code>.</p>
+<blockquote>
+<p><strong>Note: <code>ip_whitelist</code> is not enforced.</strong> The column exists in <code>sys_webhooks</code>, but nothing in the code reads it. Earlier chapters described a per-webhook IP whitelist; do not rely on one. Use the <code>x-webhook-auth</code> key, and restrict source IPs at the load balancer or firewall until the check is added.</p>
+</blockquote>
+<h3 id="queued-webhooks">Queued webhooks</h3>
+<p>Set <code>use_queue = &#39;true&#39;</code> to answer fast and run the function later. Needs the queue enabled; existing databases need the column (start once with <code>MIGRATION_MODE=IMPORT</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Accept</td>
+<td>Auth and validation run first. The log row is set to <code>202 Queued</code>, then the message is published on the shared <code>webhooks</code> queue</td>
+</tr>
+<tr>
+<td>Answer</td>
+<td><code>202 {&quot;status&quot;:&quot;accepted&quot;}</code>. The function&#39;s response is not returned</td>
+</tr>
+<tr>
+<td>Queue down</td>
+<td><code>503</code>. A broker that does not answer in 5 s counts as down. The function is <strong>not</strong> run inline. The message may still arrive later, so a retried request can run twice</td>
+</tr>
+<tr>
+<td>Consumer</td>
+<td><code>WEBHOOKS.runQueued</code> runs <code>func_name</code> with a context carrying <code>params</code>, <code>meta</code> (appid, method, remoteIP, headers) and <code>call</code> / <code>emit</code> / <code>broadcast</code>. The <code>auth</code> param and credential headers are left out of the message</td>
+</tr>
+<tr>
+<td>Result</td>
+<td><code>log_webhooks</code> becomes <code>200</code> or <code>500</code> (with <code>keep_log</code> honoured). A throw is retried up to 5 times, then dead-lettered (<a href="#retries-and-dead-letters">§16.1</a>)</td>
+</tr>
+</tbody></table>
+<p>Tell senders to treat <code>202</code> as success and retry on <code>503</code> (and on timeouts). Keep handlers safe to repeat.</p>
+<hr>
+<h2 id="164-auto-jobs-cron">16.4 Auto jobs (cron)</h2>
+<p><code>AUTOJOBS</code> (<a href="../api/controllers/autojobs.js">api/controllers/autojobs.js</a>) schedules platform cron on <strong>one node only</strong>. At startup <code>AUTOJOBS.startJobs()</code> asks <code>SINGLETONMANAGER</code> to elect a leader (Redis lock <code>singleton:AUTOJOBS</code>); the winner loads and schedules all jobs with <code>node-cron</code>. If the leader dies, another node wins and reloads. See <a href="07-helpers-and-controllers.html">§7.3</a>.</p>
+<h3 id="defining-a-job">Defining a job</h3>
+<p>A row in <code>appdb.lgks_autojobs</code>, with <code>blocked = false</code> and <code>retired = false</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code>, <code>plugin</code>, <code>description</code></td>
+<td>Labels. The runtime id is <code>&lt;name&gt;_&lt;id&gt;</code></td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td>A <code>node-cron</code> expression (5 or 6 fields). Rows without one are skipped</td>
+</tr>
+<tr>
+<td><code>job_type</code></td>
+<td><code>method</code>, <code>message</code>, <code>plugin</code>, <code>rest</code> or <code>script</code></td>
+</tr>
+<tr>
+<td><code>job_script</code></td>
+<td>What to run, by type (below)</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>JSON passed to the job</td>
+</tr>
+<tr>
+<td><code>run_only_once</code></td>
+<td><code>&quot;true&quot;</code>: after one run the job is deactivated and <code>retired</code> is set</td>
+</tr>
+<tr>
+<td><code>last_ran</code></td>
+<td>Updated after every run</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th><code>job_type</code></th>
+<th><code>job_script</code> is</th>
+<th>Result counts as success when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>method</code></td>
+<td>An action or function name, called with <code>_call(job_script, params)</code></td>
+<td>The call returns something truthy</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>A message event passed to <code>MESSAGING.sendMessage</code></td>
+<td>It returns something truthy</td>
+</tr>
+<tr>
+<td><code>plugin</code></td>
+<td>A file in <code>misc/automators/&lt;name&gt;.js</code> (matched by upper-cased file name) exporting <code>runJob(params, userId)</code></td>
+<td><code>runJob</code> returns truthy</td>
+</tr>
+<tr>
+<td><code>rest</code></td>
+<td>Unused. <code>params</code> is an axios request config (<code>url</code>, <code>method</code>, <code>headers</code>, <code>data</code>)</td>
+<td>The request returns</td>
+</tr>
+<tr>
+<td><code>script</code></td>
+<td>JavaScript text run with <code>eval</code></td>
+<td>It evaluates to something truthy</td>
+</tr>
+</tbody></table>
+<p>Automator files are loaded when jobs load; an <code>initialize()</code> export is called once. A job returning a falsy value is logged <code>FAILED</code>, an exception <code>ERROR</code>.</p>
+<p>Because <code>script</code> runs <code>eval</code>, only platform administrators should be able to write <code>lgks_autojobs</code> rows (which is why <code>misc/automators</code> files are editable only at platform level in <code>admin.files</code>).</p>
+<blockquote>
+<p><code>plugin</code> and <code>rest</code> jobs have no try/catch around the run, so an exception escapes to the cron callback instead of being logged as <code>ERROR</code>. Return <code>false</code> or catch inside <code>runJob</code> until this is hardened.</p>
+</blockquote>
+<h3 id="logging-and-control">Logging and control</h3>
+<p>Every run writes <code>logdb.log_autojobs</code> (status <code>SUCCESS</code> / <code>FAILED</code> / <code>ERROR</code>, payload, response, error message) and updates <code>last_ran</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AUTOJOBS.reloadAllJobs()</code></td>
+<td>Stop everything, reload from the table</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS.activateJob(id)</code> / <code>deactivateJob(id)</code></td>
+<td>Start or stop one loaded job</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS.registerNewJob(row)</code></td>
+<td>Schedule a row created at runtime. A no-op on non-leaders, which pick the row up when they next become leader</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS.runJobNow(row, userId)</code></td>
+<td>Run immediately (needs <code>guid</code>)</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS.getActiveJobs()</code> / <code>getLoadedJobs()</code></td>
+<td>List ids</td>
+</tr>
+</tbody></table>
+<p>AICore recurring tasks use this same scheduler (<a href="09-ai-layer.html">§9.3</a>). There is no second cron.</p>
+<hr>
+<h2 id="165-choosing-where-a-schedule-lives">16.5 Choosing where a schedule lives</h2>
+<table>
+<thead>
+<tr>
+<th>Schedule belongs to</th>
+<th>Put it in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The platform (cleanup, sync, reports, AICore)</td>
+<td><code>lgks_autojobs</code></td>
+</tr>
+<tr>
+<td>A plugin and must run next to its code or data</td>
+<td>the plugin&#39;s <code>logiks.json</code> <code>tasks</code> (<a href="17-nodejs-worker.html">§17.4</a>)</td>
+</tr>
+<tr>
+<td>A one-off, large, restartable batch</td>
+<td>a worker long job, optionally started by a task</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="166-local-worker-threads-workers">16.6 Local worker threads (<code>WORKERS</code>)</h2>
+<p><code>WORKERS</code> (<a href="../api/helpers/workers.js">api/helpers/workers.js</a>) runs files named <code>api/workers/&lt;name&gt;.worker.js</code> in a thread or child process of the <strong>same node</strong>. It is separate from the cluster Workers of <a href="05-workers.html">§5</a> and from the queue. Today the only user is the AICore agent lane <code>aiagent.worker.js</code> (<a href="09-ai-layer.html">§9</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WORKER_MODE</code></td>
+<td><code>threads</code></td>
+<td><code>threads</code> (<code>worker_threads</code>) or <code>process</code> (<code>child_process.fork</code>)</td>
+</tr>
+<tr>
+<td><code>MAX_CONCURRENCY</code></td>
+<td><code>5</code></td>
+<td>Jobs in flight per worker; the rest wait in an in-memory FIFO</td>
+</tr>
+<tr>
+<td><code>AUTO_RESPAWN</code></td>
+<td>on</td>
+<td>Respawn after a non-zero exit (<code>false</code> to disable)</td>
+</tr>
+</tbody></table>
+<p><code>loadWorker</code>, <code>unloadWorker</code>, <code>restartWorker</code>, <code>enqueueJob(name, payload)</code>, <code>broadcast(payload)</code>, <code>listWorkers()</code> and <code>autoload()</code> are described in <a href="07-helpers-and-controllers.html">§7.2</a>. The job queue is <strong>in memory</strong>: a restart loses waiting jobs. Use <code>QUEUE</code> when that matters. Workers have no globals; they log through <code>workerLog</code>, which forwards <code>log_system</code> lines to the main console tagged with the worker name. On <code>SIGINT</code> / <code>SIGTERM</code> all workers are stopped and the server&#39;s own shutdown handler exits the process.</p>
+<hr>
+<h2 id="167-troubleshooting">16.7 Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>QUEUE Not Initiated</code></td>
+<td><code>queue.enable</code> is not <code>true</code>, or the driver failed to connect (see boot log)</td>
+</tr>
+<tr>
+<td>Queued webhook answers <code>503</code></td>
+<td>Broker down or slow (5 s). The row in <code>log_webhooks</code> says <code>Queue Unavailable</code></td>
+</tr>
+<tr>
+<td>Log stays <code>202</code></td>
+<td>No node is consuming: check <code>WEBHOOKS.startQueueConsumer</code> ran, and that all nodes share <code>CLUSTER_TOKEN</code></td>
+</tr>
+<tr>
+<td><code>QUEUE message … rejected</code></td>
+<td>Signature missing or invalid, or older than <code>queue.max_age_sec</code>. Different <code>CLUSTER_TOKEN</code> between nodes is the usual cause</td>
+</tr>
+<tr>
+<td>Message in <code>lgksQueue.&lt;key&gt;.failed</code></td>
+<td>The handler threw 5 times. Read <code>x-error</code>, fix, republish</td>
+</tr>
+<tr>
+<td>A cron job never runs</td>
+<td>It is not the leader node: search the boot log for <code>AutoJobs Activation Started</code>. Also check <code>blocked</code>, <code>retired</code> and that <code>schedule</code> is set</td>
+</tr>
+<tr>
+<td>A job runs on two nodes</td>
+<td>Redis unreachable during election. Check <a href="12-troubleshooting.html">§12.1</a></td>
+</tr>
+<tr>
+<td>Webhook returns 401</td>
+<td>No <code>authkey</code> on the row (and <code>webhooks.allow_unauthenticated</code> not set), or the wrong <code>x-webhook-auth</code></td>
+</tr>
+</tbody></table>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="15-system-blocks.html"><span>← Previous</span><strong>15. System Blocks</strong></a><a class="pn next" href="17-nodejs-worker.html"><span>Next →</span><strong>17. The Node.js Worker</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#161-the-queue">16.1 The Queue</a></li><li class="lvl3"><a href="#drivers">Drivers</a></li><li class="lvl3"><a href="#using-it">Using it</a></li><li class="lvl3"><a href="#retries-and-dead-letters">Retries and dead letters</a></li><li class="lvl3"><a href="#signing">Signing</a></li><li class="lvl3"><a href="#result-log">Result log</a></li><li class="lvl3"><a href="#who-uses-it-today">Who uses it today</a></li><li class="lvl2"><a href="#162-queue-or-something-else">16.2 Queue or something else?</a></li><li class="lvl2"><a href="#163-webhooks">16.3 Webhooks</a></li><li class="lvl3"><a href="#the-pipeline">The pipeline</a></li><li class="lvl3"><a href="#queued-webhooks">Queued webhooks</a></li><li class="lvl2"><a href="#164-auto-jobs-cron">16.4 Auto jobs (cron)</a></li><li class="lvl3"><a href="#defining-a-job">Defining a job</a></li><li class="lvl3"><a href="#logging-and-control">Logging and control</a></li><li class="lvl2"><a href="#165-choosing-where-a-schedule-lives">16.5 Choosing where a schedule lives</a></li><li class="lvl2"><a href="#166-local-worker-threads-workers">16.6 Local worker threads (WORKERS)</a></li><li class="lvl2"><a href="#167-troubleshooting">16.7 Troubleshooting</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

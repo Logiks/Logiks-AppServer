@@ -124,7 +124,7 @@ A stateful service that runs on multiple nodes without coordination is a correct
 
 REST is the primary API style in Logiks. Actions become REST endpoints in two ways:
 
-**Queued webhooks.** Set `use_queue = 'true'` on a `sys_webhooks` row to run its `func_name` through the queue instead of inside the request. It needs the queue enabled (`queue` in the config), and existing databases need the new column (start once with `MIGRATION_MODE=IMPORT`).
+**Queued webhooks** (full pipeline in [§16.3](16-queues-jobs-and-webhooks.md#163-webhooks)). Set `use_queue = 'true'` on a `sys_webhooks` row to run its `func_name` through the queue instead of inside the request. It needs the queue enabled (`queue` in the config), and existing databases need the new column (start once with `MIGRATION_MODE=IMPORT`).
 
 - The request is still authenticated and validated first. It is then answered `202 {"status": "accepted"}`; the function's response is not returned to the sender.
 - If the queue is unavailable the answer is `503`, so the sender can retry. The function is not run inline. A broker that does not answer within 5 seconds counts as unavailable; the message may still arrive later, so a retried request can run twice.
@@ -160,7 +160,7 @@ The five route groups defined in [api/server.js:262-996](../api/server.js#L262-L
 | Path | Auth | Whitelist | Notes |
 |---|---|---|---|
 | `/` | No (auth.* only) | `auth.*` | Login surface; rate-limited 10/min |
-| `/webhooks` | No | `webhooks.*` | Inbound webhooks; IP whitelisted per webhook |
+| `/webhooks` | No | `webhooks.*` | Inbound webhooks; auth key and optional IP whitelist per webhook, see [§16.3](16-queues-jobs-and-webhooks.md#163-webhooks) |
 | `/pages` | No | `pages.*` | Page rendering for SEO/public pages |
 | `/api/public` | No | `CONFIG.noauth` | Public utility actions; rate-limited 10/min |
 | `/api` | **Yes** | `**` | Authenticated, RBAC-checked surface |

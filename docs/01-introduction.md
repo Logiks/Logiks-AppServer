@@ -91,7 +91,7 @@ The Gateway terminates HTTP; Workers host microapps. A service published by any 
 - **Hot-pluggable microapps** — a microapp is a folder with a `logiks.json` manifest in a Worker's `plugins/`; the Worker loads it on start and announces it to the cluster, no AppServer restart needed ([§4](04-microapps.md)).
 - **Two databases by design** — `appdb` for operational data, `logdb` for audit and security logs, with independent retention.
 - **Rule engine** — `json-rules-engine` behind the `LOGIKSRULES` global for declarative business rules.
-- **Webhook gateway** — inbound endpoints with logging and IP whitelisting.
+- **Webhook gateway** — inbound endpoints with auth keys, optional IP whitelists, validation, logging and optional queued execution ([§16](16-queues-jobs-and-webhooks.md)).
 - **Page rendering** — file-based EJS/HTML templates under `/pages` with per-app theme overrides.
 - **Singleton coordinator** — Redis-backed leader election so cluster-wide tasks (cron, migrations) run exactly once.
 

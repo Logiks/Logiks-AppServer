@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. System Blocks · Logiks MicroApps</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.BASE="";</script>
+<script>(function(){var t=localStorage.getItem('docs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body data-group="Chapters">
+<header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
+<div class="layout">
+  <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+  <main class="content">
+    <article class="md"><h1 id="15-system-blocks">15. System Blocks</h1>
+<blockquote>
+<p>Audience: <strong>architects</strong>, <strong>new maintainers</strong> and anyone asking &quot;where does X live, and which chapter explains it?&quot;</p>
+</blockquote>
+<p>The platform is two repositories that run as one cluster:</p>
+<table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Microapps-AppServer</strong> (this repo)</td>
+<td>The Gateway. HTTP entry, auth, platform services, admin, AI layer, queue and job controllers</td>
+</tr>
+<tr>
+<td><strong>Microapps-Worker-NodeJS</strong></td>
+<td>A hot-pluggable Worker that hosts plugins (microapps), long jobs and scheduled tasks. Joins the cluster over the shared transporter</td>
+</tr>
+</tbody></table>
+<p>(A Python worker, <code>Microapps-Worker-Python</code>, also exists for specialised compute. It is not covered here.)</p>
+<p>This chapter splits the system into blocks and says where each is documented. Anything marked <strong>Gap closed</strong> was missing or wrong before this chapter was written.</p>
+<hr>
+<h2 id="151-the-blocks">15.1 The Blocks</h2>
+<h3 id="appserver">AppServer</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Block</th>
+<th>Where in code</th>
+<th>What it does</th>
+<th>Documented in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A1</td>
+<td><strong>Bootstrap &amp; configuration</strong></td>
+<td><a href="../index.js">index.js</a>, <a href="../api/baseapp.js">api/baseapp.js</a>, <a href="../api/startupChecks.js">api/startupChecks.js</a>, <code>config.json</code>, <code>env_sample</code></td>
+<td>Loads helpers then controllers into globals, refuses weak secrets outside development, runs migrations, starts queue consumers and cron</td>
+<td><a href="02-getting-started.html">§2</a>, <a href="03-framework-fundamentals.html">§3</a></td>
+</tr>
+<tr>
+<td>A2</td>
+<td><strong>API Gateway</strong></td>
+<td><a href="../api/server.js">api/server.js</a></td>
+<td>Moleculer broker + <code>moleculer-web</code> route groups, CORS, rate limits, auth, bulkhead, circuit breaker, idempotency</td>
+<td><a href="05-workers.html">§5.1</a>, <a href="06-core-services-and-apis.html">§6.2</a></td>
+</tr>
+<tr>
+<td>A3</td>
+<td><strong>Idempotency</strong></td>
+<td><a href="../api/lib/idempotency.js">api/lib/idempotency.js</a></td>
+<td><code>Idempotency-Key</code> replay protection on write requests</td>
+<td><a href="06-core-services-and-apis.html">§6.2</a></td>
+</tr>
+<tr>
+<td>A4</td>
+<td><strong>AuthN / AuthZ</strong></td>
+<td><code>authlogin</code>, <code>authToken</code>, <code>authkey</code>, <code>authFederated</code>, <code>rbac</code>, <code>abac</code>, <code>tenant</code>, <code>users</code>, <code>keyManager</code></td>
+<td>JWT, API keys, federated SSO, roles, scopes, attribute policies, tenancy</td>
+<td><a href="03-framework-fundamentals.html">§3</a>, <a href="07-helpers-and-controllers.html">§7.3</a></td>
+</tr>
+<tr>
+<td>A5</td>
+<td><strong>Platform services</strong></td>
+<td><a href="../api/services/">api/services/</a></td>
+<td><code>auth</code>, <code>application</code>, <code>data</code>, <code>dbops</code>, <code>query</code>, <code>files</code>, <code>logs</code>, <code>me</code>, <code>modules</code>, <code>pages</code>, <code>public</code>, <code>system</code>, <code>tenant</code>, <code>userstates</code>, <code>utils</code>, <code>sse</code>, <code>webhooks</code></td>
+<td><a href="06-core-services-and-apis.html">§6</a></td>
+</tr>
+<tr>
+<td>A6</td>
+<td><strong>Admin layer</strong></td>
+<td><a href="../api/services/admin/">api/services/admin/</a></td>
+<td>Node, plugin, file, app, media, monitor, alerts, audit, sessions, pm2, update, worker-config, plugin install/update</td>
+<td><a href="06-core-services-and-apis.html">§6.1</a>, <a href="17-nodejs-worker.html">§17</a></td>
+</tr>
+<tr>
+<td>A7</td>
+<td><strong>Data layer</strong></td>
+<td><code>_db</code>, <code>_docdb</code>, <code>db/</code> (drivers, transactions, write buffer), <code>dbOps</code>, <code>query</code>, <code>dbMigrator</code></td>
+<td>Multi-driver DB access, transactions, deferred writes, migrations</td>
+<td><a href="07-helpers-and-controllers.html">§7.2</a></td>
+</tr>
+<tr>
+<td>A8</td>
+<td><strong>Cache &amp; singleton election</strong></td>
+<td><a href="../api/cache.js">api/cache.js</a>, <code>singletonmanager</code></td>
+<td>Redis cache, locks, leader election</td>
+<td><a href="05-workers.html">§5.3</a>, <a href="07-helpers-and-controllers.html">§7.3</a></td>
+</tr>
+<tr>
+<td>A9</td>
+<td><strong>Event system</strong></td>
+<td>broker events, <code>eventtap</code>, <code>logs.*</code> events</td>
+<td>Fan-out events, the <code>log_sysevents</code> tap</td>
+<td><a href="08-event-system.html">§8</a></td>
+</tr>
+<tr>
+<td>A10</td>
+<td><strong>Queue</strong></td>
+<td><a href="../api/helpers/queue.js">api/helpers/queue.js</a>, <a href="../api/helpers/queue/">queue/</a></td>
+<td>Signed, durable, cross-node message queue over NATS JetStream, RabbitMQ or BullMQ</td>
+<td><strong><a href="16-queues-jobs-and-webhooks.html">§16</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>A11</td>
+<td><strong>Webhooks</strong></td>
+<td><a href="../api/controllers/webhooks.js">api/controllers/webhooks.js</a>, <a href="../api/services/webhooks.service.js">webhooks.service.js</a></td>
+<td>Inbound endpoints: auth key, validation, logging, inline or queued run</td>
+<td><strong><a href="16-queues-jobs-and-webhooks.html">§16</a></strong> (Gap closed; whitelist claim corrected)</td>
+</tr>
+<tr>
+<td>A12</td>
+<td><strong>AUTOJOBS (cron)</strong></td>
+<td><a href="../api/controllers/autojobs.js">api/controllers/autojobs.js</a>, <code>misc/automators/</code></td>
+<td>Leader-elected <code>node-cron</code> scheduler with five job types</td>
+<td><strong><a href="16-queues-jobs-and-webhooks.html">§16</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>A13</td>
+<td><strong>Local worker threads</strong></td>
+<td><a href="../api/helpers/workers.js">api/helpers/workers.js</a>, <a href="../api/workers/">api/workers/</a>, <code>workerLog</code></td>
+<td>In-process worker threads / forked processes (used by AICore)</td>
+<td><a href="07-helpers-and-controllers.html">§7.2</a>, <strong><a href="16-queues-jobs-and-webhooks.html">§16.6</a></strong></td>
+</tr>
+<tr>
+<td>A14</td>
+<td><strong>Remote worker control</strong></td>
+<td><a href="../api/helpers/_workers.js">api/helpers/_workers.js</a>, <a href="../api/lib/">api/lib/workerconfig*.js</a></td>
+<td>Admin → <code>worker.*</code> calls with audit; settings pushed to workers</td>
+<td><a href="05-workers.html">§5.2</a>, <strong><a href="17-nodejs-worker.html">§17</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>A15</td>
+<td><strong>AI layer (AICore)</strong></td>
+<td><a href="../api/controllers/aicore/">api/controllers/aicore/</a>, <code>knowledge</code>, <code>tooling</code>, <code>mcp/</code></td>
+<td>Personas, agent loop, tasks, RAG, MCP server</td>
+<td><a href="09-ai-layer.html">§9</a>, <a href="14-aicore-setup.html">§14</a></td>
+</tr>
+<tr>
+<td>A16</td>
+<td><strong>Providers &amp; integrations</strong></td>
+<td><code>providers</code>, <code>provider_load_balancer</code>, <code>apibox</code>, <code>vendors</code>, <code>messaging</code>, <code>fabric</code></td>
+<td>Outbound calls, provider load balancing, dynamic proxy, mail/SMS</td>
+<td><a href="07-helpers-and-controllers.html">§7.3</a>, <a href="10-common-modules.html">§10</a></td>
+</tr>
+<tr>
+<td>A17</td>
+<td><strong>Templates, i18n, UI JSON</strong></td>
+<td><code>templates</code>, <code>lingualizer</code>, <code>jsonProcessor</code>, <code>navigator</code>, <code>dataModels</code></td>
+<td>Templates, <code>.ling</code> language files, menus, JSON UI components</td>
+<td><a href="13-template-engine.html">§13</a>, <a href="07-helpers-and-controllers.html">§7.2</a></td>
+</tr>
+<tr>
+<td>A18</td>
+<td><strong>Logging &amp; audit</strong></td>
+<td><code>logger</code>, <code>_dbLogger</code>, <code>logs.service</code></td>
+<td>Winston files, <code>logdb</code> tables, audit integrity</td>
+<td><a href="11-audit-logs.html">§11</a></td>
+</tr>
+<tr>
+<td>A19</td>
+<td><strong>Developer tooling</strong></td>
+<td><code>developers.swagger</code>, <a href="../public/docs">public/docs</a>, <code>public/openapi</code>, <a href="../tests/">tests/</a></td>
+<td>OpenAPI, doc site, test suites</td>
+<td><a href="06-core-services-and-apis.html">§6.4</a>, <a href="../tests/README.html">tests/README.md</a></td>
+</tr>
+</tbody></table>
+<h3 id="worker-microapps-worker-nodejs">Worker (Microapps-Worker-NodeJS)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Block</th>
+<th>Where (in the worker repo)</th>
+<th>What it does</th>
+<th>Documented in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W1</td>
+<td><strong>Bootstrap &amp; cluster membership</strong></td>
+<td><code>index.js</code>, <code>helpers/boostrap.js</code>, <code>helpers/instance.js</code></td>
+<td>Broker start, register/heartbeat/drain, instance slots when processes share a <code>NODE_ID</code>, blue/green colour</td>
+<td><a href="04-microapps.html">§4.3</a>, <strong><a href="17-nodejs-worker.html">§17.1</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W2</td>
+<td><strong>Plugin loader</strong></td>
+<td><code>helpers/plugins.js</code>, <code>helpers/baseapp.js</code></td>
+<td>Discover, install dependencies, activate, hot reload (<code>PLUGINS_WATCH</code>)</td>
+<td><a href="04-microapps.html">§4</a></td>
+</tr>
+<tr>
+<td>W3</td>
+<td><strong>Plugin runtime extras</strong></td>
+<td><code>helpers/expressbridge.js</code>, <code>helpers/jitcompiler.js</code></td>
+<td>Run an Express app as a plugin; compile <code>.jsx</code> on the fly</td>
+<td><strong><a href="17-nodejs-worker.html">§17.6</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W4</td>
+<td><strong>Long jobs</strong></td>
+<td><code>helpers/longjobs.js</code></td>
+<td>Checkpointed, resumable, retried long loops</td>
+<td><strong><a href="17-nodejs-worker.html">§17.3</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W5</td>
+<td><strong>Scheduled tasks</strong></td>
+<td><code>helpers/tasks.js</code></td>
+<td>Persisted at / every / cron tasks, optional cluster-wide singleton</td>
+<td><strong><a href="17-nodejs-worker.html">§17.4</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W6</td>
+<td><strong>Event log &amp; event tap</strong></td>
+<td><code>helpers/eventlog.js</code>, <code>helpers/eventtap.js</code>, <code>helpers/activity.js</code></td>
+<td>Saved worker events; cluster events forwarded to the gateway&#39;s <code>log_sysevents</code></td>
+<td><a href="08-event-system.html">§8</a>, <strong><a href="17-nodejs-worker.html">§17.5</a></strong></td>
+</tr>
+<tr>
+<td>W7</td>
+<td><strong>Remote config</strong></td>
+<td><code>lib/remoteconfig.js</code>, <code>lib/workerconfig.js</code></td>
+<td>Settings the AppServer sets, applied through the heartbeat</td>
+<td><strong><a href="17-nodejs-worker.html">§17.2</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W8</td>
+<td><strong>Install &amp; update</strong></td>
+<td><code>lib/plugininstall.js</code>, <code>lib/gitops.js</code>, <code>services/worker/install.service.js</code>, <code>update.service.js</code></td>
+<td>Install plugins from git / URL / zip, update from git, roll back; update the worker itself</td>
+<td><strong><a href="17-nodejs-worker.html">§17.7</a></strong> (Gap closed)</td>
+</tr>
+<tr>
+<td>W9</td>
+<td><strong>Control services</strong></td>
+<td><code>services/worker/*.service.js</code></td>
+<td><code>worker.node</code>, <code>.files</code>, <code>.plugins</code>, <code>.dev</code>, <code>.install</code>, <code>.update</code>, <code>.jobs</code>, <code>.tasks</code>, <code>.events</code>; gateway-only</td>
+<td><a href="05-workers.html">§5.2</a>, <strong><a href="17-nodejs-worker.html">§17.8</a></strong></td>
+</tr>
+<tr>
+<td>W10</td>
+<td><strong>Scaffolding &amp; tests</strong></td>
+<td><code>scripts/new-plugin.js</code>, <code>test/</code></td>
+<td>Starter plugin generator, <code>npm test</code> suites</td>
+<td><a href="04-microapps.html">§4.6</a>, <strong><a href="17-nodejs-worker.html">§17.9</a></strong></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="152-how-the-blocks-connect">15.2 How the Blocks Connect</h2>
+<pre><code> client ──HTTP──▶ A2 Gateway ──▶ A4 auth ──▶ A5/A6 services ──▶ A7 data
+                      │                              │
+                      │ /webhooks ──▶ A11 ──publish──▶ A10 Queue ──▶ consumer (any gateway)
+                      │                                   ▲
+                      │                    A15 AICore ────┘ (aicore.agent.run)
+                      │
+   A12 AUTOJOBS (leader, A8) ──▶ method / message / plugin / rest / script
+                      │
+ broker (transporter) ┴──▶ W1 Worker ─▶ W2 plugins, W4 long jobs, W5 tasks
+          ▲                           └▶ W9 worker.* control services ◀── A14 ◀── A6 admin
+          └── heartbeat answer carries the settings revision (W7)
+</code></pre>
+<p>Three scheduling mechanisms exist and are easy to confuse:</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Runs where</th>
+<th>Persisted in</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>AUTOJOBS</strong> (A12)</td>
+<td>Gateway, on the elected leader only</td>
+<td><code>lgks_autojobs</code> table</td>
+<td>Platform cron: call an action, send a message, hit a URL</td>
+</tr>
+<tr>
+<td><strong>Worker tasks</strong> (W5)</td>
+<td>Each worker that holds the task (or one, with <code>singleton</code>)</td>
+<td><code>data/tasks/*.json</code> on the worker</td>
+<td>Plugin-owned schedules that must run next to plugin code</td>
+</tr>
+<tr>
+<td><strong>Worker long jobs</strong> (W4)</td>
+<td>One worker</td>
+<td><code>data/longjobs/*.json</code> on the worker</td>
+<td>One big resumable loop, started by code, a task, or the AppServer</td>
+</tr>
+</tbody></table>
+<p>And three queueing mechanisms:</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Durable</th>
+<th>Crosses nodes</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>QUEUE</strong> (A10)</td>
+<td>Yes (broker-held)</td>
+<td>Yes</td>
+<td>Work that must survive a restart and be retried (queued webhooks, AICore runs)</td>
+</tr>
+<tr>
+<td><strong>Broker events</strong> (A9)</td>
+<td>No (default transporters)</td>
+<td>Yes</td>
+<td>Notifications and fan-out</td>
+</tr>
+<tr>
+<td><strong><code>_DB.db_insertQueue</code> / <code>db_updateQueue</code></strong> (A7)</td>
+<td>Yes (Redis list)</td>
+<td>Yes</td>
+<td>Batching many small DB writes</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="153-coverage-check">15.3 Coverage Check</h2>
+<p>Result of comparing every block above with the chapters: all blocks are now covered. The table lists what changed.</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Before</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The <code>QUEUE</code> helper, its three drivers, message signing, retries and dead letters had no documentation</td>
+<td>Only config keys in §3</td>
+<td><a href="16-queues-jobs-and-webhooks.html">§16.1–16.2</a></td>
+</tr>
+<tr>
+<td>§8.3 said &quot;Logiks does not bundle a job queue&quot; and that the <code>queue</code> config block is not wired</td>
+<td>Wrong</td>
+<td>Corrected, points to §16</td>
+</tr>
+<tr>
+<td><code>AUTOJOBS</code> had a one-line table row</td>
+<td>Job types, tables, run-once, leader behaviour undocumented</td>
+<td><a href="16-queues-jobs-and-webhooks.html">§16.4</a></td>
+</tr>
+<tr>
+<td>The webhook request pipeline was only described for queued webhooks</td>
+<td>Auth, validation and logging undocumented</td>
+<td><a href="16-queues-jobs-and-webhooks.html">§16.3</a></td>
+</tr>
+<tr>
+<td>§1 and §6 claimed webhooks are &quot;IP whitelisted per webhook&quot;</td>
+<td><code>sys_webhooks.ip_whitelist</code> exists but <strong>no code reads it</strong></td>
+<td>Claims corrected; see the note in §16.3</td>
+</tr>
+<tr>
+<td>Worker long jobs, tasks, event log, instance slots, remote config, install/update, Express bridge, JIT compiler lived only in the worker repo&#39;s README</td>
+<td>Not in this doc set</td>
+<td><a href="17-nodejs-worker.html">§17</a></td>
+</tr>
+<tr>
+<td><code>14-aicore-setup.md</code> was missing from the index</td>
+<td>Unlisted</td>
+<td>Added to <a href="00-index.html">00-index</a></td>
+</tr>
+<tr>
+<td><code>log_queue</code> was missing from the log catalogue</td>
+<td>Unlisted</td>
+<td>Added to <a href="11-audit-logs.html">§11.6</a></td>
+</tr>
+</tbody></table>
+<p>Known remaining gaps (code, not docs): the per-webhook IP whitelist is not enforced, and AUTOJOBS <code>rest</code> and <code>plugin</code> jobs lack the try/catch the <code>method</code> job has (see <a href="16-queues-jobs-and-webhooks.html">§16.4</a>).</p>
+</article>
+    <nav class="prevnext"><a class="pn prev" href="14-aicore-setup.html"><span>← Previous</span><strong>AICore and AICore.extract: Setup Guide</strong></a><a class="pn next" href="16-queues-jobs-and-webhooks.html"><span>Next →</span><strong>16. Queues, Jobs and Webhooks</strong></a></nav>
+  </main>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#151-the-blocks">15.1 The Blocks</a></li><li class="lvl3"><a href="#appserver">AppServer</a></li><li class="lvl3"><a href="#worker-microapps-worker-nodejs">Worker (Microapps-Worker-NodeJS)</a></li><li class="lvl2"><a href="#152-how-the-blocks-connect">15.2 How the Blocks Connect</a></li><li class="lvl2"><a href="#153-coverage-check">15.3 Coverage Check</a></li></ul></aside>
+</div>
+<div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
+<footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>
+<script defer src="app.js"></script>
+<script defer src="vendor/alpine.min.js"></script>
+</body>
+</html>

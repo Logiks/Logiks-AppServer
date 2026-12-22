@@ -127,7 +127,7 @@ It depends on MySQL and Redis being healthy first, then runs its own healthcheck
 
 **Do I need an `applications.json` entry for a plugin?** No. A plugin is a folder with `logiks.json` in a Worker's `plugins/`. `applications.json` configures front-end applications (branding, theme, domain), which is a separate concern ([§4.1](04-microapps.md#41-what-a-microapp-is)).
 
-**How do I run something on a schedule?** Use `AUTOJOBS` (leader-elected via a Redis lock so it runs once across the cluster).
+**How do I run something on a schedule?** Use `AUTOJOBS` (leader-elected via a Redis lock so it runs once across the cluster), or a worker task next to plugin code. See [§16](16-queues-jobs-and-webhooks.md) and [§17.4](17-nodejs-worker.md). Queue, webhook and cron problems: [§16.7](16-queues-jobs-and-webhooks.md#167-troubleshooting).
 
 **How do I add a platform-wide helper?** Drop a file in [api/helpers/](../api/helpers/) (or [api/controllers/](../api/controllers/) for something callable cross-node, returning `true` from `initialize()`), then restart ([§3.4](03-framework-fundamentals.md#34-controllers--helpers-reference)).
 

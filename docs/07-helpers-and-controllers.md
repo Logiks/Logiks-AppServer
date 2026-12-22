@@ -215,6 +215,10 @@ See [Template Engine](13-template-engine.md) for engines, data names and securit
 - **`enqueueJob(workerName, payload)`** — queue a job to a worker. **`broadcast(payload)`** — send to all workers.
 - **`listWorkers()`** — list loaded workers. **`autoload()`** — autoload configured workers.
 
+### `QUEUE` — durable message queue ([queue.js](../api/helpers/queue.js))
+
+- **`publish(guid, taskKey, payload)`** — sign and publish; returns `false` when the queue is off. **`setupConsumer(taskKey, handler)`** — consume with retries and a dead-letter queue. **`registerQueue(taskKey)`**, **`listQueues()`**, **`stats(taskKey)`**. Full behaviour in [§16.1](16-queues-jobs-and-webhooks.md#161-the-queue).
+
 ### Helpers with no cluster-callable methods
 
 - **`DBHELPERS`** ([dbHelpers.js](../api/helpers/dbHelpers.js)) exposes no methods on the global; it registers **in-process globals** `createDBInsertFromRequest(ctx, input_fields, db_table, msgTitle, callback)`, `createDBUpdateFromRequest(ctx, input_fields, db_table, whereLogic, msgTitle, callback)`, and `createDBDeleteFromRequest(ctx, db_table, whereLogic, msgTitle, callback)` — request-to-CRUD helpers usable only on the local node.
@@ -309,6 +313,8 @@ Cluster-public. Manages the remote servers, workers and agents registered in `sy
 - **`getInfo(guid, providerCode)`** — one provider row (`server_url`, `params`, auth settings), or `null`.
 - **`send(guid, providerCode, endpoint, payload, optionParams={}, method="POST")`** — direct request to a provider using its `apikey` credential; logged to `log_providers` with headers redacted and payloads capped at 64 KB.
 - **`runControl(guid, providerCode, control, payload={}, optionParams={})`** — POST to `/<control>` on the provider through `APIBOX.sendRequest`. `control` must be one of: `health`, `restart`, `status`, `metrics`, `logs`, `config`, `update`, `deploy`, `backup`, `restore`, `shutdown`.
+
+> `AUTOJOBS` and `WEBHOOKS` controllers are documented in [§16](16-queues-jobs-and-webhooks.md).
 
 ### `SINGLETONMANAGER` — cluster-singleton election ([singletonmanager.js](../api/controllers/singletonmanager.js))
 

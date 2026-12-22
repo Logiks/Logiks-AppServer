@@ -197,6 +197,26 @@ module.exports = {
             }
         }
 
+        // A webhook with an ip_whitelist (JSON array or comma separated IPs / CIDR ranges) only answers those addresses
+        if(AUTHKEY.parseWhitelist(webhookInfo.ip_whitelist).length > 0 && !AUTHKEY.ipInList(ctx.meta.remoteIP, webhookInfo.ip_whitelist)) {
+            console.warn("\x1b[31m%s\x1b[0m","WEBHOOK IP NOT ALLOWED", endpoint, ctx.meta.remoteIP);
+
+            _DB.db_updateQ("logdb", "log_webhooks", {
+                guid: webhookInfo.guid,
+                latency_ms: Number(process.hrtime.bigint() - time1) / 1e6,
+                status_code: "403",
+                error_message: "IP address not allowed",
+                response_payload: JSON.stringify({"error": "IP address not allowed"}),
+            }, {
+                id: logRecord.insertId
+            });
+
+            return {
+                "status": "error",
+                "message": "Forbidden: IP address not allowed"
+            }
+        }
+
         if(webhookInfo.authkey && webhookInfo.authkey != "") {
             const reqAuthKey = ctx.meta.headers["x-webhook-auth"] || ctx.query?.auth || ctx.params.auth || "";
             if(!safeEqual(reqAuthKey, webhookInfo.authkey)) {
