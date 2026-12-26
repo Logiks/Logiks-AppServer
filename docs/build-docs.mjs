@@ -42,6 +42,8 @@ const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 // A doc is private if it lives under docs/private/, is listed below, or carries
 // a <!-- private --> marker near its top.
 const PRIVATE_DIR = "private";
+// Folders under docs/ that are never built or published (internal-only material).
+const EXCLUDED_DIRS = new Set(["business"]);
 const PRIVATE_PATHS = new Set([
   // e.g. "others/internal-notes.md"
 ]);
@@ -167,6 +169,7 @@ function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith(".")) continue;
     const full = path.join(dir, e.name);
+    if (dir === DOCS_DIR && e.isDirectory() && EXCLUDED_DIRS.has(e.name)) continue;
     if (e.isDirectory()) out.push(...walk(full));
     else out.push(full);
   }
