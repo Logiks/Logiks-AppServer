@@ -1,5 +1,5 @@
-//Knowledge source "sql": search over a table in one of the platform's own databases (MySQL full-text, or LIKE
-//matching on other engines). Read-only: the rows are the documents, so there is nothing to ingest, and the table
+//Knowledge source "sql": search over a table in one of the platform's own databases (MySQL full-text with a LIKE fallback, or LIKE
+//matching on PostgreSQL, SQL Server and DuckDB). Read-only: the rows are the documents, so there is nothing to ingest, and the table
 //is maintained by whoever owns it.
 //
 //A base is a row of sys_ai_knowledge like any other, with params.source = "sql":
@@ -48,29 +48,43 @@ function terms(query) {
 
 const escapeLike = (t) => t.replace(/[\\%_]/g, m => "\\" + m);
 
-function useFulltext(row, p) {
-    if (row.params.mode === "like") return false;
-    return /mysql|maria/i.test(String(_DB.db_dialect(p.dbkey) || ""));
+//Per-dialect SQL: identifier quoting, the LIKE escape clause and the row limit differ between the platform's drivers.
+//MySQL needs the backslash doubled inside a string literal; the others read '\\' as one character.
+const DIALECTS = {
+    MYSQL: { q: c => `\`${c}\``, escape: "ESCAPE '\\\\'", top: false },
+    PGSQL: { q: c => `"${c}"`, escape: "ESCAPE '\\'", top: false },
+    DUCKDB: { q: c => `"${c}"`, escape: "ESCAPE '\\'", top: false },
+    MSSQL: { q: c => `[${c}]`, escape: "ESCAPE '\\'", top: true }
+};
+
+function dialectOf(p) {
+    const name = String(_DB.db_dialect(p.dbkey) || "MYSQL").toUpperCase();
+    const d = DIALECTS[name];
+    if (!d) throw new Error(`KNOWLEDGE: SQL knowledge does not support the ${name} database '${p.dbkey}'`);
+    return { name, ...d };
 }
 
-async function search(row, query, topN) {
-    const p = plan(row);
-    const words = terms(query);
-    if (!words.length) return [];
+function useFulltext(row, dialect) {
+    return row.params.mode !== "like" && dialect.name === "MYSQL";
+}
 
-    const fulltext = useFulltext(row, p);
-    const select = [p.idColumn, ...(p.titleColumn ? [p.titleColumn] : []), ...p.columns].map(c => `\`${c}\``);
+//{ sql, params, scoreOf } for one search, in full-text or LIKE form
+function build(row, p, words, fulltext, dialect, topN) {
+    const q = dialect.q;
+    const select = [p.idColumn, ...(p.titleColumn ? [p.titleColumn] : []), ...p.columns].map(q);
     const params = [];
+    const limit = fulltext ? Math.max(1, Math.min(50, topN)) : Math.max(topN * 4, 20);   //like mode ranks in code, so take a wider slice
+    const head = `SELECT ${dialect.top ? `TOP ${limit} ` : ""}`;
     let sql, scoreOf;
 
     if (fulltext) {
-        const against = `MATCH(${p.columns.map(c => `\`${c}\``).join(",")}) AGAINST(? IN NATURAL LANGUAGE MODE)`;
-        sql = `SELECT ${select.join(",")}, ${against} AS _score FROM \`${p.table}\` WHERE ${against}`;
+        const against = `MATCH(${p.columns.map(q).join(",")}) AGAINST(? IN NATURAL LANGUAGE MODE)`;
+        sql = `${head}${select.join(",")}, ${against} AS _score FROM ${q(p.table)} WHERE ${against}`;
         params.push(words.join(" "), words.join(" "));
         scoreOf = (r) => Number(r._score) || 0;
     } else {
-        const clause = words.map(() => "(" + p.columns.map(c => `\`${c}\` LIKE ? ESCAPE '\\\\'`).join(" OR ") + ")").join(" OR ");
-        sql = `SELECT ${select.join(",")} FROM \`${p.table}\` WHERE (${clause})`;
+        const clause = words.map(() => "(" + p.columns.map(c => `${q(c)} LIKE ? ${dialect.escape}`).join(" OR ") + ")").join(" OR ");
+        sql = `${head}${select.join(",")} FROM ${q(p.table)} WHERE (${clause})`;
         for (const w of words) for (let i = 0; i < p.columns.length; i++) params.push(`%${escapeLike(w)}%`);
         //share of the query words that appear anywhere in the row
         scoreOf = (r) => {
@@ -80,20 +94,37 @@ async function search(row, query, topN) {
     }
 
     if (!p.rule.shared) {
-        sql += ` AND \`${p.rule.tenantColumn}\` = ?`;
+        sql += ` AND ${q(p.rule.tenantColumn)} = ?`;
         params.push(row.guid);
     }
     if (fulltext) sql += " ORDER BY _score DESC";
-    //like mode ranks in code, so take a wider slice before cutting
-    sql += ` LIMIT ${fulltext ? Math.max(1, Math.min(50, topN)) : Math.max(topN * 4, 20)}`;
+    if (!dialect.top) sql += ` LIMIT ${limit}`;
+    return { sql, params, scoreOf };
+}
 
-    const result = await _DB.db_query(p.dbkey, sql, params, { flat: true });
+async function search(row, query, topN) {
+    const p = plan(row);
+    const words = terms(query);
+    if (!words.length) return [];
+
+    const dialect = dialectOf(p);
+    let fulltext = useFulltext(row, dialect);
+    let built = build(row, p, words, fulltext, dialect, topN);
+    let result = await _DB.db_query(p.dbkey, built.sql, built.params, { flat: true });
+
+    //No FULLTEXT index on exactly these columns (or the query was refused): the same search by LIKE still works
+    if (fulltext && (!result || result.status === "error")) {
+        console.warn(`KNOWLEDGE: full-text search of '${row.knowledge_code}' failed (${result?.err_message || "no result"}), using LIKE`);
+        fulltext = false;
+        built = build(row, p, words, false, dialect, topN);
+        result = await _DB.db_query(p.dbkey, built.sql, built.params, { flat: true });
+    }
     if (!result || result.status === "error") throw new Error(`KNOWLEDGE: SQL search failed - ${result?.err_message || "database not connected"}`);
 
     return (result.results || [])
         .map(r => ({
             text: truncate((p.titleColumn && r[p.titleColumn] ? r[p.titleColumn] + "\n" : "") + p.columns.map(c => r[c]).filter(v => v != null && v !== "").join("\n")),
-            score: scoreOf(r),
+            score: built.scoreOf(r),
             docId: r[p.idColumn] != null ? String(r[p.idColumn]) : null,
             chunkIndex: null,
             knowledge: row.knowledge_code,
@@ -110,8 +141,9 @@ function truncate(text) {
 //Rows matching the tenant, for sync()
 async function count(row) {
     const p = plan(row);
-    const where = p.rule.shared ? "" : ` WHERE \`${p.rule.tenantColumn}\` = ?`;
-    const result = await _DB.db_query(p.dbkey, `SELECT COUNT(*) AS n FROM \`${p.table}\`${where}`, p.rule.shared ? [] : [row.guid], { flat: true });
+    const q = dialectOf(p).q;
+    const where = p.rule.shared ? "" : ` WHERE ${q(p.rule.tenantColumn)} = ?`;
+    const result = await _DB.db_query(p.dbkey, `SELECT COUNT(*) AS n FROM ${q(p.table)}${where}`, p.rule.shared ? [] : [row.guid], { flat: true });
     if (!result || result.status === "error") throw new Error(`KNOWLEDGE: SQL count failed - ${result?.err_message || "database not connected"}`);
     return Number(result.results?.[0]?.n) || 0;
 }

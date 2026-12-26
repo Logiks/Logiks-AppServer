@@ -176,6 +176,41 @@ describe("sql source", () => {
 		expect(hits.map(h => h.docId)).toEqual(["1", "2"]);       //both match "refund"; order is stable
 	});
 
+	test("each dialect gets its own quoting, escape clause and row limit", async () => {
+		await make("kb.sql");
+		queryResult = { status: "success", results: [] };
+		const run = async (d) => { dialect = d; queries.length = 0; await KNOWLEDGE.search("g1", "refund", false, { scopes: ["kb.sql"] }, {}, 3); return queries[0].sql; };
+
+		const pg = await run("PGSQL");
+		expect(pg).toMatch(/"title" LIKE \? ESCAPE '\\'/);
+		expect(pg).toMatch(/FROM "kb_articles"/);
+		expect(pg).toMatch(/LIMIT 20$/);
+
+		const ms = await run("MSSQL");
+		expect(ms).toMatch(/^SELECT TOP 20 \[id\],\[title\],\[body\] FROM \[kb_articles\]/);
+		expect(ms).not.toMatch(/LIMIT/);
+
+		const my = await run("MYSQL");
+		expect(my).toMatch(/MATCH\(/);
+
+		dialect = "MONGODB";
+		await expect(KNOWLEDGE.search("g1", "refund", false, { scopes: ["kb.sql"] }, { strict: true }, 3)).rejects.toThrow(/does not support the MONGODB/);
+		dialect = "MYSQL";
+	});
+
+	test("full-text without a FULLTEXT index falls back to LIKE instead of failing the search", async () => {
+		dialect = "MYSQL";
+		await make("kb.sql");
+		queryResult = (sql) => /MATCH\(/.test(sql)
+			? { status: "error", err_message: "Can't find FULLTEXT index matching the column list" }
+			: { status: "success", results: [{ id: 3, title: "Refunds", body: "refund within 5 days" }] };
+
+		const hits = await KNOWLEDGE.search("g1", "refund", false, { scopes: ["kb.sql"] }, {}, 3);
+
+		expect(queries.map(q => /MATCH\(/.test(q.sql))).toEqual([true, false]);
+		expect(hits.map(h => h.docId)).toEqual(["3"]);
+	});
+
 	test("a shared table has no tenant condition, a read-only base refuses documents", async () => {
 		await make("kb.pub", {}, "public_faq");
 		await KNOWLEDGE.search("g1", "refund", false, { scopes: ["kb.pub"] }, {}, 3);
