@@ -25,8 +25,8 @@ if(!isDevelopment) {
 				},
 				description: "List all available API routes with params & metadata as JSON format",
 				params: {
-					allAPI: { type: "string", optional: true, default: false },//Functions that can be called over API
-					allServices: { type: "string", optional: true, default: false },//Functions that can be called using ctx.call
+					allAPI: { type: "boolean", convert: true, optional: true, default: false },//Functions that can be called over API
+					allServices: { type: "boolean", convert: true, optional: true, default: false },//Functions that can be called using ctx.call
 					// publicOnly: { type: "string", optional: true, default: true },
 					search: { type: "string", optional: true }
 				},
@@ -41,8 +41,8 @@ if(!isDevelopment) {
 				},
 				description: "List all available API routes with params & metadata",
 				params: {
-					allAPI: { type: "string", optional: true, default: false },//Functions that can be called over API
-					allServices: { type: "string", optional: true, default: false },//Functions that can be called using ctx.call
+					allAPI: { type: "boolean", convert: true, optional: true, default: false },//Functions that can be called over API
+					allServices: { type: "boolean", convert: true, optional: true, default: false },//Functions that can be called using ctx.call
 					// publicOnly: { type: "string", optional: true, default: true },
 					search: { type: "string", optional: true }
 				},
