@@ -133,3 +133,56 @@ test("a configured guid decides the LogiksAI tenant instead of the caller's", as
 	const tokenReq = calls.find(c => c.url.endsWith("/generateToken"));
 	expect(tokenReq.data).toEqual({ guid: "LOGIKS-TENANT", uuid: "u" });
 });
+
+describe("LogiksAI embeddings (POST /msg/embeding)", () => {
+	const engine = () => new LogiksAI({ url: "http://ai.test/", apikey: "KEY" });
+	const user = { guid: "tenant-1", userId: "alice" };
+	const token = () => ({ status: "success", token: jwt(Math.floor(Date.now() / 1000) + 3600) });
+
+	test("one call per text with the caller's token, vectors in input order", async () => {
+		const calls = fakeServer((req) => {
+			if (req.url.endsWith("/generateToken")) return token();
+			return { status: "success", data: { vector: req.data.content === "a" ? [1, 2] : [3, 4], model: "m" } };
+		});
+		expect(await engine().embed(["a", "b"], { model: "Xenova/x" }, user)).toEqual([[1, 2], [3, 4]]);
+
+		const embedCalls = calls.filter(c => c.url.endsWith("/msg/embeding"));
+		expect(embedCalls).toHaveLength(2);
+		expect(embedCalls[0].data).toEqual({ content: "a", model: "Xenova/x" });
+		expect(embedCalls[0].headers).toMatchObject({ Authorization: "Bearer KEY" });
+		expect(embedCalls[0].headers["auth-token"]).toBeTruthy();
+	});
+
+	test.each([
+		["a bare vector field", { vector: [1, 2] }, [1, 2]],
+		["an embedding field", { status: "success", data: { embedding: [5, 6] } }, [5, 6]],
+		["one row of a matrix", { vector: [[7, 8]] }, [7, 8]],
+		["a serialised typed array", { vector: { 0: 1, 1: 2, 2: 3 } }, [1, 2, 3]]
+	])("reads %s", async (_, answer, expected) => {
+		fakeServer((req) => req.url.endsWith("/generateToken") ? token() : answer);
+		expect(await engine().embed("x", {}, user)).toEqual([expected]);
+	});
+
+	test("an answer with no usable vector is an error, not an empty embedding", async () => {
+		fakeServer((req) => req.url.endsWith("/generateToken") ? token() : { status: "success", data: { vector: "nope" } });
+		await expect(engine().embed("x", {}, user)).rejects.toThrow(/no usable embedding/);
+	});
+
+	test("a refusal is reported as such, and a token failure is retried once with a fresh token", async () => {
+		let minted = 0, first = true;
+		fakeServer((req) => {
+			if (req.url.endsWith("/generateToken")) { minted++; return token(); }
+			if (first) { first = false; return { status: "error", errors: "auth-token expired" }; }
+			return { vector: [1] };
+		});
+		expect(await engine().embed("x", {}, user)).toEqual([[1]]);
+		expect(minted).toBe(2);
+
+		fakeServer((req) => req.url.endsWith("/generateToken") ? token() : { status: "error", errors: "content filtered" });
+		await expect(new LogiksAI({ url: "http://ai.test/", apikey: "KEY" }).embed("x", {}, user)).rejects.toThrow(/content filtered/);
+	});
+
+	test("needs a guid to mint a token", async () => {
+		await expect(engine().embed("x", {}, {})).rejects.toThrow(/guid/);
+	});
+});

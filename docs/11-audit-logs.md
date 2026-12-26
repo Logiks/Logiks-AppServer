@@ -123,9 +123,9 @@ The browser reaches this through the log-ingest action in [utils.service.js](../
 | `log_providers` | **Written by `PROVIDERS.send`** |
 | `log_migration` | Written by `DBMIGRATOR` (`api/helpers/dbMigrator.js`) whenever a schema or plugin migration is imported: dbkey, file name, build version, SHA-1 checksum of the SQL, status (`imported`, `error`) and `changes` (JSON with the applied statements plus anything skipped, inferred, warned or failed) |
 | `log_autojobs`, `log_queue`, `log_config_changes`, `log_data_changes`, `log_devices`, `log_rate_limit`, `log_security_roles`, `log_logins`, `log_messages`, `log_notifications`, `log_integrations`, `log_files`, `log_webhooks` | **Reserved** — schema defined, no writer; intended to be written by the owning module/plugin |
-| `log_export`, `log_feedbacks`, `log_system`, `log_tenant` | **Planned** — flagged "Waiting" in [logs.service.js:13-18](../api/services/logs.service.js#L13-L18) |
+| `log_export`, `log_feedbacks`, `log_system`, `log_tenant` | Written by other worker systems, not by this process (flagged "Waiting" in [logs.service.js:13-18](../api/services/logs.service.js#L13-L18)) |
 
-The "Reserved"/"Planned" rows are real database tables but are **not** populated by the framework today — do not assume data is flowing into them.
+The "Reserved" rows are real database tables that the AppServer does not write today — do not assume data is flowing into them. The rows fed by other worker systems are filled by those, so they stay empty on a deployment without them.
 
 ---
 

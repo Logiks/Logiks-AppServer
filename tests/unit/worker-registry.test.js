@@ -48,6 +48,17 @@ describe("worker registry shared by gateways", () => {
 		}
 	});
 
+	test("tools reported by a worker are handed to every gateway as TOOLS", async () => {
+		const tools = [{ namespace: "demo", plugin: "p", tools: [{ name: "t" }] }];
+		await worker.call("system.registerWorker", { ...registration("secret"), tools });
+		for (const gateway of gateways) {
+			expect((await gateway.call("system.plugins", {})).TOOLS).toEqual(tools);
+			expect((await gateway.call("system.plugins", { more: true }))["worker-w1"].TOOLS).toEqual(tools);
+		}
+		await worker.call("system.registerWorker", registration("secret"));
+		expect((await gateways[0].call("system.plugins", {})).TOOLS).toEqual([]);
+	});
+
 	test("a heartbeat counts whichever gateway receives it, and only from the worker itself", async () => {
 		for (let i = 0; i < 4; i++) await worker.call("system.workerHeartbeat", { nodeID: "worker-w1", color: "blue", ts: 1000 + i });
 		const stored = await _CACHE.fetchDataSync("cluster:worker:worker-w1");

@@ -10,6 +10,8 @@
 //  publicBaseUrl    origin the tooling server can reach this AppServer on,
 //                   when CONFIG.base_url isn't it (e.g. base_url is localhost).
 //  extractTool      which server tool does text extraction (default unstructured_tool).
+//  embeddingModel   alias of the server's embedding model (bge-small, bge-large, nomic-embed-text, ...);
+//                   the server's own default when empty.
 //  allowPrivateUrls let extract() hand the server URLs that point at private
 //                   addresses; off by default so a tenant can't aim the
 //                   tooling server at internal services.
@@ -108,7 +110,9 @@ module.exports = {
     //input: a string or an array of strings. Returns { embeddings: [[...]], dimension, model }.
     embed: async function(guid, input, opts = {}) {
         const params = Array.isArray(input) ? { texts: input } : { text: String(input) };
-        if (opts.model) params.model = opts.model;
+        //the server's embedding tool picks its model by alias (bge-small, bge-large, ...) under this name
+        const model = opts.model || settings?.embeddingModel;
+        if (model) params.embedding_model = model;
 
         const result = await module.exports.execute(guid, "embedding", params);
         return { embeddings: result.embeddings || [], dimension: result.dimension, model: result.model };

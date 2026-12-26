@@ -21,4 +21,4 @@
 | 17 | The Node.js Worker | [17-nodejs-worker.md](17-nodejs-worker.md) |
 | — | Developer Training (onboarding track) | [training/README.md](training/README.md) |
 
-The chapters are grounded in the source under [../api/](../api/) and [../misc/](../misc/). Chapter 9 (AI Layer) documents **AICore** — personas/agents, the tool-calling agent loop, tasks/scheduling, and three LLM engines (Claude, OpenAI, LogiksAI) and knowledge search (against Vector-Gateway) are built and runnable; the open pieces are plugin-contributed tools and local-model (Ollama) support. That chapter's closing table tracks exactly what's built versus what's still open.
+The chapters are grounded in the source under [../api/](../api/) and [../misc/](../misc/). Chapter 9 (AI Layer) documents **AICore** — personas/agents, the tool-calling agent loop, tasks/scheduling, and three LLM engines (Claude, OpenAI, LogiksAI) knowledge search (Vector-Gateway, local or SQL sources), plugin-contributed tools, hybrid intent detection and the local-worker lane are built and runnable. That chapter's closing table tracks what is built.

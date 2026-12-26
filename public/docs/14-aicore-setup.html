@@ -120,7 +120,23 @@
 </tr>
 <tr>
 <td><code>defaultAgent</code>, <code>intentAgentMap</code></td>
-<td>Used only by <code>AICORE.sendMessage</code>, not by <code>extract</code>.</td>
+<td>Used only by <code>AICORE.sendMessage</code>, not by <code>extract</code>. An intent mapped to an agent can be picked by rules or by the model; see §9.</td>
+</tr>
+<tr>
+<td><code>intentRules</code>, <code>intentDescriptions</code>, <code>intent.llm</code></td>
+<td>Your own intent patterns (<code>{ &quot;billing&quot;: [&quot;invoice&quot;] }</code>), a sentence per intent that helps the model choose, and <code>false</code> to turn the model step off.</td>
+</tr>
+<tr>
+<td><code>embeddings.sources</code></td>
+<td>Order (or limit) of embedding sources, from engine keys and <code>&quot;tooling&quot;</code>. Empty: engines in priority order, then the tooling server.</td>
+</tr>
+<tr>
+<td><code>knowledge.sql</code></td>
+<td>Tables a SQL knowledge base may search, per database, each with a <code>tenantColumn</code> or <code>shared: true</code>. Empty: SQL knowledge bases are refused.</td>
+</tr>
+<tr>
+<td><code>tooling.embeddingModel</code></td>
+<td>The tooling server&#39;s embedding model alias, for embeddings and local knowledge bases.</td>
 </tr>
 </tbody></table>
 <h3 id="notes">Notes</h3>

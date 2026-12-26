@@ -17,7 +17,7 @@ Custom, proprietary — not built on LangChain, LlamaIndex, or the Anthropic Age
 │  Microapps (use-case-specific solutions: support, sales, …)      │
 │   · define personas (system prompt, model, tool/knowledge scope) │
 │   · define agents (which persona, how it executes, limits)       │
-│   · contribute tools via tools.json (registration path, not live)│
+│   · contribute tools via tools.json (reported by the Worker)     │
 │   · call AICORE.sendMessage / runAgent / queueAgentRun           │
 └────────────────────────────┬─────────────────────────────────────┘
                              │
@@ -51,19 +51,19 @@ The architecture cleanly separates three concerns:
 
 1. **LLM I/O** — engines adapt a generic `{messages, tools}` shape to a specific provider's wire protocol; pure protocol translation (see [api/controllers/aicore/engines/aiengine.js](../api/controllers/aicore/engines/aiengine.js)).
 2. **Agentics** — AICore owns persona/agent definitions, the tool-calling loop, conversation history, scheduling, and resilience.
-3. **Domain** — microapps own their business logic: they define personas/agents for their use case. Contributing their own tools (via `tools.json`) is the intended path but isn't fully wired yet (see Tool Calling, below) — today a persona's tool list draws from the built-in system tools.
+3. **Domain** — microapps own their business logic: they define personas/agents for their use case. They contribute their own tools through a `tools.json` manifest next to `logiks.json` (see Tool Calling, below).
 
 ### AI Runtime Layer
 
 AICore runs *inline* with the AppServer process. The controller is loaded as a global (`AICORE`) at boot; `AICore.initialize()` reads `CONFIG.aicore`, instantiates one adapter per configured engine (sorted by `priority`), and wires resilience (retry/timeout/circuit-breaker) config for the agent loop and the `basics.js` utilities to share.
 
-Three execution lanes exist for running an agent turn:
+Three execution lanes exist for running an agent turn. `inline` is the default; `queue` is chosen per call (`?async=true`, tasks); `local_worker` is chosen by the agent's `execution_mode`. If the local worker cannot be started the turn runs inline, with a warning in the log.
 
 | Lane | How it runs | Entry point |
 |---|---|---|
 | **inline** | In the calling process, synchronously | `AICORE.runAgent(...)` / `AICORE.sendMessage(...)` |
 | **queue** | Published to the cross-node NATS queue (`aicore.agent.run`); any node running `AICORE.startQueueConsumer()` picks it up | `AICORE.queueAgentRun(...)`, or `POST /ai/agents/:agentCode/run?async=true` |
-| **local_worker** | Scaffolded, not yet dispatched | [api/workers/aiagent.worker.js](../api/workers/aiagent.worker.js) — a partial-bootstrap worker-thread lane for CPU-heavy local work, documented and ready to receive jobs, but nothing currently routes an agent's `execution_mode: "local_worker"` to it |
+| **local_worker** | In a worker thread (or forked process, per `WORKER_MODE`) of the same machine, so a long turn does not hold up the request loop. The result is the same as inline. Tool calls are forwarded to the main process, which runs them with the caller's own context | Chosen by the agent's `execution_mode: "local_worker"`: `AICORE.runAgent(...)` / `sendMessage(...)` route there. Protocol in [aicore/localWorker.js](../api/controllers/aicore/localWorker.js), worker in [api/workers/aiagent.worker.js](../api/workers/aiagent.worker.js) |
 
 Recurring work (scheduled tasks) rides the platform's existing cron infrastructure ([api/controllers/autojobs.js](../api/controllers/autojobs.js)) rather than a bespoke scheduler — see §9.3 Tasks.
 
@@ -96,17 +96,22 @@ AICore supports multiple engines simultaneously, ordered by `priority`. `resilie
 
 [api/controllers/aicore/engines/logiksai.js](../api/controllers/aicore/engines/logiksai.js) — Logiks' own hosted LLM platform, and the default/priority-1 engine in `config_sample.json`. Implemented against the LogiksAI server's own OpenAPI spec and in working use through providers. Config is `{url, apikey, appid?, guid?, persona, channel}`. Auth is a bearer key, plus a per-tenant/user JWT minted via `POST /generateToken` and cached until shortly before expiry. The server holds the conversation: `POST /msg` sends only the newest user message, with the session key in a `sesskey` header. Tools are caller-executed ("tools forwarding"): when the model calls one, the turn pauses with `tool_call_pending`, AICore runs the tool, and the turn resumes via `POST /msg/continue`. The LogiksAI persona in use must have `tools_forwarding` switched on. Unit tests: [tests/unit/logiksai.test.js](../tests/unit/logiksai.test.js).
 
-### Ollama and other providers
+### Other providers
 
-Not wired yet. Adding one is exactly the four-step engine plugin pattern above — no architectural gap, just an unwritten adapter file.
+Local and self-hosted models are reached through LogiksAI, which fronts them as providers, so AICore needs no separate adapter for them. A direct adapter for another provider is the four-step engine plugin pattern above.
 
 ### Multi-Model Routing
 
-Today: one process can run several engines with priority-ordered fallback (above), but a given **persona** pins to a single `engine_key` + `model`. Routing a single call across models by cost/quality/latency, or letting a skill-equivalent declare a *preferred* engine rather than a pinned one, is not implemented.
+A persona pins to one `engine_key` + `model`, with priority-ordered fallback across engines (above). Routing a single call by cost, quality or latency is outside the platform's scope.
 
 ### Embeddings
 
-`AICORE.embed(input, ctx, params)` → `basics.js`'s `embed()` tries engines in priority order and uses the first one whose adapter implements `embed()` — today that's OpenAI only (Claude and LogiksAI throw `AIEngine`'s default "does not support embeddings"). There is no separate `CONFIG.aicore.embeddings` provider selection; it's the same engine list.
+`AICORE.embed(input, ctx, params)` → `{ vectors, engineKey }`, one vector per input text. Sources are tried in order and one that cannot embed is skipped:
+
+1. the configured engines, in priority order. **OpenAI** (`text-embedding-3-small` by default, `embeddingModel` in its config) and **LogiksAI** (`POST /msg/embeding`, one call per text, with the caller's tenant token; `embeddingModel` in its config picks the server's model) implement it; Claude does not;
+2. then the **tooling server's** embedding tool (key `tooling`), when `aicore.tooling` is enabled. `aicore.tooling.embeddingModel` picks its model alias (`bge-small`, `bge-large`, `nomic-embed-text`, ...).
+
+`CONFIG.aicore.embeddings.sources` (for example `["logiksai", "tooling"]`) sets another order or limits the list, and `params.engine` picks one source for one call. `params.model` goes to the sources tried. The local knowledge source (§9.4) embeds through this.
 
 ---
 
@@ -137,7 +142,7 @@ await AICORE.personas.upsert(guid, "support-agent", {
 await AICORE.agents.upsert(guid, "support-bot", {
     title: "Support Bot",
     personaCode: "support-agent",
-    executionMode: "inline",   // inline | queue | local_worker (see §9.1 — local_worker not yet dispatched)
+    executionMode: "inline",   // inline | queue | local_worker (see §9.1)
     maxSteps: 6,                // tool-calling steps before giving up
     timeoutMs: 30000,
     trigger: "manual"
@@ -157,7 +162,9 @@ const result = await AICORE.runAgent("support-bot", "How many orders were placed
 
 Or over REST: `POST /ai/agents/:agentCode/run` with `{ message, sessId? }`; add `?async=true` to dispatch via the queue lane instead and get back `{ sessId, status: "queued" }`. Passing the same `sessId` back in continues the conversation — history is reassembled from `conversations.js` on every call.
 
-`AICORE.sendMessage(message, sessId, moduleId, params, ctx)` is the no-explicit-agent entry point: it resolves an agent via `moduleId` if given, else via [intentDetector.js](../api/controllers/aicore/intentDetector.js) (a small regex-rule matcher) against `CONFIG.aicore.intentAgentMap`, else `CONFIG.aicore.defaultAgent`.
+`AICORE.sendMessage(message, sessId, moduleId, params, ctx)` is the no-explicit-agent entry point: it resolves an agent via `moduleId` if given, else by intent (below), else `CONFIG.aicore.defaultAgent`.
+
+**Intent detection is hybrid** ([intentDetector.js](../api/controllers/aicore/intentDetector.js)). Rules go first and cost nothing: the built-in ones (`summarize`, `sql_report`) plus your own in `CONFIG.aicore.intentRules` (`{ "billing": ["invoice", "\\bbill(ing)?\\b"] }`). When no rule matches, the model classifies the message into one of the intents in `CONFIG.aicore.intentAgentMap` that has an agent (descriptions in `CONFIG.aicore.intentDescriptions` help it choose; "none" means no agent). That is one short extra call, made only when there is something to choose between; set `CONFIG.aicore.intent.llm` to `false` to turn it off. A failing model call just means no agent from intent, and the default agent applies.
 
 ### Tool Calling
 
@@ -166,7 +173,7 @@ AICore does not have its own separate tool system — [tooling.js](../api/contro
 What's in the registry today is narrower than "any broker action", though. Two sources feed it:
 
 - **System tools** ([api/controllers/mcp/tools/](../api/controllers/mcp/tools/)) — always registered. Today that's four: `query_schema`, `query_index`, `query_analyse`, `query_results` — natural-language-friendly access to the Logiks JSON query DSL. They can read schema and rows from any configured database, so they are listed and callable only for admin users (`admin` role, or privilege `root`/`devroot`/`admin`). To widen that, set `mcp.system_tool_privileges` in `config.json` to the privilege names you want to allow. The same rule applies to agents and `queryNL`, which run with the calling user's identity.
-- **Plugin tools** — the intended path for microapps to contribute tools: a plugin declares them in a `tools.json` manifest next to its `logiks.json`. The AppServer-side registration code exists (`loadPluginTools()`), but the chain feeding it isn't complete yet — the Worker side doesn't read/forward `tools.json`, and `system.plugins` doesn't aggregate a `tools` array yet, so `loadPluginTools()` currently has nothing to register (you'll see `MCP: failed to load plugin tools from system.plugins` in the boot log; harmless today, but a sign this path isn't live). Until that's finished, a plugin cannot yet make its own actions callable as agent tools this way.
+- **Plugin tools** — a plugin declares its tools in a `tools.json` manifest next to its `logiks.json` (schema: [mcp/schema/tools.schema.json](../api/controllers/mcp/schema/tools.schema.json), example: [docs/samples/plugins_tools.json](samples/plugins_tools.json)). The Worker reads it when it loads the plugin and sends it with `system.registerWorker` as `tools`; `system.plugins` hands every live worker's tools back as `TOOLS`; the registry validates each entry (names, the 64-character combined limit, an object `inputSchema`, a well-formed `action`), registers it as `<namespace>__<name>`, and runs it as a broker call with the caller's own context, gated by the tool's `policy` when it has one. The list is re-read whenever a worker registers or leaves (the `mcp.refreshTools` event) and every minute, so a plugin's tools appear and disappear with its worker. A bad entry is skipped with a log line and does not affect the others; a name already taken is never overwritten.
 
 Two tools are injected by the agent loop itself rather than coming from the MCP registry:
 
@@ -218,11 +225,32 @@ The delivery mechanism is fully built in [rag.js](../api/controllers/aicore/rag.
 
 ### Embedding Pipelines
 
-`AICORE.embed(input, ctx, params)` → first engine (priority order) that implements `embed()` — OpenAI today (see §9.2). Knowledge ingestion does not use `embed()`: the Vector-Gateway chunks and embeds documents itself. `AICORE.ingestKnowledge(knowledgeCode, filePath, ctx, opts)` extracts the file's text with `KNOWLEDGE.extract()` and sends it to the gateway with `KNOWLEDGE.ingest()`. `extract()` goes through the tooling server (see Tooling Server below) and throws if that isn't configured; a file with no text returns `{ ingested: false }`. `KNOWLEDGE.ingest()` takes text directly and doesn't need the tooling server.
+`AICORE.embed(...)` is described in §9.2. A `vector-gateway` base chunks and embeds documents on the gateway itself and does not use it; a `local` base embeds through it. `AICORE.ingestKnowledge(knowledgeCode, filePath, ctx, opts)` extracts the file's text with `KNOWLEDGE.extract()` and ingests it into the base with `KNOWLEDGE.ingest()`. `extract()` goes through the tooling server (see Tooling Server below) and throws if that isn't configured; a file with no text returns `{ ingested: false }`. A stored **image** (a `files_tbl` id whose type is `image/*`) skips extraction: a vision model describes it and transcribes the text in it (`BASICS.imageToText`; needs an engine that takes images, such as Claude or OpenAI), and that text is indexed with `kind: "image"` in the payload. `KNOWLEDGE.ingest()` takes text directly and doesn't need the tooling server.
 
-### Knowledge Bases (Vector-Gateway)
+### Knowledge Bases and their sources
 
-A knowledge base is one row of `sys_ai_knowledge` (`appdb`): a Vector-Gateway server URL and bearer key, plus the `db_id`, `tenant_id` (empty means the caller's `guid`) and `namespace` on it. Several bases on several servers can back one persona, since `allowedKnowledge` is a list of `knowledge_code`s. AICore uses its `/vdb` surface (hybrid BM25 + vector search with optional rerank, async ingest, document listing and delete). Tenants and collections are provisioned on the gateway itself.
+A knowledge base is one row of `sys_ai_knowledge` (`appdb`). Its **source**, `params.source`, says where the knowledge lives; everything else (personas, `allowedKnowledge`, ranking, `data_index`, REST) is the same for all of them, and one persona can list bases of different sources: search asks each in its own way and merges the hits best-first.
+
+| `params.source` | Where the knowledge lives | Writes | Use it for |
+|---|---|---|---|
+| `vector-gateway` (default) | A Vector-Gateway server (`server_url` + bearer key, plus `db_id`, `tenant_id` and `namespace` on it). Hybrid BM25 + vector search with optional rerank, async ingest | yes | Large bases; the production path |
+| `local` | `sys_ai_knowledge_chunks` in `appdb`. Documents are chunked, embedded through `AICORE.embed`, and ranked by cosine similarity in the process | yes | Small and medium bases (up to `params.maxChunks`, default 20000 chunks), no gateway to run |
+| `sql` | A table of the platform's own databases, searched with MySQL full-text (`MATCH ... AGAINST`) or, on other engines or with `params.mode: "like"`, LIKE matching | no (read-only) | Knowledge that already lives in a table, such as articles or FAQs |
+
+**Vector-Gateway** is the default and needs the server described above; tenants and collections are provisioned on the gateway itself. Several bases on several servers can back one persona.
+
+**`local`** needs no server: `POST /ai/knowledge/kb.local {"source": "local"}` is enough. Optional `params`: `embedEngine` and `embedModel` (which embedding source and model to use, fixed when the first document is stored; chunks with another vector length are ignored by a search), `chunk_size` (default 1000 characters), `chunk_overlap` (100), `maxChunks`.
+
+**`sql`** is limited by the platform, not by a tenant admin. A table is searchable only if it is listed in `CONFIG.aicore.knowledge.sql`:
+
+```json
+"knowledge": { "sql": { "appdb": {
+    "kb_articles": { "tenantColumn": "guid" },
+    "public_faq":  { "shared": true }
+} } }
+```
+
+A base then names it: `{ "source": "sql", "dbId": "appdb", "namespace": "kb_articles", "params": { "columns": ["title", "body"], "idColumn": "id" } }`. Rows are limited to the caller's tenant through `tenantColumn` (a table with none must be marked `shared`), names are checked as plain identifiers, and the search words are always bound parameters. The allow-list is checked again at search time. A full-text search needs a `FULLTEXT` index on the columns.
 
 ```javascript
 await AICORE.knowledge.upsert(guid, "kb.support", {
@@ -256,7 +284,7 @@ Other calls: `ingestBatch`, `removeDocuments`, `listDocuments`, `getDocument`, `
 | `POST /ai/knowledge/:code/documents/delete` | delete `{ docIds }` |
 | `POST /ai/knowledge/:code/sync`, `GET /ai/knowledge/:code/health` | refresh `data_index` / ping the gateway |
 
-Not implemented: MySQL full-text and local RAG as additional sources, and image ingestion.
+The `documents` routes work on `vector-gateway` and `local` bases; a `sql` base is read-only and refuses them. `POST /ai/knowledge/:code` takes `source` and `params` next to the fields shown above, and for `local` and `sql` bases the server URL and key are not needed.
 
 ### Tooling Server
 
@@ -328,7 +356,7 @@ Return { sessId, status, message, steps, response }
 | Document text extraction | Tooling server (`tooling.js`, configured in `aicore.tooling`) |
 | Domain logic | Microapp |
 | Use-case-specific prompts (personas) | Microapp |
-| Contributing new tools (`tools.json` → MCP registry) | Microapp (intended path; not fully wired yet) |
+| Contributing new tools (`tools.json` → MCP registry) | Microapp (Worker reports it, AppServer registers it) |
 | Use-case UI | Microapp |
 
 The headline: **microapps define personas/agents and tasks run under them; AICore runs the loop, keeps history, schedules recurring work, and talks to the LLM.**
@@ -343,10 +371,10 @@ The headline: **microapps define personas/agents and tasks run under them; AICor
 | Engine: Claude | ✅ Implemented |
 | Engine: OpenAI | ✅ Implemented |
 | Engine: LogiksAI | ✅ Implemented (tenant JWT, server-held sessions, tool forwarding) |
-| Engine: Ollama / others | ❌ Not written (plugin pattern ready) |
+| Local / self-hosted models | ✅ Through LogiksAI providers |
 | Resilience (retry, timeout, circuit breaker, fallback) | ✅ Implemented |
 | Tool calling via MCP registry (dispatch + system tools) | ✅ Implemented |
-| Plugin-contributed tools (`tools.json` → MCP registry) | 🚧 Registration code exists; Worker-side + `system.plugins` wiring not finished |
+| Plugin-contributed tools (`tools.json` → MCP registry) | ✅ Implemented: Worker reports, `system.plugins` aggregates, registry validates and refreshes |
 | Tasks (one-off + recurring, via cron) | ✅ Implemented |
 | `create_task` tool (model-initiated deferral) | ✅ Implemented |
 | Conversation history (episodic memory) | ✅ Implemented |
@@ -355,9 +383,11 @@ The headline: **microapps define personas/agents and tasks run under them; AICor
 | Tooling server client (`tooling.js`: tools, extract, embed) | ✅ Implemented |
 | Knowledge text extraction (`KNOWLEDGE.extract`) | ✅ Via the tooling server |
 | Knowledge REST (`/ai/knowledge`) | ✅ Implemented, admin only |
-| Embeddings | 🚧 OpenAI only |
-| `local_worker` execution lane | 🚧 Worker file exists; nothing dispatches to it yet |
-| Intent detection | 🚧 Basic regex matcher, documented as such in its own source |
+| Knowledge sources: `local` and `sql` | ✅ Implemented next to the Vector-Gateway, same registry, REST and ranking |
+| Image ingestion | ✅ Via a vision model (`BASICS.imageToText`) |
+| Embeddings | ✅ OpenAI, LogiksAI and the tooling server |
+| `local_worker` execution lane | ✅ Implemented: routed by the agent's `execution_mode`, tool calls forwarded to the main process |
+| Intent detection | ✅ Hybrid: rules first, then a model among the intents that have an agent |
 
 Compared to where this chapter stood before: personas, agents, the real agent loop, tool calling, tasks/scheduling, conversation history, and three LLM engines (Claude, OpenAI, LogiksAI) all moved from "roadmap" to "built." Knowledge retrieval and ingestion now run against Vector-Gateway; text extraction from files goes through the tooling server.
 

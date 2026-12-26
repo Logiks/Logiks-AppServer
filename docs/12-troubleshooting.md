@@ -96,7 +96,7 @@ There's no dead-letter queue. A throwing handler logs and the event is dropped. 
 Both are DB-backed (`sys_ai_agents`/`sys_ai_personas`) and must be created first via `AICORE.agents.upsert`/`AICORE.personas.upsert` or `POST /ai/agents/:agentCode` / `POST /ai/personas/:personaCode` — there's no implicit default. See [§9 AI Layer](09-ai-layer.md) and [misc/examples/aicore-usage.js](../misc/examples/aicore-usage.js).
 
 **`AICORE.sendMessage` resolves to "No agent resolved for this request".**
-With no `moduleId`, it falls back to intent detection ([intentDetector.js](../api/controllers/aicore/intentDetector.js)) against `CONFIG.aicore.intentAgentMap`, then `CONFIG.aicore.defaultAgent`. Set one of those, or call `AICORE.runAgent(agentCode, ...)` directly with an explicit agent.
+With no `moduleId`, it falls back to intent detection ([intentDetector.js](../api/controllers/aicore/intentDetector.js)): rules first, then the model chooses among the intents in `CONFIG.aicore.intentAgentMap` that have an agent (an intent mapped to `""` is not a choice), then `CONFIG.aicore.defaultAgent`. Set one of those, or call `AICORE.runAgent(agentCode, ...)` directly with an explicit agent.
 
 **A persona's `knowledge_search` tool (or forced RAG context) never returns anything.**
 Knowledge search is implemented ([api/controllers/knowledge.js](../api/controllers/knowledge.js)), but it needs a Vector-Gateway server. Check that the persona's `allowedKnowledge` codes exist in `sys_ai_knowledge` with a reachable `url` and key, and that the base has documents (`GET /ai/knowledge/:code/health`, then `POST /ai/knowledge/:code/sync`). A base that is empty or unreachable returns no hits. See [§9.4](09-ai-layer.md#94-ai-pipelines).

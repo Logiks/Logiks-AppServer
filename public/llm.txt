@@ -127,8 +127,9 @@ Code: `api/controllers/aicore.js` and `api/controllers/aicore/`. Entry points: `
 - Agent loop: engine call, run requested tools, feed results back, repeat until done or `maxSteps`. Tools come from the MCP registry (`api/controllers/mcp/`); the four built-in system tools (`query_schema`, `query_index`, `query_analyse`, `query_results`) are admin-only by default. The loop also injects `knowledge_search` and `create_task`.
 - Tasks (`sys_ai_tasks`): one-off or recurring; recurring ones use a row in `lgks_autojobs`.
 - Memory: conversation history in cache plus `logdb` tables. Knowledge/vector retrieval goes to Vector-Gateway servers listed in `sys_ai_knowledge`. A separate tooling server does text extraction.
-- Engines: Claude and OpenAI implemented; LogiksAI implemented; Ollama not written. Knowledge search needs a Vector-Gateway. Embeddings work through OpenAI only.
-- Not finished: plugins contributing their own tools via `tools.json` (AppServer side exists, Worker side does not forward it; expect a harmless "failed to load plugin tools" boot message), and the `local_worker` execution lane (nothing dispatches to it).
+- Knowledge sources (`params.source` of a `sys_ai_knowledge` row): `vector-gateway` (default), `local` (chunks embedded through AICORE.embed, in `sys_ai_knowledge_chunks`), `sql` (read-only search of a table allowed in `aicore.knowledge.sql`). A stored image is described and read by a vision model before it is indexed.
+- Engines: Claude, OpenAI and LogiksAI implemented; local models go through LogiksAI. Embeddings: OpenAI, LogiksAI (`/msg/embeding`) and the tooling server (`aicore.embeddings.sources` sets the order).
+- Plugin tools: a plugin lists tools in `tools.json`; the Worker sends it with `system.registerWorker`, `system.plugins` returns it as `TOOLS`, the registry validates and registers `<namespace>__<tool>`, refreshed when a worker registers or leaves. `local_worker` agents run in a worker thread, with tool calls forwarded to the main process. `sendMessage` finds an agent by intent: rules (`aicore.intentRules`) first, then the model among the intents that have an agent (`aicore.intent.llm=false` turns that off).
 - REST under `/api`: `/ai/personas`, `/ai/agents`, `/ai/agents/:agentCode/run` (`?async=true` queues), `/ai/tasks`, `/ai/sessions/:sessId`, `/ai/knowledge` (admin only).
 
 Full detail: `Microapps-AppServer/docs/09-ai-layer.md`.
@@ -347,7 +348,6 @@ Same `TRANSPORTER`, `TRANSPORTER_SERIALIZER`, `NAMESPACE`, and `CLUSTER_TOKEN` a
 - `checkDependencies` runs a blocking `npm install` at every start when enabled; it needs network access and takes time.
 - `admin.files` and `admin.dev` on the Worker are placeholders. Do not build on them yet.
 - `processor` on a route needs `APPINDEX.PROCESSORS` entries, which are never filled in current code.
-- AICore plugin-contributed tools and the `local_worker` lane are not finished (see 3.9).
 - The prose docs under `Microapps-AppServer/docs/` list some older numbers (heartbeat 10 s, circuit breaker on 10 calls, five route groups, bulkhead 10/100). The current values are in 3.4 and 3.5.
 - Never change `ENC_SALT` on a database that already has users.
 

@@ -239,7 +239,7 @@
 <ul>
 <li>Services and controllers read and write both databases only through the <code>_DB</code> helper family, which picks a driver (MySQL, PgSQL, MSSQL, MongoDB, DynamoDB, DuckDB) from config.</li>
 <li>Workers do not get a separate data path to clients. All client traffic goes through the gateway, which forwards the action call over the transporter and returns the result.</li>
-<li>The <code>local_worker</code> AI lane (<a href="../api/workers/aiagent.worker.js">api/workers/aiagent.worker.js</a>) isn&#39;t shown because nothing dispatches to it yet.</li>
+<li>The <code>local_worker</code> AI lane (<a href="../api/workers/aiagent.worker.js">api/workers/aiagent.worker.js</a>) isn&#39;t drawn: it runs the same loop in a worker thread, with tool calls sent back to the main process.</li>
 </ul>
 </article>
     <nav class="prevnext"><a class="pn prev" href="17-nodejs-worker.html"><span>← Previous</span><strong>17. The Node.js Worker</strong></a><span class="pn empty"></span></nav>

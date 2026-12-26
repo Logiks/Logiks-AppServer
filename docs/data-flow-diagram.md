@@ -246,4 +246,4 @@ flowchart TB
 
 - Services and controllers read and write both databases only through the `_DB` helper family, which picks a driver (MySQL, PgSQL, MSSQL, MongoDB, DynamoDB, DuckDB) from config.
 - Workers do not get a separate data path to clients. All client traffic goes through the gateway, which forwards the action call over the transporter and returns the result.
-- The `local_worker` AI lane ([api/workers/aiagent.worker.js](../api/workers/aiagent.worker.js)) isn't shown because nothing dispatches to it yet.
+- The `local_worker` AI lane ([api/workers/aiagent.worker.js](../api/workers/aiagent.worker.js)) isn't drawn: it runs the same loop in a worker thread, with tool calls sent back to the main process.

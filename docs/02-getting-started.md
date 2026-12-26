@@ -378,7 +378,7 @@ module.exports = {
 
 The `"support"` agent must exist first (`AICORE.agents.upsert`/`AICORE.personas.upsert`, or `POST /ai/agents`/`/ai/personas` — one-time setup, not per-call). Once it does, `sendMessage` runs the full tool-calling agent loop against it and persists the turn.
 
-> **Status:** personas/agents, the agent loop, tool calling, tasks, and the Claude, OpenAI and LogiksAI engines, and knowledge search (against Vector-Gateway) are built and runnable — see [§9 AI Layer](09-ai-layer.md) for the full breakdown and what is still open (plugin-contributed tools, local models). A plugin contributes to AICore the same way it does anything else: by exposing `api.js` functions that become callable MCP tools (`<plugin>.<fn>`) an agent's persona can be allowed to use. It does **not** reimplement retrieval or the agent loop — that is AICore's job.
+> **Status:** personas/agents, the agent loop, tool calling, tasks, and the Claude, OpenAI and LogiksAI engines, and knowledge search are built and runnable — see [§9 AI Layer](09-ai-layer.md) for the full breakdown. A plugin contributes to AICore the same way it does anything else: it exposes `api.js` actions and lists the ones an agent may call in a `tools.json` next to `logiks.json`; they become tools named `<namespace>__<tool>` that an agent's persona can be allowed to use. It does **not** reimplement retrieval or the agent loop — that is AICore's job.
 
 ### Multi-Worker Communication
 

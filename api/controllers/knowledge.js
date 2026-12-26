@@ -21,10 +21,17 @@
 //whether an ingested docId was new or a replacement - sync() is what makes
 //the numbers exact again.
 //
-//Sources the stub header once listed besides the gateway (MySQL full-text,
-//local RAG) are not implemented.
+//Sources. A base keeps to one source, named in params.source (default "vector-gateway"); everything else on this
+//page - personas, scopes, REST, ranking, data_index - is the same for all of them:
+//
+//  vector-gateway  hybrid BM25 + vector search on a Vector-Gateway server (this file)
+//  local           chunks embedded through AICORE.embed and kept in sys_ai_knowledge_chunks (./knowledge/local.js)
+//  sql             full-text / LIKE search over an allowed table of the platform's databases, read-only (./knowledge/sql.js)
+//
+//A persona can list bases of different sources side by side; search() asks each in its own way and merges the hits.
 
 const RESILIENCE = require("./aicore/resilience.js");
+const SOURCES = { local: require("./knowledge/local.js"), sql: require("./knowledge/sql.js") };
 
 const TABLE = "sys_ai_knowledge";
 const CACHE_PREFIX = "aicore:knowledge:";
@@ -69,21 +76,33 @@ module.exports = {
             guid,
             knowledge_code: knowledgeCode,
             title: data.title || knowledgeCode,
-            server_url: data.serverUrl,
+            server_url: data.serverUrl || "",
             authorization_key: data.authorizationKey != null ? data.authorizationKey : (existing?.authorization_key || ""),
             db_id: data.dbId,
             tenant_id: data.tenantId || "",
             namespace: data.namespace,
-            //chunk_size, chunk_overlap, rerank, timeoutMs - see chunkOptions() / searchOne()
-            params: JSON.stringify(data.params || {}),
+            //source, chunk_size, chunk_overlap, rerank, timeoutMs, ... - see chunkOptions() / searchOne() and ./knowledge/*.js
+            params: JSON.stringify(_.extend({}, data.params || {}, data.source ? { source: data.source } : {})),
             blocked: "false"
         };
 
-        for (const field of ["server_url", "db_id", "namespace"]) {
-            if (!record[field]) throw new Error(`KNOWLEDGE.upsert: '${field}' is required`);
+        const source = kindOf({ params: JSON.parse(record.params) });
+        if (source !== "vector-gateway" && !SOURCES[source]) throw new Error(`KNOWLEDGE.upsert: unknown source '${source}'`);
+
+        if (source === "vector-gateway") {
+            for (const field of ["server_url", "db_id", "namespace"]) {
+                if (!record[field]) throw new Error(`KNOWLEDGE.upsert: '${field}' is required`);
+            }
+            //The bearer key is sent to this URL, so it has to be a plain http(s) address
+            if (!/^https?:\/\/[^\s/]+/i.test(record.server_url)) throw new Error("KNOWLEDGE.upsert: 'server_url' must be an http(s) URL");
+        } else {
+            //these sources have no server, and the other two fields have a natural default
+            record.server_url = "";
+            record.authorization_key = "";
+            record.db_id = record.db_id || "appdb";
+            record.namespace = record.namespace || knowledgeCode;
+            SOURCES[source].validate(_.extend({}, record, { params: JSON.parse(record.params) }));
         }
-        //The bearer key is sent to this URL, so it has to be a plain http(s) address
-        if (!/^https?:\/\/[^\s/]+/i.test(record.server_url)) throw new Error("KNOWLEDGE.upsert: 'server_url' must be an http(s) URL");
 
         if (existing) {
             await _DB.db_updateQ("appdb", TABLE, _.extend(record, MISC.generateDefaultDBRecord(ctx, true)), { guid, knowledge_code: knowledgeCode });
@@ -96,6 +115,8 @@ module.exports = {
     },
 
     remove: async function(guid, knowledgeCode, ctx) {
+        const row = await resolve(guid, knowledgeCode, false);
+        if (row && SOURCES[kindOf(row)]?.removeAll) await SOURCES[kindOf(row)].removeAll(row);
         await _DB.db_updateQ("appdb", TABLE, _.extend({ blocked: "true" }, MISC.generateDefaultDBRecord(ctx, true)), { guid, knowledge_code: knowledgeCode });
         await _CACHE.deleteKey(CACHE_PREFIX + guid + ":" + knowledgeCode);
         return true;
@@ -117,7 +138,7 @@ module.exports = {
         const rows = (await Promise.all(codes.map(code => resolve(guid, code)))).filter(Boolean);
         const searchable = rows.filter(row => !isKnownEmpty(row.data_index));
 
-        const outcomes = await Promise.allSettled(searchable.map(row => searchOne(row, stext, top_n, params)));
+        const outcomes = await Promise.allSettled(searchable.map(row => searchRow(row, stext, top_n, params)));
 
         const hits = [];
         const failures = [];
@@ -148,6 +169,13 @@ module.exports = {
         if (!docId || !text) throw new Error("KNOWLEDGE.ingest: docId and text are required");
         const row = await need(guid, knowledgeCode);
 
+        const src = writable(row);
+        if (src) {
+            const data = await src.ingest(row, docId, text, payload, opts);
+            await touchIndex(row, idx => bump(idx, "ingestedSince", 1, { lastIngestAt: now() }));
+            return data;
+        }
+
         const data = await gateway(row, "POST", "/vdb/ingest", _.extend(chunkOptions(row, opts), {
             docId: String(docId),
             text,
@@ -166,6 +194,13 @@ module.exports = {
         if (!Array.isArray(documents) || documents.length === 0) throw new Error("KNOWLEDGE.ingestBatch: documents[] is required");
         const row = await need(guid, knowledgeCode);
 
+        const src = writable(row);
+        if (src) {
+            const data = await src.ingestBatch(row, documents, opts);
+            await touchIndex(row, idx => bump(idx, "ingestedSince", documents.length, { lastIngestAt: now() }));
+            return data;
+        }
+
         const data = await gateway(row, "POST", "/vdb/ingest/batch", _.extend(chunkOptions(row, opts), {
             documents: documents.map(d => ({ docId: String(d.docId), text: d.text, payload: d.payload || {} }))
         }), { timeoutMs: WRITE_TIMEOUT_MS, maxAttempts: 1 });
@@ -180,6 +215,13 @@ module.exports = {
         if (ids.length === 0) throw new Error("KNOWLEDGE.removeDocuments: at least one docId is required");
         const row = await need(guid, knowledgeCode);
 
+        const src = writable(row);
+        if (src) {
+            const data = await src.removeDocuments(row, ids);
+            await touchIndex(row, idx => bump(idx, "removedSince", ids.length, { lastDeleteAt: now() }));
+            return data;
+        }
+
         const data = await gateway(row, "POST", "/vdb/delete", ids.length === 1 ? { docId: ids[0] } : { docIds: ids }, { timeoutMs: WRITE_TIMEOUT_MS });
 
         await touchIndex(row, idx => bump(idx, "removedSince", ids.length, { lastDeleteAt: now() }));
@@ -190,12 +232,18 @@ module.exports = {
     //pass back nextCursor. Meant for browsing, not for counting - use sync().
     listDocuments: async function(guid, knowledgeCode, opts = {}) {
         const row = await need(guid, knowledgeCode);
+        if (SOURCES[kindOf(row)]?.listDocuments) return await SOURCES[kindOf(row)].listDocuments(row, opts);
+        if (SOURCES[kindOf(row)]) throw new Error(`KNOWLEDGE: '${knowledgeCode}' is a ${kindOf(row)} base, its rows are not listed as documents`);
         return await gateway(row, "POST", "/vdb/documents/list", _.pickBy({ limit: opts.limit, cursor: opts.cursor, filter: opts.filter }, v => v != null));
     },
 
     //One document's chunks. Returns { found: false } instead of throwing for an unknown docId.
     getDocument: async function(guid, knowledgeCode, docId, opts = {}) {
         const row = await need(guid, knowledgeCode);
+        if (SOURCES[kindOf(row)]) {
+            if (!SOURCES[kindOf(row)].getDocument) throw new Error(`KNOWLEDGE: '${knowledgeCode}' is a ${kindOf(row)} base, its rows are not listed as documents`);
+            return await SOURCES[kindOf(row)].getDocument(row, docId, opts);
+        }
         try {
             return await gateway(row, "POST", "/vdb/documents/list/" + encodeURIComponent(docId), _.pickBy({ limit: opts.limit, cursor: opts.cursor }, v => v != null));
         } catch (err) {
@@ -208,7 +256,8 @@ module.exports = {
     //- only the total is wanted, so this stays cheap on a very large base.
     sync: async function(guid, knowledgeCode) {
         const row = await need(guid, knowledgeCode);
-        const data = await gateway(row, "POST", "/vdb/documents/list", { limit: 1 });
+        const src = SOURCES[kindOf(row)];
+        const data = src ? { total: await src.count(row), truncated: false } : await gateway(row, "POST", "/vdb/documents/list", { limit: 1 });
 
         const index = await touchIndex(row, idx => {
             idx.docCount = data.total ?? 0;
@@ -225,6 +274,14 @@ module.exports = {
     health: async function(guid, knowledgeCode) {
         const row = await need(guid, knowledgeCode);
         const started = Date.now();
+        if (SOURCES[kindOf(row)]) {
+            try {
+                const documents = await SOURCES[kindOf(row)].count(row);
+                return { ok: true, status: "ok", ms: Date.now() - started, details: { source: kindOf(row), documents } };
+            } catch (err) {
+                return { ok: false, status: null, ms: Date.now() - started, error: err.message };
+            }
+        }
         try {
             const response = await axios({ url: baseUrl(row) + "/health", method: "GET", timeout: 5000 });
             return { ok: true, status: response.data?.status || "ok", ms: Date.now() - started, details: response.data };
@@ -268,6 +325,26 @@ async function need(guid, knowledgeCode) {
     const row = await resolve(guid, knowledgeCode);
     if (!row) throw new Error(`KNOWLEDGE: knowledge base '${knowledgeCode}' not found`);
     return row;
+}
+
+function kindOf(row) {
+    return (row.params && row.params.source) || "vector-gateway";
+}
+
+//The source of a base that takes documents, or null for a Vector-Gateway base. A read-only source (sql) refuses.
+function writable(row) {
+    const src = SOURCES[kindOf(row)];
+    if (src && src.readOnly) throw new Error(`KNOWLEDGE: '${row.knowledge_code}' is a ${kindOf(row)} base and is read-only, its rows are the documents`);
+    return src || null;
+}
+
+async function searchRow(row, query, topN, params) {
+    const src = SOURCES[kindOf(row)];
+    if (!src) return await searchOne(row, query, topN, params);
+
+    const hits = await src.search(row, query, topN, params);
+    if (row.data_index.lastError) recordRecovery(row);
+    return hits;
 }
 
 function parseRecord(row) {

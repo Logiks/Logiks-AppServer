@@ -188,10 +188,10 @@ WHERE before_hash IS NULL OR length(before_hash) &lt;= 0;
 </tr>
 <tr>
 <td><code>log_export</code>, <code>log_feedbacks</code>, <code>log_system</code>, <code>log_tenant</code></td>
-<td><strong>Planned</strong> — flagged &quot;Waiting&quot; in <a href="../api/services/logs.service.js#L13-L18">logs.service.js:13-18</a></td>
+<td>Written by other worker systems, not by this process (flagged &quot;Waiting&quot; in <a href="../api/services/logs.service.js#L13-L18">logs.service.js:13-18</a>)</td>
 </tr>
 </tbody></table>
-<p>The &quot;Reserved&quot;/&quot;Planned&quot; rows are real database tables but are <strong>not</strong> populated by the framework today — do not assume data is flowing into them.</p>
+<p>The &quot;Reserved&quot; rows are real database tables that the AppServer does not write today — do not assume data is flowing into them. The rows fed by other worker systems are filled by those, so they stay empty on a deployment without them.</p>
 <hr>
 <h2 id="117-how-a-plugin-logs">11.7 How a Plugin Logs</h2>
 <p><strong>Write an activity log</strong> from any handler (controller <code>api.js</code> function or service action):</p>

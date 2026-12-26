@@ -12,13 +12,12 @@
  * config AICore's agent loop actually needs (CONFIG, lodash, _DB, _CACHE,
  * MISC, UNIQUEID), then requires the aicore controller tree directly.
  *
- * Consequence: MCP tools that call out through the Moleculer broker
- * (registry.js's registerPluginTool path, via SERVER.getBroker().call(...))
- * will NOT work from inside this worker, since there is no broker here -
- * only system tools that talk to _DB/axios directly are safe to use on an
- * agent routed to this execution_mode. This is why "queue" (the NATS lane,
- * which runs inside a full app process) is the default distributed lane and
- * this one is opt-in only.
+ * Consequence: there is no Moleculer broker here, so tools are not run in
+ * this worker. A job carries the tool list the caller may use, and every tool
+ * call is sent to the main process, which runs it with the caller's own
+ * context and sends the result back (see aicore/localWorker.js). "queue" (the
+ * NATS lane, which runs inside a full app process) remains the distributed
+ * lane; this one is for a turn that should not run on the request loop.
  */
 
 const { parentPort } = require("worker_threads");
@@ -62,6 +61,12 @@ function bootstrap() {
     global._CACHE = require(path.join(global.ROOT_PATH, "api/cache.js"));
 
     global.AICORE = require(path.join(global.ROOT_PATH, "api/controllers/aicore.js"));
+    global.LOCAL_WORKER = require(path.join(global.ROOT_PATH, "api/controllers/aicore/localWorker.js"));
+
+    //What knowledge search needs: the knowledge controller (its sources use AICORE for embeddings) and the tooling client
+    global.KNOWLEDGE = require(path.join(global.ROOT_PATH, "api/controllers/knowledge.js"));
+    global.TOOLING = require(path.join(global.ROOT_PATH, "api/controllers/tooling.js"));
+    global.LogiksError = global.LogiksError || class LogiksError extends Error {};
 
     ready();
 }
@@ -70,23 +75,8 @@ async function ready() {
     await _CACHE.initialize();
     AICORE.initialize();
 
-    onMessage(async (job) => {
-        try {
-            // Jobs only arrive from the parent over its IPC channel, but they are still checked for shape and the
-            // identity is cut down to the fields an agent run needs
-            if (!job || typeof job.agentCode !== "string" || typeof job.message !== "string") {
-                throw new Error("Invalid agent job");
-            }
-            const user = _.pick(job.user || {}, ["guid", "userId", "username", "tenantId", "roles", "scopes", "privilege"]);
-            if (!user.guid) throw new Error("Agent job has no tenant");
-
-            const ctx = { meta: { user } };
-            const result = await AICORE.runAgent(job.agentCode, job.message, job.sessId, ctx);
-            send({ ok: true, result });
-        } catch (err) {
-            send({ ok: false, error: err.message || String(err) });
-        }
-    });
+    //The job protocol (run the turn, forward tool calls to the main process) is in aicore/localWorker.js
+    onMessage(LOCAL_WORKER.createHandler(send, (sessId, agentCode, message, ctx) => AICORE.runAgentInline(agentCode, message, sessId, ctx), require(path.join(global.ROOT_PATH, "api/controllers/aicore/tooling.js"))));
 }
 
 function send(msg) {

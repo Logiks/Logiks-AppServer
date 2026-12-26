@@ -27,6 +27,8 @@ const WORKER_DIR = path.join(CONFIG.ROOT_PATH+'/api/workers');
 const workers = new Map(); // name → worker instance
 const workerMeta = new Map(); // name → status, file, pid, uptime
 const jobQueues = new Map();     // name → job queue (FIFO)
+const pendingRequests = new Map(); // jobId → { worker, resolve, reject, timer, onMessage } for request() calls
+let requestSeq = 0;
 
 module.exports = {
 
@@ -67,6 +69,19 @@ module.exports = {
             //Log lines pushed by the worker (log_system etc.) go to the console and are not job results
             if (WORKERLOG.handle(workerName, msg)) return;
 
+            //A reply to request(): messages of the job go to its handler, its final message settles the promise
+            const pending = msg && msg.jobId && pendingRequests.get(msg.jobId);
+            if (pending && pending.worker === workerName) {
+                if (msg.type !== "done") {
+                    if (pending.onMessage) Promise.resolve(pending.onMessage(msg, (reply) => sendRaw(workers.get(workerName), { ...reply, jobId: msg.jobId }))).catch(() => {});
+                    return;     //not a finished job: it stays counted as running
+                }
+                pendingRequests.delete(msg.jobId);
+                clearTimeout(pending.timer);
+                if (msg.ok) pending.resolve(msg.result);
+                else pending.reject(new Error(msg.error || "Worker job failed"));
+            }
+
             const meta = workerMeta.get(workerName);
             meta.runningJobs = Math.max(0, meta.runningJobs - 1);
             meta.processedJobs++;
@@ -82,6 +97,7 @@ module.exports = {
             meta.status = "stopped";
 
             workers.delete(workerName);
+            failPending(workerName, new Error(`Worker '${workerName}' exited (code ${code}) before the job finished`));
 
             if (AUTO_RESPAWN && code !== 0) {
                 meta.crashes++;
@@ -142,6 +158,38 @@ module.exports = {
     },
 
     // ------------------------
+    // REQUEST (a job whose result comes back)
+    // ------------------------
+    // Loads the worker if it is not running, queues the payload with a jobId, and resolves with the result the worker
+    // sends back as { jobId, type: "done", ok, result | error }. The worker may send other messages tagged with the
+    // jobId first (a tool call, for instance): they go to opts.onMessage(msg, reply), and reply(obj) sends obj back to
+    // the worker. The job is given up after opts.timeoutMs (default 120 s), but a worker cannot be told to stop, so it
+    // may still finish it.
+    request : function (workerName, payload, opts = {}) {
+        if (!workerMeta.has(workerName) || !workers.has(workerName)) module.exports.loadWorker(workerName);
+
+        const jobId = `${workerName}-${Date.now()}-${++requestSeq}`;
+        const timeoutMs = opts.timeoutMs || 120000;
+
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                pendingRequests.delete(jobId);
+                reject(new Error(`Worker '${workerName}' did not answer within ${timeoutMs} ms`));
+            }, timeoutMs);
+            timer.unref?.();
+
+            pendingRequests.set(jobId, { worker: workerName, resolve, reject, timer, onMessage: opts.onMessage });
+            try {
+                module.exports.enqueueJob(workerName, { ...payload, jobId });
+            } catch (err) {
+                pendingRequests.delete(jobId);
+                clearTimeout(timer);
+                reject(err);
+            }
+        });
+    },
+
+    // ------------------------
     // BROADCAST
     // ------------------------
     broadcast : function (payload) {
@@ -172,6 +220,16 @@ module.exports = {
                 module.exports.loadWorker(file.replace(".worker.js", ""));
             }
         });
+    }
+}
+
+// A worker that died takes its unanswered request() jobs with it
+function failPending(workerName, err) {
+    for (const [jobId, pending] of pendingRequests) {
+        if (pending.worker !== workerName) continue;
+        pendingRequests.delete(jobId);
+        clearTimeout(pending.timer);
+        pending.reject(err);
     }
 }
 

@@ -193,3 +193,46 @@ describe("engine fallback", () => {
 		expect(await BASICS.summerize("x", ctx)).toEqual({ summary: "from backup" });
 	});
 });
+
+describe("embed sources: engines, then the tooling server", () => {
+	const noEmbed = { key: "claude", instance: { embed: async () => { throw new Error("not supported"); } } };
+	const savedAicore = global.CONFIG.aicore;
+	afterEach(() => { delete global.TOOLING; global.CONFIG.aicore = savedAicore; });
+
+	const withTooling = (fn) => { global.TOOLING = { isEnabled: () => true, embed: fn }; };
+
+	test("the tooling server is the last source, used when no engine can embed", async () => {
+		const toolingEmbed = jest.fn(async () => ({ embeddings: [[9, 9]] }));
+		withTooling(toolingEmbed);
+		BASICS.configure([noEmbed], {});
+		expect(await BASICS.embed(["a"], ctx, { model: "bge-large" })).toEqual({ vectors: [[9, 9]], engineKey: "tooling" });
+		expect(toolingEmbed).toHaveBeenCalledWith("g1", ["a"], { model: "bge-large" });
+	});
+
+	test("an engine that can embed wins over the tooling server", async () => {
+		withTooling(jest.fn());
+		BASICS.configure([{ key: "openai", instance: { embed } }], {});
+		expect((await BASICS.embed("x", ctx)).engineKey).toBe("openai");
+	});
+
+	test("the caller's identity is passed to the engine (LogiksAI needs the guid)", async () => {
+		const spy = jest.fn(async () => [[1]]);
+		BASICS.configure([{ key: "logiksai", instance: { embed: spy } }], {});
+		await BASICS.embed("x", ctx, { model: "m" });
+		expect(spy).toHaveBeenCalledWith("x", { model: "m" }, ctx.meta.user);
+	});
+
+	test("params.engine picks one source, and an unknown one fails", async () => {
+		withTooling(async () => ({ embeddings: [[7]] }));
+		BASICS.configure([{ key: "openai", instance: { embed } }], {});
+		expect((await BASICS.embed("x", ctx, { engine: "tooling" })).engineKey).toBe("tooling");
+		await expect(BASICS.embed("x", ctx, { engine: "nope" })).rejects.toThrow(/no configured engine/);
+	});
+
+	test("CONFIG.aicore.embeddings.sources sets the order and the limit", async () => {
+		global.CONFIG.aicore = { embeddings: { sources: ["tooling"] } };
+		withTooling(async () => ({ embeddings: [[5]] }));
+		BASICS.configure([{ key: "openai", instance: { embed } }], {});
+		expect((await BASICS.embed("x", ctx)).engineKey).toBe("tooling");
+	});
+});

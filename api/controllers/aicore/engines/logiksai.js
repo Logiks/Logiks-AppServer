@@ -110,6 +110,52 @@ module.exports = class LogiksAI extends AIEngine {
         };
     }
 
+    //Embeddings through LogiksAI's POST /msg/embeding, one text per call ({content, model?, params?}), a few at a time.
+    //Needs the caller's guid like sendMessage does. The reply carries the vector as `vector` (the server's
+    //own transformer models) or `embedding` (a tooling model); both are read, and the shape is checked.
+    async embed(input, params = {}, userInfo = {}) {
+        const guid = this.params.guid || userInfo.guid;
+        const uuid = userInfo.userId || userInfo.id;
+        if (!guid) throw requestError("LogiksAI needs the caller's guid to mint a token", 400);
+
+        const texts = (Array.isArray(input) ? input : [input]).map(t => String(t ?? ""));
+        const model = params.model || this.params.embeddingModel;
+        const timeout = params.timeout_ms || 30000;
+        const vectors = new Array(texts.length);
+        const WIDTH = 4;
+
+        for (let i = 0; i < texts.length; i += WIDTH) {
+            await Promise.all(texts.slice(i, i + WIDTH).map(async (text, j) => {
+                const body = { content: text };
+                if (model) body.model = model;
+                vectors[i + j] = vectorOf(await this.embedOne(guid, uuid, body, timeout));
+            }));
+        }
+        return vectors;
+    }
+
+    async embedOne(guid, uuid, body, timeout) {
+        const run = async (force) => {
+            const headers = { "auth-token": await this.getToken(guid, uuid, force) };
+            if (this.params.appid) headers.appid = this.params.appid;
+            return await this.request("POST", "/msg/embeding", headers, body, {}, timeout);
+        };
+
+        let data;
+        try {
+            data = await run(false);
+        } catch (err) {
+            if (!isAuthFailure(err.status, err.message)) throw err;
+            data = await run(true);
+        }
+        if (data.status === "error" && isAuthFailure(null, JSON.stringify(data.errors || ""))) data = await run(true);
+
+        if (data.status === "error") {
+            throw requestError(`LogiksAI refused the embedding request: ${typeof data.errors === "string" ? data.errors : JSON.stringify(data.errors || data.msg || "")}`, 400);
+        }
+        return data;
+    }
+
     async retryWithFreshToken(guid, uuid, sessId, resume, messages, tools, params, timeout) {
         this.tokens.delete(`${guid}|${uuid || ""}`);
         return await this.call(guid, uuid, sessId, resume, messages, tools, params, timeout, true);
@@ -213,6 +259,23 @@ function parseResult(content) {
     } catch (e) {
         return { result: String(content ?? "") };
     }
+}
+
+//The embedding out of a /msg/embeding answer, as a plain array of numbers. The answer may be wrapped in
+//{status, data}, the vector may sit under `vector` or `embedding`, be one row of a matrix, or a typed array
+//that was serialised as an object with numeric keys.
+function vectorOf(data) {
+    let v = data;
+    if (v && !Array.isArray(v) && typeof v === "object" && v.data !== undefined && v.vector === undefined && v.embedding === undefined) v = v.data;
+    if (v && !Array.isArray(v) && typeof v === "object") v = v.vector ?? v.embedding ?? v.embeddings ?? v;
+    if (v && !Array.isArray(v) && typeof v === "object") v = v.data && typeof v.data === "object" ? v.data : v;
+    if (v && !Array.isArray(v) && typeof v === "object") v = Object.keys(v).sort((a, b) => a - b).map(k => v[k]);
+    if (Array.isArray(v) && v.length === 1 && Array.isArray(v[0])) v = v[0];
+
+    if (!Array.isArray(v) || !v.length || !v.every(n => typeof n === "number" && Number.isFinite(n))) {
+        throw requestError("LogiksAI returned no usable embedding vector", 502);
+    }
+    return v;
 }
 
 function textOf(content) {

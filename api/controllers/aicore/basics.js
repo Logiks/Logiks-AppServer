@@ -153,6 +153,21 @@ async function ocr(attachment, ctx) {
     return { text: result.message };
 }
 
+//imageToText(image, ctx) -> { text } - what a knowledge base should index for a picture: a description, then the text
+//visible in it, from one vision call. image is any content item that resolves to an image ({fileId}, {mimeType, data}).
+async function imageToText(attachment, ctx) {
+    const resolved = await resolveContent(attachment, ctx);
+    if (resolved.type !== "image") throw new Error("AICore.imageToText: input must resolve to an image");
+
+    const result = await complete(
+        "You turn images into plain text for a search index: factual, specific, no opinions.",
+        [{ type: "text", text: "Describe this image in a few sentences (subject, setting, what is shown). Then, under the heading \"Text in the image:\", transcribe any text visible in it exactly as written, or write \"none\" if there is none." }, resolved],
+        ctx?.meta?.user || {}
+    );
+
+    return { text: result.message };
+}
+
 //queryNL(question, dbkey, ctx) - natural language -> the real agent loop,
 //restricted to the Logiks JSON-query-DSL MCP tools (query_schema/query_index/
 //query_results/query_analyse - see api/controllers/mcp/tools/), so the model
@@ -185,20 +200,45 @@ async function queryNL(question, dbkey = "appdb", ctx) {
     };
 }
 
-//embed(input, ctx) - tries configured engines in priority order, skipping
-//any that don't implement embed() (the aiengine.js default throws). Only
-//openai.js has a real implementation today.
+//embed(input, ctx, params) -> { vectors: [[...], ...], engineKey } - one vector per input text.
+//
+//Sources are tried in order and a source that cannot embed (its engine has no embed(), the call fails, the tooling
+//server is off) is skipped:
+//  1. the configured engines, in priority order (OpenAI and LogiksAI implement embed(); Claude does not),
+//  2. then the tooling server's embedding tool (key "tooling"), when it is enabled.
+//CONFIG.aicore.embeddings.sources can set another order, or limit the list, with engine keys and "tooling":
+//  "embeddings": { "sources": ["logiksai", "tooling"] }
+//params.engine picks a single source for one call. params.model goes to the sources tried (an engine's own
+//embeddingModel setting, or the tooling server's aliases like bge-small, apply when it is not given).
 async function embed(input, ctx, params = {}) {
+    const userInfo = ctx?.meta?.user || {};
     let lastErr;
-    for (const engine of ENGINES) {
+    for (const source of embedSources(params.engine)) {
         try {
-            const vectors = await engine.instance.embed(input, params);
-            return { vectors, engineKey: engine.key };
+            const vectors = await source.run(input, params, userInfo);
+            return { vectors, engineKey: source.key };
         } catch (err) {
             lastErr = err;
         }
     }
     throw lastErr || new Error("AICore: no configured engine supports embeddings");
+}
+
+function embedSources(only) {
+    const all = ENGINES.map(engine => ({ key: engine.key, run: (input, params, userInfo) => engine.instance.embed(input, params, userInfo) }));
+
+    if (typeof TOOLING !== "undefined" && TOOLING.isEnabled && TOOLING.isEnabled()) {
+        all.push({
+            key: "tooling",
+            run: async (input, params, userInfo) => (await TOOLING.embed(userInfo.guid, input, { model: params.model })).embeddings
+        });
+    }
+
+    if (only) return all.filter(source => source.key === only);
+
+    const order = CONFIG.aicore?.embeddings?.sources;
+    if (!Array.isArray(order) || !order.length) return all;
+    return order.map(key => all.find(source => source.key === key)).filter(Boolean);
 }
 
 function safeParseJSON(text) {
@@ -221,6 +261,7 @@ module.exports = {
     moderate,
     describe,
     ocr,
+    imageToText,
     queryNL,
     embed
 };

@@ -211,7 +211,7 @@
 <li><strong>Access</strong> — accounts, repos, data, and stakeholder availability, provided by agreed dates.</li>
 <li><strong>Data</strong> — migration and cleansing of existing data is usually separate; say so.</li>
 <li><strong>Integrations</strong> — each external system is an assumption with its own risk; scope a spike rather than committing blind.</li>
-<li><strong>AI scope</strong> — be precise. Built and runnable today: personas/agents, the tool-calling agent loop, tasks, conversation memory, Claude/OpenAI/LogiksAI engines with fallback, and knowledge search (needs a Vector-Gateway deployed, and the tooling server for PDF/Office extraction). Not available: plugin-contributed AI tools and local models (Ollama). See <a href="../09-ai-layer.html">§9 AI Layer</a> for the status table; scope anything outside it as discovery.</li>
+<li><strong>AI scope</strong> — be precise. Built and runnable today: personas/agents, the tool-calling agent loop, tasks, conversation memory, Claude/OpenAI/LogiksAI engines with fallback, and knowledge search (a Vector-Gateway, a local embedding store or an existing SQL table; PDF/Office extraction needs the tooling server), plugin-contributed tools, and agents in a local worker. Local and self-hosted models go through LogiksAI. See <a href="../09-ai-layer.html">§9 AI Layer</a> for the status table; scope anything outside it as discovery.</li>
 <li><strong>Production operations</strong> — monitoring, backups, scaling, and on-call are a separate retainer, not part of a build.</li>
 </ul>
 <p>Keep a short <strong>risk note</strong> for anything material (a hard integration, a tight deadline, unconfirmed data quality) and reference change control for scope that grows.</p>

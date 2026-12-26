@@ -14,6 +14,8 @@ const TASKS = require("./aicore/tasks.js");
 const CONVERSATIONS = require("./aicore/conversations.js");
 const BASICS = require("./aicore/basics.js");
 const detectIntent = require("./aicore/intentDetector.js");
+const { classifyIntent } = detectIntent;
+const LOCAL_WORKER = require("./aicore/localWorker.js");
 
 const QUEUE_TASK_KEY = "aicore.agent.run";
 
@@ -99,21 +101,29 @@ module.exports = {
     sendMessage: async function(message, sessId, moduleId, params, ctx) {
         if(!sessId) sessId = UNIQUEID.generate(10);
 
-        const agentCode = moduleId || resolveAgentFromIntent(message) || DEFAULT_AGENT;
+        const agentCode = moduleId || await resolveAgent(message, ctx) || DEFAULT_AGENT;
         if(!agentCode) {
             return { sessId, status: "error", response: null, message: "No agent resolved for this request" };
         }
 
         try {
-            return await AGENT_LOOP.runTurn(ENGINES, RESILIENCE_CONFIG, sessId, agentCode, message, ctx);
+            return await runInLane(agentCode, message, sessId, ctx);
         } catch(err) {
             console.error("AICore.sendMessage failed", err);
             return { sessId, status: "error", response: null, message: err.message || String(err) };
         }
     },
 
-    //Runs an agent turn synchronously, in this process.
+    //Runs an agent turn and waits for it. Where it runs follows the agent's execution_mode: in this process
+    //("inline", the default, and "queue", which is chosen per call by queueAgentRun / ?async=true), or in a
+    //worker thread of this machine ("local_worker", see aicore/localWorker.js). The result is the same either way.
     runAgent: async function(agentCode, message, sessId, ctx) {
+        if(!sessId) sessId = UNIQUEID.generate(10);
+        return await runInLane(agentCode, message, sessId, ctx);
+    },
+
+    //Always in this process, whatever the agent's execution_mode. This is what the local worker itself calls.
+    runAgentInline: async function(agentCode, message, sessId, ctx) {
         if(!sessId) sessId = UNIQUEID.generate(10);
         return await AGENT_LOOP.runTurn(ENGINES, RESILIENCE_CONFIG, sessId, agentCode, message, ctx);
     },
@@ -151,18 +161,26 @@ module.exports = {
     // tooling server and throws if that isn't configured; a file with no text
     // comes back as { ingested: false }.
     //
+    // A stored image (a files_tbl id whose type is image/*) is not extracted: a vision model describes it and
+    // transcribes the text in it (BASICS.imageToText), and that text is what the base indexes. The payload then
+    // carries kind: "image" and the mimeType. This needs an engine that takes images (Claude, OpenAI).
+    //
     // opts: { docId (default: filePath), payload, replace, chunkSize, chunkOverlap }
     // -----------------------------------------------------------------
 
     ingestKnowledge: async function(knowledgeCode, filePath, ctx, opts = {}) {
         const guid = ctx?.meta?.user?.guid;
 
-        const content = await KNOWLEDGE.extract(guid, filePath, ctx);
-        if (!content) return { ingested: false, docId: null, content: null };
+        const image = await storedImage(guid, filePath);
+        const content = image
+            ? (await BASICS.imageToText({ fileId: filePath }, ctx)).text
+            : await KNOWLEDGE.extract(guid, filePath, ctx);
+        if (!content || !content.trim()) return { ingested: false, docId: null, content: null };
 
         const docId = opts.docId || String(filePath);
-        const result = await KNOWLEDGE.ingest(guid, knowledgeCode, docId, content, _.extend({ source: String(filePath) }, opts.payload), opts);
-        return { ingested: true, docId, content, result };
+        const payload = _.extend({ source: String(filePath) }, image ? { kind: "image", mimeType: image.mimeType } : {}, opts.payload);
+        const result = await KNOWLEDGE.ingest(guid, knowledgeCode, docId, content, payload, opts);
+        return { ingested: true, docId, content, result, kind: image ? "image" : "text" };
     },
 
     // -----------------------------------------------------------------
@@ -262,8 +280,58 @@ function normalizeEngineConfig(aicoreConfig) {
     return [];
 }
 
+//{ mimeType } when filePath is a stored file (files_tbl id) of an image type, else null. Only the row is read here,
+//not the file, so a large document costs nothing extra on its way to the text extraction.
+async function storedImage(guid, filePath) {
+    if (!guid || !/^\d+$/.test(String(filePath))) return null;
+    const result = await _DB.db_selectQ("appdb", "files_tbl", "file_mime", { guid, id: filePath, blocked: "false" }, {});
+    const mime = result?.results?.[0]?.file_mime || "";
+    return mime.startsWith("image/") ? { mimeType: mime } : null;
+}
+
+//The lane an agent runs in, by its execution_mode. A local worker that cannot be started falls back to running
+//inline (with a warning) rather than failing the turn; an error from the worker's own run is the turn's error.
+async function runInLane(agentCode, message, sessId, ctx) {
+    const guid = ctx?.meta?.user?.guid;
+    const agent = guid ? await AGENTS.get(guid, agentCode) : null;
+
+    if(agent?.execution_mode === "local_worker" && typeof WORKERS !== "undefined") {
+        try {
+            WORKERS.loadWorker(LOCAL_WORKER.WORKER_NAME);
+        } catch(err) {
+            console.warn(`AICore: local worker unavailable (${err.message}), running '${agentCode}' inline`);
+            return await AGENT_LOOP.runTurn(ENGINES, RESILIENCE_CONFIG, sessId, agentCode, message, ctx);
+        }
+
+        return await LOCAL_WORKER.run(agentCode, message, sessId, ctx, {
+            tools: MCP_TOOLING.list(ctx, (await personaToolsOf(guid, agent))),
+            runTool: MCP_TOOLING.run,
+            timeoutMs: agent.timeout_ms ? Number(agent.timeout_ms) * 4 + 30000 : undefined
+        });
+    }
+
+    return await AGENT_LOOP.runTurn(ENGINES, RESILIENCE_CONFIG, sessId, agentCode, message, ctx);
+}
+
+//The tools a persona allows (empty = all the caller can use), so a job carries no more than the run may call
+async function personaToolsOf(guid, agent) {
+    const persona = await PERSONAS.get(guid, agent.persona_code);
+    return persona?.allowed_tools || null;
+}
+
+//Rules first (no model call), then the model chooses among the intents that have an agent - see aicore/intentDetector.js
+async function resolveAgent(message, ctx) {
+    const byRule = resolveAgentFromIntent(message);
+    if(byRule) return byRule;
+
+    if(CONFIG.aicore?.intent?.llm === false || ENGINES.length === 0) return null;
+
+    const found = await classifyIntent(message, INTENT_AGENT_MAP, CONFIG.aicore?.intentDescriptions, BASICS.classify, ctx);
+    return found ? found.agent : null;
+}
+
 function resolveAgentFromIntent(message) {
-    const detected = detectIntent(message);
+    const detected = detectIntent(message, CONFIG.aicore?.intentRules);
     if(detected.intent === "unknown") return null;
     return INTENT_AGENT_MAP[detected.intent] || null;
 }

@@ -24,7 +24,7 @@ AICore  (api/controllers/aicore.js)   ← Tier 4
         · Personas/Agents · Agent loop · Tool calling (MCP) · Tasks · Memory
         │ engine.sendMessage
         ▼
-Engine  (Claude, OpenAI, LogiksAI implemented; Ollama not written)
+Engine  (Claude, OpenAI, LogiksAI; local models via LogiksAI)
         │ calls
         ▼
 Hosted or local LLM service
@@ -32,10 +32,10 @@ Hosted or local LLM service
 
 - **AppServer** runs the classic three tiers — UI rendering (T1), business logic and the broker (T2), data/storage (T3) — and hosts the new T4.
 - **AICore** (Tier 4) is the agentic layer: persona/agent registries, the tool-calling agent loop, task scheduling, conversation memory, and resilience (retry/fallback/circuit breaker).
-- **AIEngine** ([api/controllers/aicore/engines/aiengine.js](../api/controllers/aicore/engines/aiengine.js)) is the provider contract; concrete engines (Claude, OpenAI and LogiksAI fully implemented, Ollama not yet written) sit beside it.
+- **AIEngine** ([api/controllers/aicore/engines/aiengine.js](../api/controllers/aicore/engines/aiengine.js)) is the provider contract; concrete engines (Claude, OpenAI and LogiksAI; local models are reached through LogiksAI) sit beside it.
 - **Microapps** consume AICore by defining personas/agents and contribute tools as ordinary broker actions; they don't rebuild the agentic stack.
 
-What runs today is substantial: a microapp defines a persona + agent, calls `AICORE.runAgent`/`sendMessage`, and gets a real multi-turn tool-calling loop with history, retries, and engine fallback. Background/recurring work goes through `AICORE.tasks`. Knowledge search (RAG) runs against a Vector-Gateway you deploy alongside. Still open: plugin-contributed tools and local-model (Ollama) support. [§9 AI Layer](09-ai-layer.md) tracks exactly what's built versus what's open.
+What runs today is substantial: a microapp defines a persona + agent, calls `AICORE.runAgent`/`sendMessage`, and gets a real multi-turn tool-calling loop with history, retries, and engine fallback. Background/recurring work goes through `AICORE.tasks`. Knowledge search (RAG) runs against a Vector-Gateway, a local embedding store, or a table in your own database. Plugins contribute tools through `tools.json`, and an agent can run in a local worker thread. [§9 AI Layer](09-ai-layer.md) tracks exactly what's built versus what's open.
 
 ### Distributed By Nature
 
@@ -239,10 +239,10 @@ The set of Workers in one namespace, connected through a single transporter, sha
 - **Agent loop** — a real multi-turn tool-use loop: call the engine, dispatch any tool calls, feed results back, repeat until done or `max_steps`.
 - **Tools** — sourced from the AppServer's MCP tool registry (auto-discovered broker actions), under RBAC/audit.
 - **Tasks** — durable background/recurring agent work, riding the platform's existing cron system for recurrence.
-- **Conversation memory** — episodic, cache + durable log; semantic/vector memory is served by Vector-Gateway knowledge bases.
+- **Conversation memory** — episodic, cache + durable log; semantic/vector memory is served by knowledge bases (Vector-Gateway, local, or SQL).
 - **Resilience** — retry, timeout, and a cross-node circuit breaker with engine fallback by priority.
 
-Below AICore is the **engine layer** (`AIEngine`) that adapts to providers — Claude, OpenAI and LogiksAI are fully implemented; Ollama is unwritten. Microapps consume AICore by defining personas/agents and calling `AICORE.sendMessage`/`runAgent`/`queueAgentRun`, and extend it by contributing tools (their own broker actions) rather than chaining LLM calls themselves. Full picture, including what's still open: [§9 AI Layer](09-ai-layer.md).
+Below AICore is the **engine layer** (`AIEngine`) that adapts to providers — Claude, OpenAI and LogiksAI are fully implemented (local models go through LogiksAI). Microapps consume AICore by defining personas/agents and calling `AICORE.sendMessage`/`runAgent`/`queueAgentRun`, and extend it by contributing tools (their own broker actions) rather than chaining LLM calls themselves. Full picture: [§9 AI Layer](09-ai-layer.md).
 
 ### Event Bus
 
@@ -322,7 +322,7 @@ Orchestration happens inside AICore: a microapp calls `AICORE.runAgent`/`sendMes
 2. RBAC scopes and audit apply when AICore runs tool calls on a microapp's behalf, via `ctx.call(...)`.
 3. The existing cron/autojobs system drives recurring AI tasks — no second scheduler.
 
-[§9 AI Layer](09-ai-layer.md) has the full loop and exactly what's built versus still open (plugin tools, local models).
+[§9 AI Layer](09-ai-layer.md) has the full loop and exactly what's built.
 
 ---
 

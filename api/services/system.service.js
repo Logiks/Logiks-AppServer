@@ -119,6 +119,8 @@ module.exports = {
 				menus: "object",
 				plugins: "array",
 				policies: "object",
+				// tools.json manifests of the worker's plugins, see api/controllers/mcp/registry.js
+				tools: { type: "array", optional: true, max: 500 },
 				nodeKey: { type: "string", optional: true, max: 100 },
 			},
 			async handler(ctx) {
@@ -165,6 +167,9 @@ module.exports = {
                 //     await this.broker.call("db.migrate");
                 //     await this.broker.cacher?.del("db_migration_lock");
                 // }
+
+				// Every gateway re-reads the plugin tools: this worker's may be new or changed
+				this.broker.broadcast("mcp.refreshTools");
 
 				return {
 					success: true,
@@ -234,7 +239,7 @@ module.exports = {
 
 					await saveWorker(worker);
 
-					setTimeout(() => removeWorker(nodeID).catch(() => {}), 5000).unref();
+					setTimeout(() => removeWorker(nodeID).then(() => this.broker.broadcast("mcp.refreshTools")).catch(() => {}), 5000).unref();
 				}
 
 				return { ok: true };
@@ -371,8 +376,9 @@ module.exports = {
 					if(nodeID) {
 						SERVICE_WORKERS.forEach((node, key) => {
 							if(nodeID == key) {
-								RESULTS[key] = {"PLUGINS": [], "SERVICES": [], "MENUS": []};
+								RESULTS[key] = {"PLUGINS": [], "SERVICES": [], "MENUS": [], "TOOLS": []};
 
+								RESULTS[key].TOOLS = node.tools || [];
 								RESULTS[key].PLUGINS = node.plugins;
 								RESULTS[key].SERVICES = node.services.filter(a=>a!="$node");
 								RESULTS[key].MENUS = Object.keys(node.menus);
@@ -380,17 +386,19 @@ module.exports = {
 						});
 					} else {
 						SERVICE_WORKERS.forEach((node, key) => {
-							RESULTS[key] = {"PLUGINS": [], "SERVICES": [], "MENUS": []};
+							RESULTS[key] = {"PLUGINS": [], "SERVICES": [], "MENUS": [], "TOOLS": []};
+							RESULTS[key].TOOLS = node.tools || [];
 							RESULTS[key].PLUGINS = node.plugins;
 							RESULTS[key].SERVICES = node.services.filter(a=>a!="$node");
 							RESULTS[key].MENUS = Object.keys(node.menus);
 						});
 					}
 				} else {
-					RESULTS = {"PLUGINS": [], "SERVICES": [], "MENUS": []};
+					RESULTS = {"PLUGINS": [], "SERVICES": [], "MENUS": [], "TOOLS": []};
 					if(nodeID) {
 						SERVICE_WORKERS.forEach((node, key) => {
 							if(nodeID == key) {
+								RESULTS.TOOLS = [...RESULTS.TOOLS, ...(node.tools || [])];
 								RESULTS.PLUGINS = [...RESULTS.PLUGINS, ...node.plugins];
 								RESULTS.SERVICES = [...RESULTS.SERVICES, ...node.services.filter(a=>a!="$node")];
 								RESULTS.MENUS = [...RESULTS.MENUS, ...Object.keys(node.menus)];
@@ -398,6 +406,7 @@ module.exports = {
 						});
 					} else {
 						SERVICE_WORKERS.forEach((node, key) => {
+							RESULTS.TOOLS = [...RESULTS.TOOLS, ...(node.tools || [])];
 							RESULTS.PLUGINS = [...RESULTS.PLUGINS, ...node.plugins];
 							RESULTS.SERVICES = [...RESULTS.SERVICES, ...node.services.filter(a=>a!="$node")];
 							RESULTS.MENUS = [...RESULTS.MENUS, ...Object.keys(node.menus)];
@@ -450,6 +459,12 @@ module.exports = {
 	},
 
 	events: {
+		// A worker registered or left: plugin tools are read again (see api/controllers/mcp/registry.js)
+		"mcp.refreshTools"() {
+			if (typeof SERVER === "undefined") return;
+			require("../controllers/mcp/registry.js").loadPluginTools().catch(() => {});
+		},
+
 		"system.request_completed"(ctx) {
 			const data = ctx.params;
 			let key = `${data.method} ${normalizeRoutePath(data.path)}`;

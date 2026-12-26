@@ -65,7 +65,11 @@ Edit the `aicore` block in `config.json`. AICore is **off by default** (`"enable
 | `engines[].config` | Driver settings. Claude and OpenAI take `apikey` and `model`. LogiksAI takes `url`, `apikey`, and optionally `appid`, `guid`, `persona` and `channel`. |
 | `retry` | Per-engine retry count, backoff and timeout. |
 | `breaker` | Circuit breaker. After `failureThreshold` failures the engine is skipped for `cooldownMs`. |
-| `defaultAgent`, `intentAgentMap` | Used only by `AICORE.sendMessage`, not by `extract`. |
+| `defaultAgent`, `intentAgentMap` | Used only by `AICORE.sendMessage`, not by `extract`. An intent mapped to an agent can be picked by rules or by the model; see §9. |
+| `intentRules`, `intentDescriptions`, `intent.llm` | Your own intent patterns (`{ "billing": ["invoice"] }`), a sentence per intent that helps the model choose, and `false` to turn the model step off. |
+| `embeddings.sources` | Order (or limit) of embedding sources, from engine keys and `"tooling"`. Empty: engines in priority order, then the tooling server. |
+| `knowledge.sql` | Tables a SQL knowledge base may search, per database, each with a `tenantColumn` or `shared: true`. Empty: SQL knowledge bases are refused. |
+| `tooling.embeddingModel` | The tooling server's embedding model alias, for embeddings and local knowledge bases. |
 
 ### Notes
 

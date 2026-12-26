@@ -32,7 +32,7 @@ AICore  (api/controllers/aicore.js)   ← Tier 4
         · Personas/Agents · Agent loop · Tool calling (MCP) · Tasks · Memory
         │ engine.sendMessage
         ▼
-Engine  (Claude, OpenAI, LogiksAI implemented; Ollama not written)
+Engine  (Claude, OpenAI, LogiksAI; local models via LogiksAI)
         │ calls
         ▼
 Hosted or local LLM service
@@ -40,10 +40,10 @@ Hosted or local LLM service
 <ul>
 <li><strong>AppServer</strong> runs the classic three tiers — UI rendering (T1), business logic and the broker (T2), data/storage (T3) — and hosts the new T4.</li>
 <li><strong>AICore</strong> (Tier 4) is the agentic layer: persona/agent registries, the tool-calling agent loop, task scheduling, conversation memory, and resilience (retry/fallback/circuit breaker).</li>
-<li><strong>AIEngine</strong> (<a href="../api/controllers/aicore/engines/aiengine.js">api/controllers/aicore/engines/aiengine.js</a>) is the provider contract; concrete engines (Claude, OpenAI and LogiksAI fully implemented, Ollama not yet written) sit beside it.</li>
+<li><strong>AIEngine</strong> (<a href="../api/controllers/aicore/engines/aiengine.js">api/controllers/aicore/engines/aiengine.js</a>) is the provider contract; concrete engines (Claude, OpenAI and LogiksAI; local models are reached through LogiksAI) sit beside it.</li>
 <li><strong>Microapps</strong> consume AICore by defining personas/agents and contribute tools as ordinary broker actions; they don&#39;t rebuild the agentic stack.</li>
 </ul>
-<p>What runs today is substantial: a microapp defines a persona + agent, calls <code>AICORE.runAgent</code>/<code>sendMessage</code>, and gets a real multi-turn tool-calling loop with history, retries, and engine fallback. Background/recurring work goes through <code>AICORE.tasks</code>. Knowledge search (RAG) runs against a Vector-Gateway you deploy alongside. Still open: plugin-contributed tools and local-model (Ollama) support. <a href="09-ai-layer.html">§9 AI Layer</a> tracks exactly what&#39;s built versus what&#39;s open.</p>
+<p>What runs today is substantial: a microapp defines a persona + agent, calls <code>AICORE.runAgent</code>/<code>sendMessage</code>, and gets a real multi-turn tool-calling loop with history, retries, and engine fallback. Background/recurring work goes through <code>AICORE.tasks</code>. Knowledge search (RAG) runs against a Vector-Gateway, a local embedding store, or a table in your own database. Plugins contribute tools through <code>tools.json</code>, and an agent can run in a local worker thread. <a href="09-ai-layer.html">§9 AI Layer</a> tracks exactly what&#39;s built versus what&#39;s open.</p>
 <h3 id="distributed-by-nature">Distributed By Nature</h3>
 <p>A Logiks deployment is rarely one process. The AppServer in this repository is one node — the <strong>Gateway</strong> — and additional <strong>Worker</strong> nodes (from the <a href="https://github.com/Logiks/Logiks-Microapps-Worker-NodeJS">Logiks-Microapps-Worker-NodeJS</a> boilerplate) join the cluster over the transporter to host more microapps. Nodes discover each other automatically, share a Redis cache and a MySQL data tier, and elect singleton leaders for work that must run once, such as background jobs and migrations.</p>
 <h3 id="design-principles">Design Principles</h3>
@@ -459,10 +459,10 @@ Hosted or local LLM service
 <li><strong>Agent loop</strong> — a real multi-turn tool-use loop: call the engine, dispatch any tool calls, feed results back, repeat until done or <code>max_steps</code>.</li>
 <li><strong>Tools</strong> — sourced from the AppServer&#39;s MCP tool registry (auto-discovered broker actions), under RBAC/audit.</li>
 <li><strong>Tasks</strong> — durable background/recurring agent work, riding the platform&#39;s existing cron system for recurrence.</li>
-<li><strong>Conversation memory</strong> — episodic, cache + durable log; semantic/vector memory is served by Vector-Gateway knowledge bases.</li>
+<li><strong>Conversation memory</strong> — episodic, cache + durable log; semantic/vector memory is served by knowledge bases (Vector-Gateway, local, or SQL).</li>
 <li><strong>Resilience</strong> — retry, timeout, and a cross-node circuit breaker with engine fallback by priority.</li>
 </ul>
-<p>Below AICore is the <strong>engine layer</strong> (<code>AIEngine</code>) that adapts to providers — Claude, OpenAI and LogiksAI are fully implemented; Ollama is unwritten. Microapps consume AICore by defining personas/agents and calling <code>AICORE.sendMessage</code>/<code>runAgent</code>/<code>queueAgentRun</code>, and extend it by contributing tools (their own broker actions) rather than chaining LLM calls themselves. Full picture, including what&#39;s still open: <a href="09-ai-layer.html">§9 AI Layer</a>.</p>
+<p>Below AICore is the <strong>engine layer</strong> (<code>AIEngine</code>) that adapts to providers — Claude, OpenAI and LogiksAI are fully implemented (local models go through LogiksAI). Microapps consume AICore by defining personas/agents and calling <code>AICORE.sendMessage</code>/<code>runAgent</code>/<code>queueAgentRun</code>, and extend it by contributing tools (their own broker actions) rather than chaining LLM calls themselves. Full picture: <a href="09-ai-layer.html">§9 AI Layer</a>.</p>
 <h3 id="event-bus">Event Bus</h3>
 <p>The broker doubles as an event bus. Services emit named topics; subscribers on any node consume them. The transporter (Redis / NATS / MQTT / TCP) sets delivery semantics. Built-in topics include <code>system.request_completed</code>, <code>logs.audit</code>, and <code>logs.activity</code>. Emit with <code>ctx.emit(&quot;topic&quot;, payload)</code>. See <a href="08-event-system.html">§8 Event System</a>.</p>
 <h3 id="runtime">Runtime</h3>
@@ -517,7 +517,7 @@ Tier 4 — AI Layer             AICore — personas/agents, the tool-calling age
 <li>RBAC scopes and audit apply when AICore runs tool calls on a microapp&#39;s behalf, via <code>ctx.call(...)</code>.</li>
 <li>The existing cron/autojobs system drives recurring AI tasks — no second scheduler.</li>
 </ol>
-<p><a href="09-ai-layer.html">§9 AI Layer</a> has the full loop and exactly what&#39;s built versus still open (plugin tools, local models).</p>
+<p><a href="09-ai-layer.html">§9 AI Layer</a> has the full loop and exactly what&#39;s built.</p>
 <hr>
 <blockquote>
 <p><strong>Next:</strong> <a href="02-getting-started.html">§2 Getting Started</a> — installing, running, and building your first microapp.</p>

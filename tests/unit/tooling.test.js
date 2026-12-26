@@ -215,10 +215,10 @@ describe("TOOLING.listTools / embed / health", () => {
 		respond = () => ({ response: { status: "success", embeddings: [[0.1]], dimension: 1, model: "m" } });
 
 		await TOOLING.embed("g1", "one");
-		await TOOLING.embed("g1", ["a", "b"], { model: "bge" });
+		await TOOLING.embed("g1", ["a", "b"], { model: "bge-large" });
 
 		expect(calls[0].data).toMatchObject({ tool: "embedding", text: "one" });
-		expect(calls[1].data).toMatchObject({ tool: "embedding", texts: ["a", "b"], model: "bge" });
+		expect(calls[1].data).toMatchObject({ tool: "embedding", texts: ["a", "b"], embedding_model: "bge-large" });
 		expect((await TOOLING.embed("g1", "one")).dimension).toBe(1);
 	});
 

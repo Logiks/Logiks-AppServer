@@ -103,6 +103,14 @@
             "summarize": "",
             "sql_report": ""
         },
+        "intentRules": {},
+        "intentDescriptions": {
+            "summarize": "the user wants a long text or document condensed",
+            "sql_report": "the user wants figures or a report from the database"
+        },
+        "intent": { "llm": true },
+        "embeddings": { "sources": [] },
+        "knowledge": { "sql": {} },
         "retry": { "maxAttempts": 2, "baseDelayMs": 200, "timeoutMs": 30000 },
         "breaker": { "failureThreshold": 3, "cooldownMs": 30000 }
     },
