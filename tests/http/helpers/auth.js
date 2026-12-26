@@ -13,7 +13,16 @@ if (!process.env.TEST_USERNAME || !process.env.TEST_PASSWORD) {
 	);
 }
 
-async function login() {
+// One login per test file: the platform limits /auth/* to 10 requests a minute per IP, and a suite that logs in
+// once per test (plus the coverage run probing the other auth routes) goes over it.
+let cached = null;
+
+function login() {
+	if (!cached) cached = loginOnce().catch(err => { cached = null; throw err; });
+	return cached;
+}
+
+async function loginOnce() {
 	const client = createClient();
 	const res = await client.post("/auth/login", {
 		username: USERNAME,

@@ -3,71 +3,71 @@ openapi: 3.0.0
 info:
   title: Logiks MicroApps AppServer API
   version: 1.0.0
-  description: 'REST surface of the Logiks Microapps AppServer, reconstructed at request time from the
-    moleculer-web API Gateway''s own resolved route aliases (so it always reflects the services actually
-    registered on this node).
+  description: >-
+    REST surface of the Logiks Microapps AppServer, reconstructed at request time from the moleculer-web API
+    Gateway's own resolved route aliases (so it always reflects the services actually registered on this
+    node).
 
 
     Auth: most endpoints live under the private `/api` route and require either a Bearer JWT (`Authorization:
     Bearer <token>`), an API key (`X-API-Key` header or `api_key` query param), a time-limited token (`tkn`
-    query param), or a server-to-server token (`s2stkn` query param). Endpoints under `/auth/*`, `/webhooks/*`,
-    `/api/public/*`, and `/health` do not require authentication.
+    query param), or a server-to-server token (`s2stkn` query param). Endpoints under `/auth/*`,
+    `/webhooks/*`, `/api/public/*`, and `/health` do not require authentication.
 
 
     Note: because the private `/api` route whitelists `**`, most endpoints documented here under their
     dedicated mount (`/auth/*`, `/webhooks/*`, `/api/public/*`) are also reachable a second time under
     `/api/...`, an accidental byproduct of the wildcard whitelist. Both are listed here since both actually
-    work; prefer the dedicated mount.'
+    work; prefer the dedicated mount.
 servers:
-- url: http://localhost:9999
-  description: This node
+  - url: 'http://localhost:9999'
+    description: This node
 tags:
-- name: admin
-  description: 'Admin console: apps, control panels, node/plugin inspection, and admin-owned file/media
-    management.'
-- name: agents
-  description: 'AICore agents and personas: definitions, invocation, and session history.'
-- name: application
-  description: Application metadata, layout, navigator, pages, themes, components, and feature settings.
-- name: auth
-  description: Login, token issuance/refresh/verification, federated login, and logout. Public (no bearer
-    auth required).
-- name: data
-  description: Read-only lookup/reference data groups.
-- name: dbops
-  description: Generic CRUD-style database operations against configured data sources.
-- name: developers
-  description: 'Developer tooling: route listing/inspection and the auto-generated OpenAPI spec (dev/UAT
-    only).'
-- name: files
-  description: 'Tenant file storage: browsing, upload, preview, trash, and purge.'
-- name: me
-  description: Current authenticated user's profile, scopes, and password management.
-- name: modules
-  description: 'Microapp module resolution: components, UI assets, and module-scoped service requests.'
-- name: pages
-  description: Public, SEO-friendly page rendering.
-- name: public
-  description: 'Unauthenticated public endpoints: health checks and public file access.'
-- name: query
-  description: Stored/raw query execution and management.
-- name: sse
-  description: Server-Sent Events streaming.
-- name: system
-  description: System/worker-level controls.
-- name: tasks
-  description: 'AICore agentic tasks: repeatable/scheduled task definitions, execution, and cancellation.'
-- name: tenant
-  description: Tenant lookup.
-- name: test
-  description: Internal test endpoints.
-- name: userstates
-  description: Per-user, per-module UI/application state persistence.
-- name: utils
-  description: 'Misc utilities: rule/validation execution, payload runners, activity logging, and cache
-    inspection.'
-- name: webhooks
-  description: Inbound webhook receivers.
+  - name: admin
+    description: 'Admin console: apps, control panels, node/plugin inspection, and admin-owned file/media management.'
+  - name: agents
+    description: 'AICore agents and personas: definitions, invocation, and session history.'
+  - name: application
+    description: 'Application metadata, layout, navigator, pages, themes, components, and feature settings.'
+  - name: auth
+    description: >-
+      Login, token issuance/refresh/verification, federated login, and logout. Public (no bearer auth
+      required).
+  - name: data
+    description: Read-only lookup/reference data groups.
+  - name: dbops
+    description: Generic CRUD-style database operations against configured data sources.
+  - name: developers
+    description: 'Developer tooling: route listing/inspection and the auto-generated OpenAPI spec (dev/UAT only).'
+  - name: files
+    description: 'Tenant file storage: browsing, upload, preview, trash, and purge.'
+  - name: knowledge
+  - name: me
+    description: 'Current authenticated user''s profile, scopes, and password management.'
+  - name: modules
+    description: 'Microapp module resolution: components, UI assets, and module-scoped service requests.'
+  - name: pages
+    description: 'Public, SEO-friendly page rendering.'
+  - name: public
+    description: 'Unauthenticated public endpoints: health checks and public file access.'
+  - name: query
+    description: Stored/raw query execution and management.
+  - name: sse
+    description: Server-Sent Events streaming.
+  - name: system
+    description: System/worker-level controls.
+  - name: tasks
+    description: 'AICore agentic tasks: repeatable/scheduled task definitions, execution, and cancellation.'
+  - name: tenant
+    description: Tenant lookup.
+  - name: test
+    description: Internal test endpoints.
+  - name: userstates
+    description: 'Per-user, per-module UI/application state persistence.'
+  - name: utils
+    description: 'Misc utilities: rule/validation execution, payload runners, activity logging, and cache inspection.'
+  - name: webhooks
+    description: Inbound webhook receivers.
 components:
   securitySchemes:
     BearerAuth:
@@ -75,2310 +75,10 @@ components:
       scheme: bearer
       bearerFormat: JWT
 paths:
-  /api/public/developers/swagger/openapi.json:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: Get OpenAPI (Swagger) specification in JSON format
-      operationId: developers.swagger.spec
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/developers/swagger/openapi.json:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: Get OpenAPI (Swagger) specification in JSON format
-      operationId: developers.swagger.spec
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/system/system/switch-color:
-    post:
-      tags:
-      - system
-      parameters: []
-      summary: system.switchActiveColor
-      operationId: system.switchActiveColor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                color:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/public/developers/routes/{name}:
-    get:
-      tags:
-      - developers
-      parameters:
-      - name: name
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: Get detail of a specific API route
-      operationId: developers.fetchRoute
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/developers/routes/{name}:
-    get:
-      tags:
-      - developers
-      parameters:
-      - name: name
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: Get detail of a specific API route
-      operationId: developers.fetchRoute
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/agents:
-    get:
-      tags:
-      - agents
-      parameters: []
-      summary: agents.listAgents
-      operationId: agents.listAgents
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/personas:
-    get:
-      tags:
-      - agents
-      parameters: []
-      summary: agents.listPersonas
-      operationId: agents.listPersonas
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/agents/{agentCode}:
-    delete:
-      tags:
-      - agents
-      parameters:
-      - name: agentCode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.removeAgent
-      operationId: agents.removeAgent
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-    post:
-      tags:
-      - agents
-      parameters:
-      - name: agentCode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.upsertAgent
-      operationId: agents.upsertAgent
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/personas/{personaCode}:
-    delete:
-      tags:
-      - agents
-      parameters:
-      - name: personaCode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.removePersona
-      operationId: agents.removePersona
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-    post:
-      tags:
-      - agents
-      parameters:
-      - name: personaCode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.upsertPersona
-      operationId: agents.upsertPersona
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/agents/{agentCode}/run:
-    post:
-      tags:
-      - agents
-      parameters:
-      - name: agentCode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.runAgent
-      operationId: agents.runAgent
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/sessions/{sessId}:
-    get:
-      tags:
-      - agents
-      parameters:
-      - name: sessId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: agents.sessionHistory
-      operationId: agents.sessionHistory
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/appvers:
-    get:
-      tags:
-      - application
-      parameters: []
-      summary: application.appVers
-      operationId: application.appVers
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                packageid:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/component/{compid}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: compid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.component
-      operationId: application.component
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api:
-    get:
-      tags:
-      - application
-      parameters: []
-      summary: application.fetch
-      operationId: application.fetch
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/layout/{layoutid}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: layoutid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.layout
-      operationId: application.layout
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/theme/{themeid}/media/{filename}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: themeid
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: filename
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.media
-      operationId: application.media
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/navigator/{navid}/{deviceType}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: navid
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: deviceType
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.navigator
-      operationId: application.navigator
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/page/{pageid}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: pageid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.page
-      operationId: application.page
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/settings:
-    post:
-      tags:
-      - application
-      parameters: []
-      summary: application.settings
-      operationId: application.settings
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/feature_flags:
-    post:
-      tags:
-      - application
-      parameters: []
-      summary: application.feature_flags
-      operationId: application.feature_flags
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/settings/save:
-    post:
-      tags:
-      - application
-      parameters: []
-      summary: application.settings_save
-      operationId: application.settings_save
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-                module_name:
-                  type: string
-                setting_name:
-                  type: string
-                setting_value:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/template/{templatecode}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: templatecode
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.template
-      operationId: application.template
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/theme/{themeid}:
-    get:
-      tags:
-      - application
-      parameters:
-      - name: themeid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: application.theme
-      operationId: application.theme
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/applink/{hashid}:
-    get:
-      tags:
-      - auth
-      parameters:
-      - name: hashid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: auth.applink
-      operationId: auth.applink
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/authlink:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.authlink
-      operationId: auth.authlink
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                loginId:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/federated-login/{uuid}:
-    get:
-      tags:
-      - auth
-      parameters:
-      - name: uuid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: auth.federatedLoginGet
-      operationId: auth.federatedLoginGet
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-    post:
-      tags:
-      - auth
-      parameters:
-      - name: uuid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: auth.federatedLoginPost
-      operationId: auth.federatedLoginPost
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/fedtoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.doTokenLogin
-      operationId: auth.doTokenLogin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                retoken:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/fedtoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.doTokenLogin
-      operationId: auth.doTokenLogin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                retoken:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/generateToken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.generateToken
-      operationId: auth.generateToken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                encrypt:
-                  type: string
-                user:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/generateToken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.generateToken
-      operationId: auth.generateToken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                encrypt:
-                  type: string
-                user:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/login:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.login
-      operationId: auth.login
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                username:
-                  type: string
-                password:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/login:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.login
-      operationId: auth.login
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                username:
-                  type: string
-                password:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/logout:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.logout
-      operationId: auth.logout
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
-                accessToken:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/logout:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.logout
-      operationId: auth.logout
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
-                accessToken:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/logout-all:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.logoutAll
-      operationId: auth.logoutAll
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/logout-all:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.logoutAll
-      operationId: auth.logoutAll
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/refresh:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.refresh
-      operationId: auth.refresh
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/refresh:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.refresh
-      operationId: auth.refresh
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refreshToken:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/s2stoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.s2stoken
-      operationId: auth.s2stoken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                appid:
-                  type: string
-                appkey:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/s2stoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.s2stoken
-      operationId: auth.s2stoken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                appid:
-                  type: string
-                appkey:
-                  type: string
-                deviceid:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/tltoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.tltoken
-      operationId: auth.tltoken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/tltoken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.tltoken
-      operationId: auth.tltoken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/verify-otp:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.verifyOtp
-      operationId: auth.verifyOtp
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                identifier:
-                  type: string
-                otp:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/verify-otp:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.verifyOtp
-      operationId: auth.verifyOtp
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                identifier:
-                  type: string
-                otp:
-                  type: string
-                deviceType:
-                  type: string
-                geolocation:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/auth/verifyToken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.verifyToken
-      operationId: auth.verifyToken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                appid:
-                  type: string
-                token:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /auth/verifyToken:
-    post:
-      tags:
-      - auth
-      parameters: []
-      summary: auth.verifyToken
-      operationId: auth.verifyToken
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                appid:
-                  type: string
-                token:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/data/{groupid}:
-    get:
-      tags:
-      - data
-      parameters:
-      - name: groupid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: data.fetch
-      operationId: data.fetch
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/data/bulk:
-    post:
-      tags:
-      - data
-      parameters: []
-      summary: data.fetchBulk
-      operationId: data.fetchBulk
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                groupids:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/data/fetch:
-    post:
-      tags:
-      - data
-      parameters: []
-      summary: data.fetchFiltered
-      operationId: data.fetchFiltered
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                groupid:
-                  type: string
-                filter:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/approve:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.workflowApprove
-      operationId: dbops.workflowApprove
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                filter:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/bulk:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.bulk
-      operationId: dbops.bulk
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                fields:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/create:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.create
-      operationId: dbops.create
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                fields:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/delete:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.delete
-      operationId: dbops.delete
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                filter:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/fetch:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.fetchSingle
-      operationId: dbops.fetchSingle
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/reject:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.workflowReject
-      operationId: dbops.workflowReject
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                filter:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/save:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.save
-      operationId: dbops.save
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                operation:
-                  type: string
-                source:
-                  type: string
-                fields:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/update:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.update
-      operationId: dbops.update
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                fields:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops/validate:
-    post:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.workflowValidate
-      operationId: dbops.workflowValidate
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                refid:
-                  type: string
-                filter:
-                  type: string
-                datahash:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/public/developers/routes:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: List all available API routes with params & metadata
-      operationId: developers.listRoutes
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                allAPI:
-                  type: string
-                allServices:
-                  type: string
-                search:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/developers/routes:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: List all available API routes with params & metadata
-      operationId: developers.listRoutes
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                allAPI:
-                  type: string
-                allServices:
-                  type: string
-                search:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/public/developers/routes.json:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: List all available API routes with params & metadata as JSON format
-      operationId: developers.listRoutesJSON
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                allAPI:
-                  type: string
-                allServices:
-                  type: string
-                search:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/developers/routes.json:
-    get:
-      tags:
-      - developers
-      parameters: []
-      summary: List all available API routes with params & metadata as JSON format
-      operationId: developers.listRoutesJSON
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                allAPI:
-                  type: string
-                allServices:
-                  type: string
-                search:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/delete:
-    post:
-      tags:
-      - files
-      parameters: []
-      summary: files.delete
-      operationId: files.delete
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                fileId:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files:
-    get:
-      tags:
-      - files
-      parameters: []
-      summary: files.files
-      operationId: files.files
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                folder:
-                  type: string
-                searchTerm:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/preview/{fileid}:
-    get:
-      tags:
-      - files
-      parameters:
-      - name: fileid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: files.filesPreview
-      operationId: files.filesPreview
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/fileTree:
-    get:
-      tags:
-      - files
-      parameters: []
-      summary: files.fileTree
-      operationId: files.fileTree
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                folder:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/purge:
-    delete:
-      tags:
-      - files
-      parameters: []
-      summary: files.purge
-      operationId: files.purge
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/trash:
-    post:
-      tags:
-      - files
-      parameters: []
-      summary: files.trash
-      operationId: files.trash
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                filters:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/upload:
-    post:
-      tags:
-      - files
-      parameters: []
-      summary: files.upload
-      operationId: files.upload
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/files/uploadbulk:
-    post:
-      tags:
-      - files
-      parameters: []
-      summary: files.uploadBulk
-      operationId: files.uploadBulk
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/me:
-    get:
-      tags:
-      - me
-      parameters: []
-      summary: me.myInfo
-      operationId: me.myInfo
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/scopes:
-    get:
-      tags:
-      - me
-      parameters: []
-      summary: me.myScope
-      operationId: me.myScope
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/me/updatepass:
-    post:
-      tags:
-      - me
-      parameters: []
-      summary: me.passwordUpdate
-      operationId: me.passwordUpdate
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                oldPassword:
-                  type: string
-                newPassword:
-                  type: string
-                passwordType:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/me/reloadPolicies:
-    post:
-      tags:
-      - me
-      parameters: []
-      summary: me.reloadPolicies
-      operationId: me.reloadPolicies
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/modules/{module}/component/{item}:
-    get:
-      tags:
-      - modules
-      parameters:
-      - name: module
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: item
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: modules.fetchComponent
-      operationId: modules.fetchComponent
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/modules/{module}/{item}/{operation}/{refid}:
-    get:
-      tags:
-      - modules
-      parameters:
-      - name: module
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: item
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: operation
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: refid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: modules.fetchModule
-      operationId: modules.fetchModule
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/requests/{moduleId}/{actionId}:
-    post:
-      tags:
-      - modules
-      parameters:
-      - name: moduleId
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: actionId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: modules.fetchService
-      operationId: modules.fetchService
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/ui/{module}/{asset1}/{asset2}:
-    get:
-      tags:
-      - modules
-      parameters:
-      - name: module
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: asset1
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: asset2
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: modules.fetchUI
-      operationId: modules.fetchUI
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/public/files/{fileUri}:
-    get:
-      tags:
-      - public
-      parameters:
-      - name: fileUri
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: public.file
-      operationId: public.file
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                fileUri:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /health:
-    get:
-      tags:
-      - public
-      parameters: []
-      summary: public.health
-      operationId: public.health
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/ping:
-    get:
-      tags:
-      - public
-      parameters: []
-      summary: public.ping
-      operationId: public.ping
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/query/raw:
-    post:
-      tags:
-      - query
-      parameters: []
-      summary: query.queryRaw
-      operationId: query.queryRaw
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                query:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/query/run:
-    post:
-      tags:
-      - query
-      parameters: []
-      summary: query.runQuery
-      operationId: query.runQuery
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                queryid:
-                  type: string
-                filter:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/query/save:
-    post:
-      tags:
-      - query
-      parameters: []
-      summary: query.storeQuery
-      operationId: query.storeQuery
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                query:
-                  type: string
-                srcid:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/query/view:
-    post:
-      tags:
-      - query
-      parameters: []
-      summary: query.viewQuery
-      operationId: query.viewQuery
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                queryid:
-                  type: string
-                filter:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/tasks/{taskId}/cancel:
-    post:
-      tags:
-      - tasks
-      parameters:
-      - name: taskId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: tasks.cancelTask
-      operationId: tasks.cancelTask
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/tasks:
-    post:
-      tags:
-      - tasks
-      parameters: []
-      summary: tasks.createTask
-      operationId: tasks.createTask
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-    get:
-      tags:
-      - tasks
-      parameters: []
-      summary: tasks.listTasks
-      operationId: tasks.listTasks
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /ai/tasks/{taskId}:
-    get:
-      tags:
-      - tasks
-      parameters:
-      - name: taskId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: tasks.getTask
-      operationId: tasks.getTask
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/tenant:
-    post:
-      tags:
-      - tenant
-      parameters: []
-      summary: tenant.fetch
-      operationId: tenant.fetch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                guid:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/test/t2:
-    post:
-      tags:
-      - test
-      parameters: []
-      summary: test.test2
-      operationId: test.test2
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/test/t3:
-    post:
-      tags:
-      - test
-      parameters: []
-      summary: test.test3
-      operationId: test.test3
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                pluginid:
-                  type: string
-                module:
-                  type: string
-                file:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/userstates/reset:
-    post:
-      tags:
-      - userstates
-      parameters: []
-      summary: userstates.reset
-      operationId: userstates.reset
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/userstates/save:
-    post:
-      tags:
-      - userstates
-      parameters: []
-      summary: userstates.save
-      operationId: userstates.save
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-                state:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/cacheMap/clear/{cacheId}:
-    get:
-      tags:
-      - utils
-      parameters:
-      - name: cacheId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.clearCache
-      operationId: utils.clearCache
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/ctrlcenter/{module}/{ctrlId}:
-    get:
-      tags:
-      - utils
-      parameters:
-      - name: module
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: ctrlId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.ctrlcenterGet
-      operationId: utils.ctrlcenterGet
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/domrules/{ruleId}:
-    get:
-      tags:
-      - utils
-      parameters:
-      - name: ruleId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.getDOMRule
-      operationId: utils.getDOMRule
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/cacheMap:
-    get:
-      tags:
-      - utils
-      parameters: []
-      summary: utils.listCacheKey
-      operationId: utils.listCacheKey
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/log:
-    post:
-      tags:
-      - utils
-      parameters: []
-      summary: utils.logActivity
-      operationId: utils.logActivity
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                logId:
-                  type: string
-                payload:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/run/{payloadId}:
-    post:
-      tags:
-      - utils
-      parameters:
-      - name: payloadId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.runPayload
-      operationId: utils.runPayload
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                cmd:
-                  type: string
-                data:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/rules/{ruleId}:
-    post:
-      tags:
-      - utils
-      parameters:
-      - name: ruleId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.runRule
-      operationId: utils.runRule
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                fields:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/validate/{ruleId}:
-    post:
-      tags:
-      - utils
-      parameters:
-      - name: ruleId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: utils.runValidation
-      operationId: utils.runValidation
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                fields:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /webhooks/{webhookid}:
-    post:
-      tags:
-      - webhooks
-      parameters:
-      - name: webhookid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: webhooks.runWebhook
-      operationId: webhooks.runWebhook
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-    get:
-      tags:
-      - webhooks
-      parameters:
-      - name: webhookid
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: webhooks.runWebhook1
-      operationId: webhooks.runWebhook1
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /pages/*path:
-    get:
-      tags:
-      - pages
-      parameters: []
-      summary: pages.render
-      operationId: pages.render
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/data:
-    get:
-      tags:
-      - data
-      parameters: []
-      summary: data.listGroups
-      operationId: data.listGroups
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/dbops:
-    get:
-      tags:
-      - dbops
-      parameters: []
-      summary: dbops.start
-      operationId: dbops.start
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/query:
-    post:
-      tags:
-      - query
-      parameters: []
-      summary: query.query
-      operationId: query.query
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                query:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/test:
-    post:
-      tags:
-      - test
-      parameters: []
-      summary: test.test1
-      operationId: test.test1
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/userstates:
-    post:
-      tags:
-      - userstates
-      parameters: []
-      summary: userstates.fetch
-      operationId: userstates.fetch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                module:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/events/{eventId}:
-    get:
-      tags:
-      - sse
-      parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
-      summary: sse.recieveEvents
-      operationId: sse.recieveEvents
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
   /api/admin/apps/domains/add:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.addDomain
       operationId: admin.apps.addDomain
@@ -2399,11 +99,32 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/apps/domains/remove:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.apps.removeDomain
+      operationId: admin.apps.removeDomain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                host:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/apps/domains/update:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.updateDomain
       operationId: admin.apps.updateDomain
@@ -2424,32 +145,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/apps/domains/remove:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.apps.removeDomain
-      operationId: admin.apps.removeDomain
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                host:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/jobs/control:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.jobControl
       operationId: admin.nodes.jobControl
@@ -2470,11 +170,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/jobs/get:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.job
       operationId: admin.nodes.job
@@ -2493,11 +193,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/jobs/start:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.jobStart
       operationId: admin.nodes.jobStart
@@ -2522,11 +222,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/tasks/control:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.taskControl
       operationId: admin.nodes.taskControl
@@ -2547,11 +247,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/tasks/get:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.task
       operationId: admin.nodes.task
@@ -2570,11 +270,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/tasks/schedule:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.taskSchedule
       operationId: admin.nodes.taskSchedule
@@ -2609,11 +309,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/tasks/unschedule:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.taskUnschedule
       operationId: admin.nodes.taskUnschedule
@@ -2632,11 +332,90 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/plugins/blacklist/add:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.blacklist.add
+      operationId: admin.plugins.blacklist.add
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plugin:
+                  type: string
+                reason:
+                  type: string
+                ttlSec:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/blacklist/check:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.blacklist.check
+      operationId: admin.plugins.blacklist.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/blacklist/list:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.blacklist.list
+      operationId: admin.plugins.blacklist.list
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/blacklist/remove:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.blacklist.remove
+      operationId: admin.plugins.blacklist.remove
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/plugins/file/delete:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.deleteFile
       operationId: admin.plugins.deleteFile
@@ -2657,11 +436,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/file/revert:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.revertFile
       operationId: admin.plugins.revertFile
@@ -2684,17 +463,196 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/nodes/info/{nodeId}:
+        - BearerAuth: []
+  /api/admin/plugins/install/chunk:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.install.chunk
+      operationId: admin.plugins.install.chunk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                uploadId:
+                  type: string
+                index:
+                  type: number
+                total:
+                  type: number
+                filename:
+                  type: string
+                data:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/install/records:
     get:
       tags:
-      - admin
-      parameters:
-      - name: nodeId
-        in: path
+        - admin
+      parameters: []
+      summary: admin.plugins.install.records
+      operationId: admin.plugins.install.records
+      requestBody:
         required: true
-        schema:
-          type: string
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/install/rollback:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.install.rollback
+      operationId: admin.plugins.install.rollback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/install/transfer:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.install.transfer
+      operationId: admin.plugins.install.transfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                to:
+                  type: array
+                plugin:
+                  type: string
+                source:
+                  type: enum
+                deleted:
+                  type: string
+                mode:
+                  type: enum
+                name:
+                  type: string
+                replace:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/updates/apply:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.updates.apply
+      operationId: admin.plugins.updates.apply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/updates/check:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.updates.check
+      operationId: admin.plugins.updates.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/updates/rollback:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.updates.rollback
+      operationId: admin.plugins.updates.rollback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+                commit:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/admin/nodes/info/{nodeId}':
+    get:
+      tags:
+        - admin
+      parameters:
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
       summary: admin.nodes.info
       operationId: admin.nodes.info
       requestBody:
@@ -2710,11 +668,38 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/alerts/rules:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.alerts.rules
+      operationId: admin.alerts.rules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metric:
+                  type: enum
+                threshold:
+                  type: number
+                enabled:
+                  type: boolean
+                severity:
+                  type: enum
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/apps/create:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.create
       operationId: admin.apps.create
@@ -2735,11 +720,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/delete:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.delete
       operationId: admin.apps.delete
@@ -2758,11 +743,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/deleted:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.deleted
       operationId: admin.apps.deleted
@@ -2779,11 +764,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/domains:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.domains
       operationId: admin.apps.domains
@@ -2800,11 +785,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/info:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.info
       operationId: admin.apps.info
@@ -2823,11 +808,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/register:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.register
       operationId: admin.apps.register
@@ -2848,11 +833,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/restore:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.restore
       operationId: admin.apps.restore
@@ -2873,11 +858,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/apps/unregister:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.apps.unregister
       operationId: admin.apps.unregister
@@ -2896,11 +881,104 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/audit/verify:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.audit.verify
+      operationId: admin.audit.verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: enum
+                appid:
+                  type: string
+                nature:
+                  type: string
+                entity:
+                  type: string
+                entityId:
+                  type: string
+                user:
+                  type: string
+                since:
+                  type: string
+                until:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/cache/flush:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.cache.flush
+      operationId: admin.cache.flush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prefix:
+                  type: string
+                force:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/cache/status:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.cache.status
+      operationId: admin.cache.status
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/config/update:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.config.update
+      operationId: admin.config.update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  type: enum
+                value:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/dev/logs:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.dev.logs
       operationId: admin.dev.logs
@@ -2921,11 +999,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/dev/queries:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.dev.queries
       operationId: admin.dev.queries
@@ -2944,11 +1022,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/dev/validate:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.dev.validate
       operationId: admin.dev.validate
@@ -2969,11 +1047,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/events/log:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.events.log
       operationId: admin.events.log
@@ -3006,11 +1084,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/events/purge:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.events.purge
       operationId: admin.events.purge
@@ -3027,11 +1105,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/events/summary:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.events.summary
       operationId: admin.events.summary
@@ -3048,11 +1126,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/content:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.getFile
       operationId: admin.files.getFile
@@ -3077,11 +1155,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/delete:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.deleteFile
       operationId: admin.files.deleteFile
@@ -3104,11 +1182,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/revert:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.revertFile
       operationId: admin.files.revertFile
@@ -3133,11 +1211,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/sync:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.syncFiles
       operationId: admin.files.syncFiles
@@ -3164,10 +1242,10 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.syncStatus
       operationId: admin.files.syncStatus
@@ -3175,11 +1253,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/upload:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.putFile
       operationId: admin.files.putFile
@@ -3206,11 +1284,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/files/versions:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.files.versions
       operationId: admin.files.versions
@@ -3233,11 +1311,92 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/loginLocks/unlock:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.unlockLogin
+      operationId: admin.unlockLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                appid:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/logs/errors:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.logs.errors
+      operationId: admin.logs.errors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/logs/files:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.logs.files
+      operationId: admin.logs.files
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/logs/read:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.logs.read
+      operationId: admin.logs.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                lines:
+                  type: number
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/media/delete:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.media.delete
       operationId: admin.media.delete
@@ -3256,11 +1415,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/media/preview:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.media.preview
       operationId: admin.media.preview
@@ -3279,11 +1438,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/media/upload:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.media.upload
       operationId: admin.media.upload
@@ -3308,11 +1467,34 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/network/requests:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.network.requests
+      operationId: admin.network.requests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit:
+                  type: number
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/nodes/events:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.events
       operationId: admin.nodes.events
@@ -3320,11 +1502,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/jobs:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.jobs
       operationId: admin.nodes.jobs
@@ -3347,11 +1529,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/restart:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.restart
       operationId: admin.nodes.restart
@@ -3368,11 +1550,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/restartStatus:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.restartStatus
       operationId: admin.nodes.restartStatus
@@ -3380,11 +1562,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/rollingRestart:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.rollingRestart
       operationId: admin.nodes.rollingRestart
@@ -3401,11 +1583,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/services:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.services
       operationId: admin.nodes.services
@@ -3413,11 +1595,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/nodes/tasks:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.nodes.tasks
       operationId: admin.nodes.tasks
@@ -3436,11 +1618,32 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/plugins/catalog:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.catalog
+      operationId: admin.plugins.catalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/plugins/copy:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.copy
       operationId: admin.plugins.copy
@@ -3461,11 +1664,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/delete:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.delete
       operationId: admin.plugins.delete
@@ -3484,11 +1687,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/deleted:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.deleted
       operationId: admin.plugins.deleted
@@ -3505,11 +1708,57 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/plugins/disable:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.disable
+      operationId: admin.plugins.disable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins/enable:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.enable
+      operationId: admin.plugins.enable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                plugin:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/plugins/file:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.getFile
       operationId: admin.plugins.getFile
@@ -3532,10 +1781,10 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.putFile
       operationId: admin.plugins.putFile
@@ -3560,11 +1809,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/files:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.files
       operationId: admin.plugins.files
@@ -3583,11 +1832,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/info:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.info
       operationId: admin.plugins.info
@@ -3606,11 +1855,46 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/plugins/install:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.install.install
+      operationId: admin.plugins.install.install
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source:
+                  type: enum
+                nodeId:
+                  type: string
+                nodeIds:
+                  type: array
+                url:
+                  type: string
+                ref:
+                  type: string
+                uploadId:
+                  type: string
+                name:
+                  type: string
+                replace:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/plugins/move:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.move
       operationId: admin.plugins.move
@@ -3631,11 +1915,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/restore:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.restore
       operationId: admin.plugins.restore
@@ -3656,11 +1940,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/tables:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.tables
       operationId: admin.plugins.tables
@@ -3679,11 +1963,11 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/plugins/versions:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.plugins.versions
       operationId: admin.plugins.versions
@@ -3704,47 +1988,14 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/apps:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.apps.list
-      operationId: admin.apps.list
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/buildPolicy:
+        - BearerAuth: []
+  /api/admin/pm2/control:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
-      summary: admin.buildPolicy
-      operationId: admin.buildPolicy
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/files:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.files.tree
-      operationId: admin.files.tree
+      summary: admin.pm2.control
+      operationId: admin.pm2.control
       requestBody:
         required: true
         content:
@@ -3754,268 +2005,21 @@ paths:
               properties:
                 nodeId:
                   type: string
-                area:
+                name:
+                  type: string
+                action:
                   type: enum
-                app:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/media:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.media.list
-      operationId: admin.media.list
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                folder:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/nodes:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.nodes.list
-      operationId: admin.nodes.list
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                type:
-                  type: enum
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/overview:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.overview
-      operationId: admin.overview
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/stats:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.stats
-      operationId: admin.stats
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.list
-      operationId: admin.plugins.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.info
-      operationId: admin.info
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/stats/history:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.statsHistory
-      operationId: admin.statsHistory
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/routes:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: sort
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.routes
-      operationId: admin.routes
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/health:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.health
-      operationId: admin.health
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/alerts:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.alerts.list
-      operationId: admin.alerts.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/alerts/rules:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.alerts.rules
-      operationId: admin.alerts.rules
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                metric:
-                  type: string
-                threshold:
+                instances:
                   type: number
-                enabled:
-                  type: boolean
-                severity:
-                  type: string
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/cache/status:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.cache.status
-      operationId: admin.cache.status
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/cache/flush:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.cache.flush
-      operationId: admin.cache.flush
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                prefix:
-                  type: string
-                force:
-                  type: boolean
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/sessions:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: tenantId
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: userId
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.sessions.list
-      operationId: admin.sessions.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/sessions/revoke:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.sessions.revoke
       operationId: admin.sessions.revoke
@@ -4032,26 +2036,14 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/config:
+        - BearerAuth: []
+  /api/admin/stats/history:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
-      summary: admin.config.get
-      operationId: admin.config.get
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/config/update:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.config.update
-      operationId: admin.config.update
+      summary: admin.statsHistory
+      operationId: admin.statsHistory
       requestBody:
         required: true
         content:
@@ -4059,168 +2051,17 @@ paths:
             schema:
               type: object
               properties:
-                key:
-                  type: string
-                value: {}
+                limit:
+                  type: number
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/audit:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: type
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: appid
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: nature
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: entity
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: entityId
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: user
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: since
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: until
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      - name: offset
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.audit.list
-      operationId: admin.audit.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/audit/verify:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: type
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: appid
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: nature
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: entity
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: entityId
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: user
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: since
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: until
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.audit.verify
-      operationId: admin.audit.verify
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/dashboard:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.dashboard.get
-      operationId: admin.dashboard.get
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/system:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.system.info
-      operationId: admin.system.info
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/system/packages:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.system.packages
-      operationId: admin.system.packages
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/system/database:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.system.database
       operationId: admin.system.database
@@ -4228,162 +2069,23 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/logs/files:
+        - BearerAuth: []
+  /api/admin/system/packages:
     get:
       tags:
-      - admin
+        - admin
       parameters: []
-      summary: admin.logs.files
-      operationId: admin.logs.files
+      summary: admin.system.packages
+      operationId: admin.system.packages
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/logs/read:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: name
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: lines
-        in: query
-        required: false
-        schema:
-          type: number
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.logs.read
-      operationId: admin.logs.read
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/logs/errors:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.logs.errors
-      operationId: admin.logs.errors
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/pm2:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.pm2.list
-      operationId: admin.pm2.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/pm2/control:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.pm2.control
-      operationId: admin.pm2.control
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                name:
-                  type: string
-                action:
-                  type: string
-                instances:
-                  type: number
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/network:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.network.overview
-      operationId: admin.network.overview
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/network/requests:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.network.requests
-      operationId: admin.network.requests
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/thirdparty:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.thirdparty.list
-      operationId: admin.thirdparty.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/thirdparty/add:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.thirdparty.add
       operationId: admin.thirdparty.add
@@ -4400,19 +2102,82 @@ paths:
                   type: string
                 tags:
                   type: array
-                  items:
-                    type: string
                 timeoutMs:
                   type: number
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/thirdparty/check:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.thirdparty.check
+      operationId: admin.thirdparty.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/thirdparty/history:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.thirdparty.history
+      operationId: admin.thirdparty.history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                limit:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/thirdparty/remove:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.thirdparty.remove
+      operationId: admin.thirdparty.remove
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/thirdparty/update:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.thirdparty.update
       operationId: admin.thirdparty.update
@@ -4431,493 +2196,17 @@ paths:
                   type: string
                 tags:
                   type: array
-                  items:
-                    type: string
                 timeoutMs:
                   type: number
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/thirdparty/remove:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.thirdparty.remove
-      operationId: admin.thirdparty.remove
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/thirdparty/check:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.thirdparty.check
-      operationId: admin.thirdparty.check
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/thirdparty/history:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: id
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: number
-      summary: admin.thirdparty.history
-      operationId: admin.thirdparty.history
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/catalog:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: nodeId
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.plugins.catalog
-      operationId: admin.plugins.catalog
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/enable:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.enable
-      operationId: admin.plugins.enable
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/disable:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.disable
-      operationId: admin.plugins.disable
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/install:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.install.install
-      operationId: admin.plugins.install.install
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                source:
-                  type: string
-                nodeId:
-                  type: string
-                nodeIds:
-                  type: array
-                  items:
-                    type: string
-                url:
-                  type: string
-                ref:
-                  type: string
-                uploadId:
-                  type: string
-                name:
-                  type: string
-                replace:
-                  type: boolean
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/install/chunk:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.install.chunk
-      operationId: admin.plugins.install.chunk
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                uploadId:
-                  type: string
-                index:
-                  type: number
-                total:
-                  type: number
-                filename:
-                  type: string
-                data:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/install/records:
-    get:
-      tags:
-      - admin
-      parameters:
-      - name: nodeId
-        in: query
-        required: false
-        schema:
-          type: string
-      summary: admin.plugins.install.records
-      operationId: admin.plugins.install.records
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/install/rollback:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.install.rollback
-      operationId: admin.plugins.install.rollback
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/install/transfer:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.install.transfer
-      operationId: admin.plugins.install.transfer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                from:
-                  type: string
-                to:
-                  type: array
-                  items:
-                    type: string
-                plugin:
-                  type: string
-                source:
-                  type: string
-                deleted:
-                  type: string
-                mode:
-                  type: string
-                name:
-                  type: string
-                replace:
-                  type: boolean
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/updates/check:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.updates.check
-      operationId: admin.plugins.updates.check
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/updates/apply:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.updates.apply
-      operationId: admin.plugins.updates.apply
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/updates/rollback:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.plugins.updates.rollback
-      operationId: admin.plugins.updates.rollback
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-                plugin:
-                  type: string
-                commit:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/blacklist/list:
-    get:
-      tags:
-      - admin
-      summary: admin.plugins.blacklist.list
-      description: 'Plugins that gateways currently refuse requests for, with reason, who, when and expiry.'
-      operationId: admin.plugins.blacklist.list
-      parameters: []
-      responses:
-        '200':
-          description: Success
-        '403':
-          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/blacklist/check:
-    get:
-      tags:
-      - admin
-      summary: admin.plugins.blacklist.check
-      description: Whether one plugin is blacklisted.
-      operationId: admin.plugins.blacklist.check
-      parameters:
-      - name: plugin
-        in: query
-        required: true
-        schema:
-          type: string
-        description: 'Plugin id (its folder and service name)'
-      responses:
-        '200':
-          description: Success
-        '403':
-          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/blacklist/add:
-    post:
-      tags:
-      - admin
-      summary: admin.plugins.blacklist.add
-      description: 'Refuse requests to a plugin on every gateway (503 PLUGIN_BLOCKED). Redis-backed, no restart. Platform services cannot be listed.'
-      operationId: admin.plugins.blacklist.add
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plugin:
-                  type: string
-                reason:
-                  type: string
-                  maxLength: 300
-                ttlSec:
-                  type: integer
-                  minimum: 0
-                  maximum: 31536000
-                  description: Seconds until the entry ends by itself; omit or 0 for no end
-              required:
-              - plugin
-      responses:
-        '200':
-          description: Success
-        '403':
-          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
-        '400':
-          description: INVALID_PLUGIN or PLUGIN_RESERVED
-      security:
-      - BearerAuth: []
-  /api/admin/plugins/blacklist/remove:
-    post:
-      tags:
-      - admin
-      summary: admin.plugins.blacklist.remove
-      description: Let a plugin receive requests again.
-      operationId: admin.plugins.blacklist.remove
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plugin:
-                  type: string
-              required:
-              - plugin
-      responses:
-        '200':
-          description: Success
-        '403':
-          description: 'Platform admin only (FORBIDDEN_PLATFORM_ADMIN_ONLY)'
-        '404':
-          description: PLUGIN_NOT_BLACKLISTED
-      security:
-      - BearerAuth: []
-  /api/admin/update:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.update.list
-      operationId: admin.update.list
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
-  /api/admin/update/check:
-    post:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.update.check
-      operationId: admin.update.check
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nodeId:
-                  type: string
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/update/apply:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.update.apply
       operationId: admin.update.apply
@@ -4936,11 +2225,32 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/update/check:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.update.check
+      operationId: admin.update.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/update/rollback:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.update.rollback
       operationId: admin.update.rollback
@@ -4961,40 +2271,44 @@ paths:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/workerconfig:
-    get:
-      tags:
-      - admin
-      parameters: []
-      summary: admin.workerconfig.get
-      operationId: admin.workerconfig.get
-      responses:
-        '200':
-          description: Success
-      security:
-      - BearerAuth: []
+        - BearerAuth: []
   /api/admin/workerconfig/effective:
     get:
       tags:
-      - admin
-      parameters:
-      - name: nodeKey
-        in: query
-        required: false
-        schema:
-          type: string
+        - admin
+      parameters: []
       summary: admin.workerconfig.effective
       operationId: admin.workerconfig.effective
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeKey:
+                  type: string
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/admin/workerconfig/schema:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.workerconfig.schema
+      operationId: admin.workerconfig.schema
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
   /api/admin/workerconfig/set:
     post:
       tags:
-      - admin
+        - admin
       parameters: []
       summary: admin.workerconfig.set
       operationId: admin.workerconfig.set
@@ -5006,29 +2320,2951 @@ paths:
               type: object
               properties:
                 scope:
-                  type: string
-                  enum:
-                  - global
-                  - node
+                  type: enum
                 nodeKey:
                   type: string
                 values:
                   type: object
-                  description: 'KEY: value, or null to remove the setting'
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
-  /api/admin/workerconfig/schema:
+        - BearerAuth: []
+  /api/public/developers/swagger/openapi.json:
     get:
       tags:
-      - admin
+        - developers
       parameters: []
-      summary: admin.workerconfig.schema
-      operationId: admin.workerconfig.schema
+      summary: Get OpenAPI (Swagger) specification in JSON format
+      operationId: developers.swagger.spec
       responses:
         '200':
           description: Success
       security:
-      - BearerAuth: []
+        - BearerAuth: []
+  /api/developers/swagger/openapi.json:
+    get:
+      tags:
+        - developers
+      parameters: []
+      summary: Get OpenAPI (Swagger) specification in JSON format
+      operationId: developers.swagger.spec
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/system/system/switch-color:
+    post:
+      tags:
+        - system
+      parameters: []
+      summary: system.switchActiveColor
+      operationId: system.switchActiveColor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                color:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/public/developers/routes/{name}':
+    get:
+      tags:
+        - developers
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Get detail of a specific API route
+      operationId: developers.fetchRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/developers/routes/{name}':
+    get:
+      tags:
+        - developers
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Get detail of a specific API route
+      operationId: developers.fetchRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/alerts:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.alerts.list
+      operationId: admin.alerts.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/apps:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.apps.list
+      operationId: admin.apps.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/audit:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.audit.list
+      operationId: admin.audit.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: enum
+                appid:
+                  type: string
+                nature:
+                  type: string
+                entity:
+                  type: string
+                entityId:
+                  type: string
+                user:
+                  type: string
+                since:
+                  type: string
+                until:
+                  type: string
+                limit:
+                  type: number
+                offset:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/buildPolicy:
+    post:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.buildPolicy
+      operationId: admin.buildPolicy
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/config:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.config.get
+      operationId: admin.config.get
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/dashboard:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.dashboard.get
+      operationId: admin.dashboard.get
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/files:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.files.tree
+      operationId: admin.files.tree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                area:
+                  type: enum
+                app:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/health:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.health
+      operationId: admin.health
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/loginLocks:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.loginLocks
+      operationId: admin.loginLocks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appid:
+                  type: string
+                onlyLocked:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/media:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.media.list
+      operationId: admin.media.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeId:
+                  type: string
+                folder:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/network:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.network.overview
+      operationId: admin.network.overview
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/nodes:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.nodes.list
+      operationId: admin.nodes.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: enum
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/overview:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.overview
+      operationId: admin.overview
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/plugins:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.plugins.list
+      operationId: admin.plugins.list
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/pm2:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.pm2.list
+      operationId: admin.pm2.list
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/routes:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.routes
+      operationId: admin.routes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sort:
+                  type: enum
+                limit:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/sessions:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.sessions.list
+      operationId: admin.sessions.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tenantId:
+                  type: string
+                userId:
+                  type: string
+                limit:
+                  type: number
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/stats:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.stats
+      operationId: admin.stats
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/system:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.system.info
+      operationId: admin.system.info
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/thirdparty:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.thirdparty.list
+      operationId: admin.thirdparty.list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: enum
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/update:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.update.list
+      operationId: admin.update.list
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin/workerconfig:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.workerconfig.get
+      operationId: admin.workerconfig.get
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /ai/agents:
+    get:
+      tags:
+        - agents
+      parameters: []
+      summary: agents.listAgents
+      operationId: agents.listAgents
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /ai/personas:
+    get:
+      tags:
+        - agents
+      parameters: []
+      summary: agents.listPersonas
+      operationId: agents.listPersonas
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/agents/{agentCode}':
+    delete:
+      tags:
+        - agents
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.removeAgent
+      operationId: agents.removeAgent
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - agents
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.upsertAgent
+      operationId: agents.upsertAgent
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/personas/{personaCode}':
+    delete:
+      tags:
+        - agents
+      parameters:
+        - name: personaCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.removePersona
+      operationId: agents.removePersona
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - agents
+      parameters:
+        - name: personaCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.upsertPersona
+      operationId: agents.upsertPersona
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/agents/{agentCode}/run':
+    post:
+      tags:
+        - agents
+      parameters:
+        - name: agentCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.runAgent
+      operationId: agents.runAgent
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/sessions/{sessId}':
+    get:
+      tags:
+        - agents
+      parameters:
+        - name: sessId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: agents.sessionHistory
+      operationId: agents.sessionHistory
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/appvers:
+    get:
+      tags:
+        - application
+      parameters: []
+      summary: application.appVers
+      operationId: application.appVers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                packageid:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/component/{compid}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: compid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.component
+      operationId: application.component
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/feature_flags:
+    post:
+      tags:
+        - application
+      parameters: []
+      summary: application.feature_flags
+      operationId: application.feature_flags
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api:
+    get:
+      tags:
+        - application
+      parameters: []
+      summary: application.fetch
+      operationId: application.fetch
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/layout/{layoutid}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: layoutid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.layout
+      operationId: application.layout
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/ling:
+    post:
+      tags:
+        - application
+      parameters: []
+      summary: application.ling
+      operationId: application.ling
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lang:
+                  type: string
+                fetch:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/theme/{themeid}/media/{filename}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: themeid
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.media
+      operationId: application.media
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/navigator/{navid}/{deviceType}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: navid
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: deviceType
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.navigator
+      operationId: application.navigator
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/page/{pageid}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: pageid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.page
+      operationId: application.page
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/settings:
+    post:
+      tags:
+        - application
+      parameters: []
+      summary: application.settings
+      operationId: application.settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/settings/save:
+    post:
+      tags:
+        - application
+      parameters: []
+      summary: application.settings_save
+      operationId: application.settings_save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+                module_name:
+                  type: string
+                setting_name:
+                  type: string
+                setting_value:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/template/{templatecode}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: templatecode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.template
+      operationId: application.template
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/theme/{themeid}':
+    get:
+      tags:
+        - application
+      parameters:
+        - name: themeid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: application.theme
+      operationId: application.theme
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/auth/applink/{hashid}':
+    get:
+      tags:
+        - auth
+      parameters:
+        - name: hashid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: auth.applink
+      operationId: auth.applink
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/authlink:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.authlink
+      operationId: auth.authlink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                loginId:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/auth/federated-login/{uuid}':
+    get:
+      tags:
+        - auth
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: auth.federatedLoginGet
+      operationId: auth.federatedLoginGet
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - auth
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: auth.federatedLoginPost
+      operationId: auth.federatedLoginPost
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/fedtoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.doTokenLogin
+      operationId: auth.doTokenLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retoken:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/fedtoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.doTokenLogin
+      operationId: auth.doTokenLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retoken:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/generateToken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.generateToken
+      operationId: auth.generateToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                encrypt:
+                  type: string
+                user:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/generateToken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.generateToken
+      operationId: auth.generateToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                encrypt:
+                  type: string
+                user:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/login:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.login
+      operationId: auth.login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/login:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.login
+      operationId: auth.login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/logout:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.logout
+      operationId: auth.logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                accessToken:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/logout:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.logout
+      operationId: auth.logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                accessToken:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/logout-all:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.logoutAll
+      operationId: auth.logoutAll
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/logout-all:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.logoutAll
+      operationId: auth.logoutAll
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/refresh:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.refresh
+      operationId: auth.refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/refresh:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.refresh
+      operationId: auth.refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/s2stoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.s2stoken
+      operationId: auth.s2stoken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appid:
+                  type: string
+                appkey:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/s2stoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.s2stoken
+      operationId: auth.s2stoken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appid:
+                  type: string
+                appkey:
+                  type: string
+                deviceid:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/tltoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.tltoken
+      operationId: auth.tltoken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/tltoken:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.tltoken
+      operationId: auth.tltoken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/auth/verify-otp:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.verifyOtp
+      operationId: auth.verifyOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                identifier:
+                  type: string
+                otp:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /auth/verify-otp:
+    post:
+      tags:
+        - auth
+      parameters: []
+      summary: auth.verifyOtp
+      operationId: auth.verifyOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                identifier:
+                  type: string
+                otp:
+                  type: string
+                deviceType:
+                  type: string
+                geolocation:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/data/{groupid}':
+    get:
+      tags:
+        - data
+      parameters:
+        - name: groupid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: data.fetch
+      operationId: data.fetch
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/data/bulk:
+    post:
+      tags:
+        - data
+      parameters: []
+      summary: data.fetchBulk
+      operationId: data.fetchBulk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groupids:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/data/fetch:
+    post:
+      tags:
+        - data
+      parameters: []
+      summary: data.fetchFiltered
+      operationId: data.fetchFiltered
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groupid:
+                  type: string
+                filter:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/approve:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.workflowApprove
+      operationId: dbops.workflowApprove
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                filter:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/bulk:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.bulk
+      operationId: dbops.bulk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                fields:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/create:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.create
+      operationId: dbops.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                fields:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/delete:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.delete
+      operationId: dbops.delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                filter:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/fetch:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.fetchSingle
+      operationId: dbops.fetchSingle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/reject:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.workflowReject
+      operationId: dbops.workflowReject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                filter:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/save:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.save
+      operationId: dbops.save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operation:
+                  type: string
+                source:
+                  type: string
+                fields:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/update:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.update
+      operationId: dbops.update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                fields:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops/validate:
+    post:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.workflowValidate
+      operationId: dbops.workflowValidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refid:
+                  type: string
+                filter:
+                  type: string
+                datahash:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/public/developers/routes:
+    get:
+      tags:
+        - developers
+      parameters: []
+      summary: List all available API routes with params & metadata
+      operationId: developers.listRoutes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allAPI:
+                  type: boolean
+                allServices:
+                  type: boolean
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/developers/routes:
+    get:
+      tags:
+        - developers
+      parameters: []
+      summary: List all available API routes with params & metadata
+      operationId: developers.listRoutes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allAPI:
+                  type: boolean
+                allServices:
+                  type: boolean
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/public/developers/routes.json:
+    get:
+      tags:
+        - developers
+      parameters: []
+      summary: List all available API routes with params & metadata as JSON format
+      operationId: developers.listRoutesJSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allAPI:
+                  type: boolean
+                allServices:
+                  type: boolean
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/developers/routes.json:
+    get:
+      tags:
+        - developers
+      parameters: []
+      summary: List all available API routes with params & metadata as JSON format
+      operationId: developers.listRoutesJSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allAPI:
+                  type: boolean
+                allServices:
+                  type: boolean
+                search:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files/delete:
+    post:
+      tags:
+        - files
+      parameters: []
+      summary: files.delete
+      operationId: files.delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fileId:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files:
+    get:
+      tags:
+        - files
+      parameters: []
+      summary: files.files
+      operationId: files.files
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder:
+                  type: string
+                searchTerm:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/files/preview/{fileid}':
+    get:
+      tags:
+        - files
+      parameters:
+        - name: fileid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: files.filesPreview
+      operationId: files.filesPreview
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/fileTree:
+    get:
+      tags:
+        - files
+      parameters: []
+      summary: files.fileTree
+      operationId: files.fileTree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files/purge:
+    delete:
+      tags:
+        - files
+      parameters: []
+      summary: files.purge
+      operationId: files.purge
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files/trash:
+    post:
+      tags:
+        - files
+      parameters: []
+      summary: files.trash
+      operationId: files.trash
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filters:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files/upload:
+    post:
+      tags:
+        - files
+      parameters: []
+      summary: files.upload
+      operationId: files.upload
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/files/uploadbulk:
+    post:
+      tags:
+        - files
+      parameters: []
+      summary: files.uploadBulk
+      operationId: files.uploadBulk
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}':
+    get:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.get
+      operationId: knowledge.get
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    delete:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.remove
+      operationId: knowledge.remove
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.upsert
+      operationId: knowledge.upsert
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/documents/{docId}':
+    get:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.getDocument
+      operationId: knowledge.getDocument
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/health':
+    get:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.health
+      operationId: knowledge.health
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/documents':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.ingest
+      operationId: knowledge.ingest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                docId:
+                  type: string
+                text:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    get:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.listDocuments
+      operationId: knowledge.listDocuments
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/documents/batch':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.ingestBatch
+      operationId: knowledge.ingestBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                documents:
+                  type: array
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/documents/file':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.ingestFile
+      operationId: knowledge.ingestFile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /ai/knowledge:
+    get:
+      tags:
+        - knowledge
+      parameters: []
+      summary: knowledge.list
+      operationId: knowledge.list
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/documents/delete':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.removeDocuments
+      operationId: knowledge.removeDocuments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                docIds:
+                  type: array
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/search':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.search
+      operationId: knowledge.search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/knowledge/{knowledgeCode}/sync':
+    post:
+      tags:
+        - knowledge
+      parameters:
+        - name: knowledgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: knowledge.sync
+      operationId: knowledge.sync
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /ai/tooling/health:
+    get:
+      tags:
+        - knowledge
+      parameters: []
+      summary: knowledge.toolingHealth
+      operationId: knowledge.toolingHealth
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/me:
+    get:
+      tags:
+        - me
+      parameters: []
+      summary: me.myInfo
+      operationId: me.myInfo
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/scopes:
+    get:
+      tags:
+        - me
+      parameters: []
+      summary: me.myScope
+      operationId: me.myScope
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/me/updatepass:
+    post:
+      tags:
+        - me
+      parameters: []
+      summary: me.passwordUpdate
+      operationId: me.passwordUpdate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                oldPassword:
+                  type: string
+                newPassword:
+                  type: string
+                passwordType:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/me/reloadPolicies:
+    post:
+      tags:
+        - me
+      parameters: []
+      summary: me.reloadPolicies
+      operationId: me.reloadPolicies
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/modules/{module}/component/{item}':
+    get:
+      tags:
+        - modules
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: item
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: modules.fetchComponent
+      operationId: modules.fetchComponent
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/modules/{module}/{item}/{operation}/{refid}':
+    get:
+      tags:
+        - modules
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: item
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: operation
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: refid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: modules.fetchModule
+      operationId: modules.fetchModule
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/requests/{moduleId}/{actionId}':
+    post:
+      tags:
+        - modules
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: modules.fetchService
+      operationId: modules.fetchService
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/ui/{module}/{asset1}/{asset2}':
+    get:
+      tags:
+        - modules
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: asset1
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: asset2
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: modules.fetchUI
+      operationId: modules.fetchUI
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/public/files/{fileUri}':
+    get:
+      tags:
+        - public
+      parameters:
+        - name: fileUri
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: public.file
+      operationId: public.file
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fileUri:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /health:
+    get:
+      tags:
+        - public
+      parameters: []
+      summary: public.health
+      operationId: public.health
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/ping:
+    get:
+      tags:
+        - public
+      parameters: []
+      summary: public.ping
+      operationId: public.ping
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/query/raw:
+    post:
+      tags:
+        - query
+      parameters: []
+      summary: query.queryRaw
+      operationId: query.queryRaw
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/query/run:
+    post:
+      tags:
+        - query
+      parameters: []
+      summary: query.runQuery
+      operationId: query.runQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                queryid:
+                  type: string
+                filter:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/query/save:
+    post:
+      tags:
+        - query
+      parameters: []
+      summary: query.storeQuery
+      operationId: query.storeQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                srcid:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/query/view:
+    post:
+      tags:
+        - query
+      parameters: []
+      summary: query.viewQuery
+      operationId: query.viewQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                queryid:
+                  type: string
+                filter:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/sse/ticket:
+    post:
+      tags:
+        - sse
+      parameters: []
+      summary: sse.ticket
+      operationId: sse.ticket
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/tasks/{taskId}/cancel':
+    post:
+      tags:
+        - tasks
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: tasks.cancelTask
+      operationId: tasks.cancelTask
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /ai/tasks:
+    post:
+      tags:
+        - tasks
+      parameters: []
+      summary: tasks.createTask
+      operationId: tasks.createTask
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    get:
+      tags:
+        - tasks
+      parameters: []
+      summary: tasks.listTasks
+      operationId: tasks.listTasks
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/ai/tasks/{taskId}':
+    get:
+      tags:
+        - tasks
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: tasks.getTask
+      operationId: tasks.getTask
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/tenant:
+    post:
+      tags:
+        - tenant
+      parameters: []
+      summary: tenant.fetch
+      operationId: tenant.fetch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                guid:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/test/t2:
+    post:
+      tags:
+        - test
+      parameters: []
+      summary: test.test2
+      operationId: test.test2
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/test/t3:
+    post:
+      tags:
+        - test
+      parameters: []
+      summary: test.test3
+      operationId: test.test3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pluginid:
+                  type: string
+                module:
+                  type: string
+                file:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/userstates/reset:
+    post:
+      tags:
+        - userstates
+      parameters: []
+      summary: userstates.reset
+      operationId: userstates.reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/userstates/save:
+    post:
+      tags:
+        - userstates
+      parameters: []
+      summary: userstates.save
+      operationId: userstates.save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+                state:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/cacheMap/clear/{cacheId}':
+    get:
+      tags:
+        - utils
+      parameters:
+        - name: cacheId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: utils.clearCache
+      operationId: utils.clearCache
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/ctrlcenter/{module}/{ctrlId}':
+    get:
+      tags:
+        - utils
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ctrlId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: utils.ctrlcenterGet
+      operationId: utils.ctrlcenterGet
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/domrules/{ruleId}':
+    get:
+      tags:
+        - utils
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: utils.getDOMRule
+      operationId: utils.getDOMRule
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/cacheMap:
+    get:
+      tags:
+        - utils
+      parameters: []
+      summary: utils.listCacheKey
+      operationId: utils.listCacheKey
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/log:
+    post:
+      tags:
+        - utils
+      parameters: []
+      summary: utils.logActivity
+      operationId: utils.logActivity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                logId:
+                  type: string
+                payload:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/rules/{ruleId}':
+    post:
+      tags:
+        - utils
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: utils.runRule
+      operationId: utils.runRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fields:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/validate/{ruleId}':
+    post:
+      tags:
+        - utils
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: utils.runValidation
+      operationId: utils.runValidation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fields:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/webhooks/{webhookid}':
+    post:
+      tags:
+        - webhooks
+      parameters:
+        - name: webhookid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: webhooks.runWebhook
+      operationId: webhooks.runWebhook
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+    get:
+      tags:
+        - webhooks
+      parameters:
+        - name: webhookid
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: webhooks.runWebhook1
+      operationId: webhooks.runWebhook1
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /pages/*path:
+    get:
+      tags:
+        - pages
+      parameters: []
+      summary: pages.render
+      operationId: pages.render
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/admin:
+    get:
+      tags:
+        - admin
+      parameters: []
+      summary: admin.info
+      operationId: admin.info
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/data:
+    get:
+      tags:
+        - data
+      parameters: []
+      summary: data.listGroups
+      operationId: data.listGroups
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/dbops:
+    get:
+      tags:
+        - dbops
+      parameters: []
+      summary: dbops.start
+      operationId: dbops.start
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/query:
+    post:
+      tags:
+        - query
+      parameters: []
+      summary: query.query
+      operationId: query.query
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/test:
+    post:
+      tags:
+        - test
+      parameters: []
+      summary: test.test1
+      operationId: test.test1
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  /api/userstates:
+    post:
+      tags:
+        - userstates
+      parameters: []
+      summary: userstates.fetch
+      operationId: userstates.fetch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module:
+                  type: string
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []
+  '/api/events/{eventId}':
+    get:
+      tags:
+        - sse
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: sse.recieveEvents
+      operationId: sse.recieveEvents
+      responses:
+        '200':
+          description: Success
+      security:
+        - BearerAuth: []

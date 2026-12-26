@@ -32,7 +32,7 @@ module.exports = {
 
     loadTemplate: async function(templateCode, data, ctx) {
         const templateObj = await _DB.db_findOne("appdb", "do_templates", "*", {template_code: templateCode, blocked: "false", guid: ctx.meta.user.guid}, 'id DESC', true);
-        if(!templateObj) throw new Error("Template not found: " + templateCode);
+        if(!templateObj) throw new LogiksError("Template not found: " + templateCode, 404, "TEMPLATE_NOT_FOUND");
 
         if(!templateObj.params) templateObj.params = {};
         else {

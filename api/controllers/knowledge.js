@@ -323,7 +323,7 @@ async function resolve(guid, knowledgeCode, useCache = true) {
 
 async function need(guid, knowledgeCode) {
     const row = await resolve(guid, knowledgeCode);
-    if (!row) throw new Error(`KNOWLEDGE: knowledge base '${knowledgeCode}' not found`);
+    if (!row) throw new LogiksError(`KNOWLEDGE: knowledge base '${knowledgeCode}' not found`, 404, "KNOWLEDGE_NOT_FOUND");
     return row;
 }
 

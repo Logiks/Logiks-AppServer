@@ -4633,6 +4633,134 @@
       }
     ]
   },
+  "sys_ai_knowledge_chunks": {
+    "columns": {
+      "id": {
+        "type": "int",
+        "nullable": false,
+        "default": null,
+        "primary": true,
+        "extra": "auto_increment"
+      },
+      "guid": {
+        "type": "varchar(155)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "knowledge_code": {
+        "type": "varchar(55)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "doc_id": {
+        "type": "varchar(190)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "chunk_index": {
+        "type": "int",
+        "nullable": false,
+        "default": "0",
+        "primary": false,
+        "extra": ""
+      },
+      "text": {
+        "type": "mediumtext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "payload": {
+        "type": "text",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "embedding": {
+        "type": "longtext",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "model": {
+        "type": "varchar(100)",
+        "nullable": true,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "dim": {
+        "type": "int",
+        "nullable": true,
+        "default": "0",
+        "primary": false,
+        "extra": ""
+      },
+      "created_on": {
+        "type": "datetime",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "created_by": {
+        "type": "varchar(155)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "edited_on": {
+        "type": "datetime",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      },
+      "edited_by": {
+        "type": "varchar(155)",
+        "nullable": false,
+        "default": null,
+        "primary": false,
+        "extra": ""
+      }
+    },
+    "indexes": [
+      "PRIMARY",
+      "idx_base_doc"
+    ],
+    "keys": [
+      {
+        "name": "PRIMARY",
+        "primary": true,
+        "unique": true,
+        "type": "BTREE",
+        "columns": [
+          "id"
+        ]
+      },
+      {
+        "name": "idx_base_doc",
+        "primary": false,
+        "unique": false,
+        "type": "BTREE",
+        "columns": [
+          "guid",
+          "knowledge_code",
+          "doc_id"
+        ]
+      }
+    ]
+  },
   "sys_ai_personas": {
     "columns": {
       "id": {

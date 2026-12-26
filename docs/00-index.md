@@ -19,6 +19,7 @@
 | 15 | System Blocks (map and coverage) | [15-system-blocks.md](15-system-blocks.md) |
 | 16 | Queues, Jobs and Webhooks | [16-queues-jobs-and-webhooks.md](16-queues-jobs-and-webhooks.md) |
 | 17 | The Node.js Worker | [17-nodejs-worker.md](17-nodejs-worker.md) |
+| 18 | Troubleshooting Guide: Issues We Have Hit | [18-debugging-faq.md](18-debugging-faq.md) |
 | — | Developer Training (onboarding track) | [training/README.md](training/README.md) |
 
 The chapters are grounded in the source under [../api/](../api/) and [../misc/](../misc/). Chapter 9 (AI Layer) documents **AICore** — personas/agents, the tool-calling agent loop, tasks/scheduling, and three LLM engines (Claude, OpenAI, LogiksAI) knowledge search (Vector-Gateway, local or SQL sources), plugin-contributed tools, hybrid intent detection and the local-worker lane are built and runnable. That chapter's closing table tracks what is built.

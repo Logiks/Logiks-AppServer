@@ -32,7 +32,7 @@ module.exports = {
 			rest: { method: "GET", fullPath: "/ai/knowledge/:knowledgeCode" },
 			async handler(ctx) {
 				const base = await KNOWLEDGE.get(requireAdmin(ctx), ctx.params.knowledgeCode);
-				if (!base) throw new Error(`Knowledge base '${ctx.params.knowledgeCode}' not found`);
+				if (!base) throw new LogiksError(`Knowledge base '${ctx.params.knowledgeCode}' not found`, 404, "KNOWLEDGE_NOT_FOUND");
 				return base;
 			}
 		},
@@ -61,7 +61,7 @@ module.exports = {
 			async handler(ctx) {
 				const guid = requireAdmin(ctx);
 				const { knowledgeCode, query, limit, rerank, filter } = ctx.params;
-				if (!await KNOWLEDGE.get(guid, knowledgeCode)) throw new Error(`Knowledge base '${knowledgeCode}' not found`);
+				if (!await KNOWLEDGE.get(guid, knowledgeCode)) throw new LogiksError(`Knowledge base '${knowledgeCode}' not found`, 404, "KNOWLEDGE_NOT_FOUND");
 
 				const results = await KNOWLEDGE.search(guid, query, false, { scopes: [knowledgeCode] }, { strict: true, rerank, filter }, limit || 5);
 				return { results };

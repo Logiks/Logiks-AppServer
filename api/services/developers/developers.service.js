@@ -96,7 +96,7 @@ if(!isDevelopment) {
 						});
 					const action = actions.find(a => a.name === ctx.params.name);
 					if (!action) {
-						throw new Error("Route not found");
+						throw new LogiksError("Route not found", 404, "ROUTE_NOT_FOUND");
 					}
 					return this.formatAction(action);
 				}
