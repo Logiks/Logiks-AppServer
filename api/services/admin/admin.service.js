@@ -1,4 +1,5 @@
-// Entry point of the admin layer, and the one place that decides who is an admin.
+// Entry point of the admin layer, and the one place that decides who is an admin. It also holds the
+// failed-login lock actions (loginLocks, unlockLogin).
 //
 // Two kinds of admin use the same admin.* services:
 //   platform - the operator of the whole cluster (see _isPlatformAdmin in commons.js)
@@ -22,6 +23,38 @@ function adminLevel(user) {
 	if (hasAdminRole || user.privilege === "admin") return "tenant";
 
 	return false;
+}
+
+// Failed-login counters kept by the auth service: loginfail:<appid>:<username lowercased>
+const LOGIN_FAIL_PREFIX = "loginfail:";
+const LOGIN_FAIL_MAX_KEYS = 5000;
+
+const loginMaxAttempts = () => Number(CONFIG.security?.login_max_attempts || 5);
+
+// The username goes into a Redis MATCH pattern, where * ? [ ] \ are wildcards
+const escapeGlob = (text) => String(text).replace(/[\\*?[\]]/g, m => "\\" + m);
+
+async function scanKeys(redis, pattern) {
+	const keys = [];
+	let cursor = "0";
+	do {
+		const [next, found] = await redis.scan(cursor, "MATCH", pattern, "COUNT", 500);
+		cursor = next;
+		keys.push(...found);
+	} while (cursor !== "0" && keys.length < LOGIN_FAIL_MAX_KEYS);
+	return keys;
+}
+
+// "loginfail:<appid>:<username>" -> { appid, username }; the username is the part after the last colon-free app id
+function parseLoginKey(key) {
+	const rest = key.slice(LOGIN_FAIL_PREFIX.length);
+	const at = rest.indexOf(":");
+	return at < 0 ? null : { appid: rest.slice(0, at), username: rest.slice(at + 1) };
+}
+
+function requireLoginRedis() {
+	if (_CACHE.cacheStatus() !== "ready") throw new LogiksError("Login attempts are kept in Redis, which is not available", 503, "CACHE_DOWN");
+	return _CACHE.getRedisInstance();
 }
 
 module.exports = {
@@ -236,6 +269,79 @@ module.exports = {
 					uptime: Math.round(process.uptime()),
 					checks
 				};
+			}
+		},
+
+		// Accounts the failed-login counter has locked (security.login_max_attempts failures, for login_lock_seconds).
+		// A tenant admin sees their own app; a platform admin all apps, or one with ?appid=.
+		loginLocks: {
+			rest: {
+				method: "GET",
+				path: "/loginLocks"
+			},
+			params: {
+				appid: { type: "string", optional: true },
+				onlyLocked: { type: "boolean", convert: true, optional: true, default: true }
+			},
+			async handler(ctx) {
+				const level = await ctx.call("admin.verifyAdmin", { level: "tenant" });
+				const redis = requireLoginRedis();
+
+				const appid = level === "tenant" ? String(ctx.meta.appInfo?.appid || "") : ctx.params.appid;
+				if (level === "tenant" && !appid) throw new LogiksError("Forbidden", 403, "FORBIDDEN_ADMIN_ONLY");
+
+				const keys = await scanKeys(redis, `${LOGIN_FAIL_PREFIX}${appid ? escapeGlob(appid) : "*"}:*`);
+				const limit = loginMaxAttempts();
+				const accounts = [];
+
+				for (const key of keys) {
+					const parsed = parseLoginKey(key);
+					const attempts = parseInt(await redis.get(key)) || 0;
+					if (!parsed || !attempts) continue;
+
+					const locked = attempts >= limit;
+					if (ctx.params.onlyLocked && !locked) continue;
+
+					accounts.push({ appid: parsed.appid, username: parsed.username, attempts, locked, expiresInSeconds: await redis.ttl(key) });
+				}
+
+				accounts.sort((a, b) => b.attempts - a.attempts);
+				return { maxAttempts: limit, total: accounts.length, accounts };
+			}
+		},
+
+		// Clears the failed-login counter of one username, so it can log in again at once. The username is matched exactly.
+		unlockLogin: {
+			rest: {
+				method: "POST",
+				path: "/loginLocks/unlock"
+			},
+			params: {
+				username: { type: "string", min: 1, max: 190 },
+				appid: { type: "string", optional: true }
+			},
+			async handler(ctx) {
+				const level = await ctx.call("admin.verifyAdmin", { level: "tenant" });
+				const redis = requireLoginRedis();
+
+				const username = String(ctx.params.username).toLowerCase();
+				// A tenant admin cannot reach past their own app, whatever they send
+				const appid = level === "tenant" ? String(ctx.meta.appInfo?.appid || "") : ctx.params.appid;
+				if (level === "tenant" && !appid) throw new LogiksError("Forbidden", 403, "FORBIDDEN_ADMIN_ONLY");
+
+				const keys = await scanKeys(redis, `${LOGIN_FAIL_PREFIX}${appid ? escapeGlob(appid) : "*"}:${escapeGlob(username)}`);
+				// the pattern can match more than the exact name only through an app id containing a colon: keep exact names
+				const exact = keys.filter(key => parseLoginKey(key)?.username === username);
+				if (!exact.length) throw new LogiksError("That account has no failed login attempts on record", 404, "NOT_LOCKED");
+
+				const cleared = [];
+				for (const key of exact) {
+					cleared.push({ appid: parseLoginKey(key).appid, attempts: parseInt(await redis.get(key)) || 0 });
+					await redis.del(key);
+				}
+
+				_WORKERS.audit(ctx, "ADMIN_LOGIN_UNLOCKED", "loginLocks", username, { appids: cleared.map(c => c.appid) });
+				return { status: "success", username, cleared };
 			}
 		},
 

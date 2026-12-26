@@ -45,7 +45,7 @@ A platform admin can do everything a tenant admin can. Every action starts with 
 
 | Service | Tenant admin | Platform admin | What it does |
 |---|---|---|---|
-| `admin` | `info`, `buildPolicy` | + `overview` | Who am I and which sections can I use; cluster summary; build the RBAC policy rows of the app from the policies the workers declared |
+| `admin` | `info`, `buildPolicy`, `loginLocks`, `unlockLogin` (own app) | + `overview`; `loginLocks` / `unlockLogin` for any app | Who am I and which sections can I use; cluster summary; build the RBAC policy rows of the app from the policies the workers declared. `loginLocks` lists the accounts locked by too many failed logins (`onlyLocked=false` adds those with some failures); `unlockLogin` clears one username's failed-login counter so it can log in at once (exact match, never a pattern, audited as `ADMIN_LOGIN_UNLOCKED`). A platform admin may pass `appid`, or leave it out to unlock the username in every app |
 | `admin.nodes` | — | all | List and inspect gateways and workers, services of the cluster, restart one node or all (rolling), list all events of the cluster, and read and control the long jobs and scheduled tasks of the workers (start a job, schedule or remove a task) |
 | `admin.plugins` | `list` (names only) | all | Plugins of all workers, their files (with versions kept by the worker), tables, copy / move / delete / restore |
 | `admin.dev` | — | all | Validate plugins, find risky queries, read PM2 logs of a worker |
