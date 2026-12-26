@@ -99,10 +99,10 @@ Both are DB-backed (`sys_ai_agents`/`sys_ai_personas`) and must be created first
 With no `moduleId`, it falls back to intent detection ([intentDetector.js](../api/controllers/aicore/intentDetector.js)) against `CONFIG.aicore.intentAgentMap`, then `CONFIG.aicore.defaultAgent`. Set one of those, or call `AICORE.runAgent(agentCode, ...)` directly with an explicit agent.
 
 **A persona's `knowledge_search` tool (or forced RAG context) never returns anything.**
-Expected today — [api/controllers/knowledge.js](../api/controllers/knowledge.js)'s `search()`/`extract()` are stubs. RAG delivery (`rag.js`) is fully wired; the retrieval backend behind it isn't built yet. See [§9.4](09-ai-layer.md#94-ai-pipelines).
+Knowledge search is implemented ([api/controllers/knowledge.js](../api/controllers/knowledge.js)), but it needs a Vector-Gateway server. Check that the persona's `allowedKnowledge` codes exist in `sys_ai_knowledge` with a reachable `url` and key, and that the base has documents (`GET /ai/knowledge/:code/health`, then `POST /ai/knowledge/:code/sync`). A base that is empty or unreachable returns no hits. See [§9.4](09-ai-layer.md#94-ai-pipelines).
 
 **LogiksAI engine calls fail or return an unexpected shape.**
-Its request/response mapping ([engines/logiksai.js](../api/controllers/aicore/engines/logiksai.js)) is written against a best-effort field layout, not yet confirmed against LogiksAI's real API. Claude and OpenAI are fully implemented and the more reliable engines to point a persona at today.
+Check the engine's `url`, `apikey` and (if the key is global) the tenant `guid` in `CONFIG.aicore.engines`, and that the LogiksAI persona named in the config exists with `tools_forwarding` switched on. The engine ([engines/logiksai.js](../api/controllers/aicore/engines/logiksai.js)) mints a per-user JWT through `/generateToken`; a 401 retries once with a fresh token. Fallback to the next engine in priority order is automatic.
 
 **Qdrant isn't reachable in Docker.**
 It only starts under the `ai` compose profile: `docker compose --profile ai up -d` ([§2.1](02-getting-started.md#docker-compose)).

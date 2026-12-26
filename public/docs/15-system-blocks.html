@@ -12,7 +12,7 @@
 <header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
 <div class="layout">
   <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
-<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/01-marketing-and-sales.html">Logiks AppServer — Sales &amp; Marketing Brief</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/02-investor-pitch.html">Logiks AppServer — Investor Pitch Deck Content</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/03-top-management-summary.html">Logiks AppServer — Executive Summary for Top Management</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/04-commercial-model.html">Logiks AppServer — Commercial Model (shared by all briefs)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
   <main class="content">
     <article class="md"><h1 id="15-system-blocks">15. System Blocks</h1>
 <blockquote>
@@ -125,7 +125,7 @@
 <td><strong>Webhooks</strong></td>
 <td><a href="../api/controllers/webhooks.js">api/controllers/webhooks.js</a>, <a href="../api/services/webhooks.service.js">webhooks.service.js</a></td>
 <td>Inbound endpoints: auth key, validation, logging, inline or queued run</td>
-<td><strong><a href="16-queues-jobs-and-webhooks.html">§16</a></strong> (Gap closed; whitelist claim corrected)</td>
+<td><strong><a href="16-queues-jobs-and-webhooks.html">§16</a></strong> (Gap closed; per-webhook IP whitelist now enforced)</td>
 </tr>
 <tr>
 <td>A12</td>
@@ -140,6 +140,13 @@
 <td><a href="../api/helpers/workers.js">api/helpers/workers.js</a>, <a href="../api/workers/">api/workers/</a>, <code>workerLog</code></td>
 <td>In-process worker threads / forked processes (used by AICore)</td>
 <td><a href="07-helpers-and-controllers.html">§7.2</a>, <strong><a href="16-queues-jobs-and-webhooks.html">§16.6</a></strong></td>
+</tr>
+<tr>
+<td>A20</td>
+<td><strong>Plugin blacklist</strong></td>
+<td><a href="../api/lib/pluginblacklist.js">api/lib/pluginblacklist.js</a>, <a href="../api/services/admin/pluginblacklist.service.js">admin/pluginblacklist.service.js</a></td>
+<td>Redis-backed list of plugins whose requests every gateway refuses</td>
+<td><strong><a href="16-queues-jobs-and-webhooks.html#168-the-plugin-blacklist">§16.8</a></strong></td>
 </tr>
 <tr>
 <td>A14</td>
@@ -370,9 +377,9 @@
 <td><a href="16-queues-jobs-and-webhooks.html">§16.3</a></td>
 </tr>
 <tr>
-<td>§1 and §6 claimed webhooks are &quot;IP whitelisted per webhook&quot;</td>
-<td><code>sys_webhooks.ip_whitelist</code> exists but <strong>no code reads it</strong></td>
-<td>Claims corrected; see the note in §16.3</td>
+<td>§1 and §6 claimed webhooks are &quot;IP whitelisted per webhook&quot;, but <code>sys_webhooks.ip_whitelist</code> was never read</td>
+<td>Claim was false</td>
+<td>Enforced in code (403); documented in <a href="16-queues-jobs-and-webhooks.html">§16.3</a></td>
 </tr>
 <tr>
 <td>Worker long jobs, tasks, event log, instance slots, remote config, install/update, Express bridge, JIT compiler lived only in the worker repo&#39;s README</td>
@@ -390,7 +397,7 @@
 <td>Added to <a href="11-audit-logs.html">§11.6</a></td>
 </tr>
 </tbody></table>
-<p>Known remaining gaps (code, not docs): the per-webhook IP whitelist is not enforced, and AUTOJOBS <code>rest</code> and <code>plugin</code> jobs lack the try/catch the <code>method</code> job has (see <a href="16-queues-jobs-and-webhooks.html">§16.4</a>).</p>
+<p>Known remaining gaps: none found in this pass.</p>
 </article>
     <nav class="prevnext"><a class="pn prev" href="14-aicore-setup.html"><span>← Previous</span><strong>AICore and AICore.extract: Setup Guide</strong></a><a class="pn next" href="16-queues-jobs-and-webhooks.html"><span>Next →</span><strong>16. Queues, Jobs and Webhooks</strong></a></nav>
   </main>

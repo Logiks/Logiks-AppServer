@@ -12,7 +12,7 @@
 <header id="appbar" class="appbar" x-data x-init="includePartial($el, window.BASE+'partials/header.html')"></header>
 <div class="layout">
   <aside class="sidebar" x-data="{q:''}" :class="{open: $store.ui.nav}"><input type="search" class="filter" x-model="q" placeholder="Filter chapters…" autocomplete="off">
-<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
+<ul class="nav-list"><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="00-index.html">00-index</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="01-introduction.html">1. Introduction</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="02-getting-started.html">2. Getting Started</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="03-framework-fundamentals.html">3. Framework Fundamentals</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="04-microapps.html">4. MicroApp / Plugin</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="05-workers.html">5. Workers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="06-core-services-and-apis.html">6. Core Services &amp; APIs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="07-helpers-and-controllers.html">7. Helpers and Controllers</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="08-event-system.html">8. Event System</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="09-ai-layer.html">9. AI Layer</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="10-common-modules.html">10. Common Modules</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="11-audit-logs.html">11. Audit &amp; Logs</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="12-troubleshooting.html">12. Troubleshooting &amp; FAQ</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="13-template-engine.html">13. Template Engine</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="14-aicore-setup.html">AICore and AICore.extract: Setup Guide</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="15-system-blocks.html">15. System Blocks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a class="active" href="16-queues-jobs-and-webhooks.html">16. Queues, Jobs and Webhooks</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="17-nodejs-worker.html">17. The Node.js Worker</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/01-marketing-and-sales.html">Logiks AppServer — Sales &amp; Marketing Brief</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/02-investor-pitch.html">Logiks AppServer — Investor Pitch Deck Content</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/03-top-management-summary.html">Logiks AppServer — Executive Summary for Top Management</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="business/04-commercial-model.html">Logiks AppServer — Commercial Model (shared by all briefs)</a></li><li x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())"><a href="data-flow-diagram.html">Data Flow Diagram</a></li></ul></aside>
   <main class="content">
     <article class="md"><h1 id="16-queues-jobs-and-webhooks">16. Queues, Jobs and Webhooks</h1>
 <blockquote>
@@ -205,6 +205,10 @@ const stats = await QUEUE.stats(&quot;email.send&quot;);
 <td>JSON rules checked against the params</td>
 </tr>
 <tr>
+<td><code>ip_whitelist</code></td>
+<td>Optional. JSON array or comma separated exact IPs and CIDR ranges (<code>[&quot;203.0.113.5&quot;,&quot;10.0.0.0/8&quot;]</code>). When set, only those addresses are answered. Empty means no restriction</td>
+</tr>
+<tr>
 <td><code>keep_log</code></td>
 <td><code>&quot;true&quot;</code> stores the function&#39;s response in <code>log_webhooks</code>, else it is hidden</td>
 </tr>
@@ -221,15 +225,14 @@ const stats = await QUEUE.stats(&quot;email.send&quot;);
 <ol>
 <li>Look up the row by endpoint, method, app and <code>blocked = false</code>. Not found: <code>Webhook Not Found or Blocked</code>, and <strong>nothing is logged</strong>, so random URLs cannot grow the table.</li>
 <li>Insert a <code>log_webhooks</code> row (headers with <code>authorization</code>, <code>cookie</code>, <code>x-api-key</code> and <code>x-webhook-auth</code> redacted; request capped at 64 KB).</li>
+<li><strong>IP whitelist.</strong> If <code>ip_whitelist</code> is set and the caller&#39;s address (<code>remoteIP</code>, which honours <code>trust_proxy</code>) is not in it: 403 <code>Forbidden: IP address not allowed</code>, logged as <code>403</code> in <code>log_webhooks</code>. This runs before the key check.</li>
 <li><strong>Auth key.</strong> The caller sends it as header <code>x-webhook-auth</code>, or <code>?auth=</code> / <code>auth</code> param. It is compared in constant time. A hook with no <code>authkey</code> is refused (401) unless <code>webhooks.allow_unauthenticated</code> is <code>true</code>.</li>
 <li><strong>Validation.</strong> <code>validations</code> is run through <code>VALIDATIONS.validateRule</code>. Failure: 400 with the errors.</li>
 <li><strong>Run.</strong> Inline (below) or queued.</li>
 <li>The log row is updated with status, latency and response.</li>
 </ol>
 <p>Inline: the response of <code>func_name</code> is returned to the caller (status <code>success</code> is added when missing); an exception logs 500 and returns <code>Webhook Function Execution Failed</code>.</p>
-<blockquote>
-<p><strong>Note: <code>ip_whitelist</code> is not enforced.</strong> The column exists in <code>sys_webhooks</code>, but nothing in the code reads it. Earlier chapters described a per-webhook IP whitelist; do not rely on one. Use the <code>x-webhook-auth</code> key, and restrict source IPs at the load balancer or firewall until the check is added.</p>
-</blockquote>
+<p>The whitelist and the key are independent: use both for partners with fixed addresses. Behind a proxy, make sure <code>trust_proxy</code> is set correctly (<a href="03-framework-fundamentals.html">§3</a>), otherwise <code>remoteIP</code> is the proxy&#39;s address.</p>
 <h3 id="queued-webhooks">Queued webhooks</h3>
 <p>Set <code>use_queue = &#39;true&#39;</code> to answer fast and run the function later. Needs the queue enabled; existing databases need the column (start once with <code>MIGRATION_MODE=IMPORT</code>).</p>
 <table>
@@ -338,9 +341,7 @@ const stats = await QUEUE.stats(&quot;email.send&quot;);
 </tbody></table>
 <p>Automator files are loaded when jobs load; an <code>initialize()</code> export is called once. A job returning a falsy value is logged <code>FAILED</code>, an exception <code>ERROR</code>.</p>
 <p>Because <code>script</code> runs <code>eval</code>, only platform administrators should be able to write <code>lgks_autojobs</code> rows (which is why <code>misc/automators</code> files are editable only at platform level in <code>admin.files</code>).</p>
-<blockquote>
-<p><code>plugin</code> and <code>rest</code> jobs have no try/catch around the run, so an exception escapes to the cron callback instead of being logged as <code>ERROR</code>. Return <code>false</code> or catch inside <code>runJob</code> until this is hardened.</p>
-</blockquote>
+<p>Every job type catches exceptions: a throw is logged as <code>ERROR</code> (with the message) in <code>log_autojobs</code> and the job is rescheduled normally at its next tick. A <code>rest</code> job stores only the response <code>status</code> and <code>data</code>.</p>
 <h3 id="logging-and-control">Logging and control</h3>
 <p>Every run writes <code>logdb.log_autojobs</code> (status <code>SUCCESS</code> / <code>FAILED</code> / <code>ERROR</code>, payload, response, error message) and updates <code>last_ran</code>.</p>
 <table>
@@ -460,14 +461,66 @@ const stats = await QUEUE.stats(&quot;email.send&quot;);
 <td>Redis unreachable during election. Check <a href="12-troubleshooting.html">§12.1</a></td>
 </tr>
 <tr>
+<td>Webhook returns 403</td>
+<td>The caller&#39;s IP is not in <code>ip_whitelist</code>. Check the <code>remoteIP</code> in <code>log_webhooks</code> and <code>trust_proxy</code></td>
+</tr>
+<tr>
 <td>Webhook returns 401</td>
 <td>No <code>authkey</code> on the row (and <code>webhooks.allow_unauthenticated</code> not set), or the wrong <code>x-webhook-auth</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="168-the-plugin-blacklist">16.8 The plugin blacklist</h2>
+<p>Switches a plugin off for requests, on every gateway at once, with no restart and no change on the Workers. Use it for an incident (&quot;stop <code>billing</code> now&quot;), a bad release, or maintenance. Code: <a href="../api/lib/pluginblacklist.js">api/lib/pluginblacklist.js</a>, service <a href="../api/services/admin/pluginblacklist.service.js">admin.plugins.blacklist</a>.</p>
+<pre><code>GET  /api/admin/plugins/blacklist/list
+GET  /api/admin/plugins/blacklist/check?plugin=billing
+POST /api/admin/plugins/blacklist/add     { &quot;plugin&quot;: &quot;billing&quot;, &quot;reason&quot;: &quot;incident 42&quot;, &quot;ttlSec&quot;: 3600 }
+POST /api/admin/plugins/blacklist/remove  { &quot;plugin&quot;: &quot;billing&quot; }
+</code></pre>
+<p>All calls need <code>Authorization: Bearer &lt;platform admin token&gt;</code>, and the paths are under the authenticated <code>/api</code> route group. <code>plugin</code> is the plugin folder name (its service name). <code>ttlSec</code> is optional: the entry ends by itself after that many seconds (without it, it stays until removed). <code>add</code> and <code>remove</code> are written to the audit log.</p>
+<p>Example:</p>
+<pre><code class="language-bash">curl -X POST https://HOST/api/admin/plugins/blacklist/add \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{&quot;plugin&quot;:&quot;billing&quot;,&quot;reason&quot;:&quot;incident 42&quot;,&quot;ttlSec&quot;:3600}&#39;
+# {&quot;status&quot;:&quot;success&quot;,&quot;entry&quot;:{&quot;plugin&quot;:&quot;billing&quot;,&quot;reason&quot;:&quot;incident 42&quot;,&quot;by&quot;:&quot;root&quot;,&quot;at&quot;:&quot;...&quot;,&quot;expires_at&quot;:&quot;...&quot;}}
+</code></pre>
+<p>Errors: 400 <code>INVALID_PLUGIN</code>, 400 <code>PLUGIN_RESERVED</code>, 404 <code>PLUGIN_NOT_BLACKLISTED</code> (on <code>remove</code>), 403 <code>FORBIDDEN_PLATFORM_ADMIN_ONLY</code>.</p>
+<p><strong>How it works</strong></p>
+<ul>
+<li>The list is one Redis hash, <code>pluginblock:list</code> (plugin id → reason, who, when, end). Every gateway reads the same list. Without Redis each gateway keeps its own list in memory, so run Redis in production.</li>
+<li>A gateway keeps a copy for 3 seconds. Every change broadcasts <code>pluginblock.changed</code>, so other gateways drop their copy at once.</li>
+<li>The check is a Moleculer middleware on the gateway broker. Any call a gateway makes to <code>&lt;plugin&gt;.&lt;action&gt;</code> is refused with <code>503 PLUGIN_BLOCKED</code> (and the reason): HTTP requests, <code>source</code> and <code>www</code> endpoints, queued and inline webhooks, AUTOJOBS <code>method</code> jobs, queue consumers.</li>
+<li>Platform services (<code>admin</code>, <code>auth</code>, <code>system</code>, <code>webhooks</code>, <code>worker</code>, <code>agents</code>, <code>mcp</code>, and so on) cannot be listed (<code>PLUGIN_RESERVED</code>), so an admin cannot lock themselves out.</li>
+</ul>
+<p><strong>What it does not do</strong></p>
+<ul>
+<li>The plugin keeps running on its Workers: its own long jobs and scheduled tasks continue, and calls between two Workers do not pass a gateway, so they are not stopped. To stop it fully, also disable it on the Workers (<a href="04-microapps.html#enabling-and-disabling-plugins-at-runtime">§4.8</a>).</li>
+<li>If Redis cannot be read, the last copy is used; with none, calls are allowed, so a Redis outage never takes the platform down. Set <code>plugin_blacklist.fail_closed: true</code> in <code>config.json</code> to refuse every plugin call instead (it then fails closed for all plugins, not just listed ones, since the list is unknown).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A plugin answers 503 <code>PLUGIN_BLOCKED</code></td>
+<td><code>GET /api/admin/plugins/blacklist/check?plugin=&lt;id&gt;</code>; remove it or wait for <code>expires_at</code></td>
+</tr>
+<tr>
+<td>A removed plugin is still refused on one gateway</td>
+<td>A copy lives at most 3 s; longer means that gateway lost the <code>pluginblock.changed</code> event or is not on the same Redis</td>
+</tr>
+<tr>
+<td><code>admin.cache.flush</code> refuses <code>pluginblock:</code></td>
+<td>Protected on purpose; use <code>remove</code></td>
 </tr>
 </tbody></table>
 </article>
     <nav class="prevnext"><a class="pn prev" href="15-system-blocks.html"><span>← Previous</span><strong>15. System Blocks</strong></a><a class="pn next" href="17-nodejs-worker.html"><span>Next →</span><strong>17. The Node.js Worker</strong></a></nav>
   </main>
-  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#161-the-queue">16.1 The Queue</a></li><li class="lvl3"><a href="#drivers">Drivers</a></li><li class="lvl3"><a href="#using-it">Using it</a></li><li class="lvl3"><a href="#retries-and-dead-letters">Retries and dead letters</a></li><li class="lvl3"><a href="#signing">Signing</a></li><li class="lvl3"><a href="#result-log">Result log</a></li><li class="lvl3"><a href="#who-uses-it-today">Who uses it today</a></li><li class="lvl2"><a href="#162-queue-or-something-else">16.2 Queue or something else?</a></li><li class="lvl2"><a href="#163-webhooks">16.3 Webhooks</a></li><li class="lvl3"><a href="#the-pipeline">The pipeline</a></li><li class="lvl3"><a href="#queued-webhooks">Queued webhooks</a></li><li class="lvl2"><a href="#164-auto-jobs-cron">16.4 Auto jobs (cron)</a></li><li class="lvl3"><a href="#defining-a-job">Defining a job</a></li><li class="lvl3"><a href="#logging-and-control">Logging and control</a></li><li class="lvl2"><a href="#165-choosing-where-a-schedule-lives">16.5 Choosing where a schedule lives</a></li><li class="lvl2"><a href="#166-local-worker-threads-workers">16.6 Local worker threads (WORKERS)</a></li><li class="lvl2"><a href="#167-troubleshooting">16.7 Troubleshooting</a></li></ul></aside>
+  <aside class="toc" x-data="tocSpy"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#161-the-queue">16.1 The Queue</a></li><li class="lvl3"><a href="#drivers">Drivers</a></li><li class="lvl3"><a href="#using-it">Using it</a></li><li class="lvl3"><a href="#retries-and-dead-letters">Retries and dead letters</a></li><li class="lvl3"><a href="#signing">Signing</a></li><li class="lvl3"><a href="#result-log">Result log</a></li><li class="lvl3"><a href="#who-uses-it-today">Who uses it today</a></li><li class="lvl2"><a href="#162-queue-or-something-else">16.2 Queue or something else?</a></li><li class="lvl2"><a href="#163-webhooks">16.3 Webhooks</a></li><li class="lvl3"><a href="#the-pipeline">The pipeline</a></li><li class="lvl3"><a href="#queued-webhooks">Queued webhooks</a></li><li class="lvl2"><a href="#164-auto-jobs-cron">16.4 Auto jobs (cron)</a></li><li class="lvl3"><a href="#defining-a-job">Defining a job</a></li><li class="lvl3"><a href="#logging-and-control">Logging and control</a></li><li class="lvl2"><a href="#165-choosing-where-a-schedule-lives">16.5 Choosing where a schedule lives</a></li><li class="lvl2"><a href="#166-local-worker-threads-workers">16.6 Local worker threads (WORKERS)</a></li><li class="lvl2"><a href="#167-troubleshooting">16.7 Troubleshooting</a></li><li class="lvl2"><a href="#168-the-plugin-blacklist">16.8 The plugin blacklist</a></li></ul></aside>
 </div>
 <div class="scrim" x-data :class="{show: $store.ui.nav}" @click="$store.ui.nav=false"></div>
 <footer id="footer" class="footer" x-data x-init="includePartial($el, window.BASE+'partials/footer.html')"></footer>

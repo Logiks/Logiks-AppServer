@@ -38,7 +38,7 @@ Custom, proprietary — not built on LangChain, LlamaIndex, or the Anthropic Age
 │  Engine layer  (api/controllers/aicore/engines/<engine>.js)       │
 │   AIEngine (abstract)                                             │
 │       │                                                           │
-│       ├── LogiksAI   ──►  LogiksAI hosted LLM platform (stub)     │
+│       ├── LogiksAI   ──►  LogiksAI hosted LLM platform            │
 │       ├── Claude     ──►  Anthropic Messages API                  │
 │       └── OpenAI     ──►  OpenAI Responses API                    │
 └──────────────────────────────────────────────────────────────────┘
@@ -94,7 +94,7 @@ AICore supports multiple engines simultaneously, ordered by `priority`. `resilie
 
 ### LogiksAI
 
-[api/controllers/aicore/engines/logiksai.js](../api/controllers/aicore/engines/logiksai.js) — Logiks' own hosted LLM platform, and the default/priority-1 engine in `config_sample.json`. The request/response mapping (`{url, apikey, appid}` → `POST {url}/chat`) is written against a best-effort field layout and is **not yet confirmed against LogiksAI's real API reference** — treat it as a stub with a realistic shape until verified.
+[api/controllers/aicore/engines/logiksai.js](../api/controllers/aicore/engines/logiksai.js) — Logiks' own hosted LLM platform, and the default/priority-1 engine in `config_sample.json`. Implemented against the LogiksAI server's own OpenAPI spec and in working use through providers. Config is `{url, apikey, appid?, guid?, persona, channel}`. Auth is a bearer key, plus a per-tenant/user JWT minted via `POST /generateToken` and cached until shortly before expiry. The server holds the conversation: `POST /msg` sends only the newest user message, with the session key in a `sesskey` header. Tools are caller-executed ("tools forwarding"): when the model calls one, the turn pauses with `tool_call_pending`, AICore runs the tool, and the turn resumes via `POST /msg/continue`. The LogiksAI persona in use must have `tools_forwarding` switched on. Unit tests: [tests/unit/logiksai.test.js](../tests/unit/logiksai.test.js).
 
 ### Ollama and other providers
 
@@ -342,7 +342,7 @@ The headline: **microapps define personas/agents and tasks run under them; AICor
 | Personas / Agents registries + REST | ✅ Implemented |
 | Engine: Claude | ✅ Implemented |
 | Engine: OpenAI | ✅ Implemented |
-| Engine: LogiksAI | 🚧 Wired, request/response shape unconfirmed against the real API |
+| Engine: LogiksAI | ✅ Implemented (tenant JWT, server-held sessions, tool forwarding) |
 | Engine: Ollama / others | ❌ Not written (plugin pattern ready) |
 | Resilience (retry, timeout, circuit breaker, fallback) | ✅ Implemented |
 | Tool calling via MCP registry (dispatch + system tools) | ✅ Implemented |
@@ -359,7 +359,7 @@ The headline: **microapps define personas/agents and tasks run under them; AICor
 | `local_worker` execution lane | 🚧 Worker file exists; nothing dispatches to it yet |
 | Intent detection | 🚧 Basic regex matcher, documented as such in its own source |
 
-Compared to where this chapter stood before: personas, agents, the real agent loop, tool calling, tasks/scheduling, conversation history, and two full LLM engines all moved from "roadmap" to "built." Knowledge retrieval and ingestion now run against Vector-Gateway; text extraction from files goes through the tooling server.
+Compared to where this chapter stood before: personas, agents, the real agent loop, tool calling, tasks/scheduling, conversation history, and three LLM engines (Claude, OpenAI, LogiksAI) all moved from "roadmap" to "built." Knowledge retrieval and ingestion now run against Vector-Gateway; text extraction from files goes through the tooling server.
 
 ---
 

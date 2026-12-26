@@ -62,7 +62,7 @@ Edit the `aicore` block in `config.json`. AICore is **off by default** (`"enable
 | `enabled` | Master switch. When `false`, `AICORE.initialize()` logs `AICore Disabled`. |
 | `engines[]` | One entry per provider. `key` is the name personas refer to. `driver` is one of `logiksai`, `openai`, `claude`. |
 | `engines[].priority` | Lower runs first. If an engine fails or its breaker is open, the next one is tried. |
-| `engines[].config` | Driver settings. Claude and OpenAI take `apikey` and `model`. LogiksAI takes `url`, `apikey` and `appid`. |
+| `engines[].config` | Driver settings. Claude and OpenAI take `apikey` and `model`. LogiksAI takes `url`, `apikey`, and optionally `appid`, `guid`, `persona` and `channel`. |
 | `retry` | Per-engine retry count, backoff and timeout. |
 | `breaker` | Circuit breaker. After `failureThreshold` failures the engine is skipped for `cooldownMs`. |
 | `defaultAgent`, `intentAgentMap` | Used only by `AICORE.sendMessage`, not by `extract`. |
@@ -70,7 +70,7 @@ Edit the `aicore` block in `config.json`. AICore is **off by default** (`"enable
 ### Notes
 
 - Keep API keys out of git. Use a private `config.json` and do not commit real keys. Do not paste them into `config_sample.json`.
-- The sample file ships LogiksAI as priority 1 with empty credentials, so you must fill it in or remove it. LogiksAI's request mapping is still unverified against the real API, as noted in §9.2. For a first setup, use Claude or OpenAI.
+- The sample file ships LogiksAI as priority 1 with empty credentials, so you must fill it in or remove it. LogiksAI is a fully supported engine (see §9.2); its persona needs `tools_forwarding` switched on for agent tool calls. Use whichever engine you have credentials for.
 - An unknown `driver` is logged and skipped. A missing `apikey` surfaces when the first call is made.
 - Restart the AppServer after editing the config.
 

@@ -127,7 +127,7 @@ Code: `api/controllers/aicore.js` and `api/controllers/aicore/`. Entry points: `
 - Agent loop: engine call, run requested tools, feed results back, repeat until done or `maxSteps`. Tools come from the MCP registry (`api/controllers/mcp/`); the four built-in system tools (`query_schema`, `query_index`, `query_analyse`, `query_results`) are admin-only by default. The loop also injects `knowledge_search` and `create_task`.
 - Tasks (`sys_ai_tasks`): one-off or recurring; recurring ones use a row in `lgks_autojobs`.
 - Memory: conversation history in cache plus `logdb` tables. Knowledge/vector retrieval goes to Vector-Gateway servers listed in `sys_ai_knowledge`. A separate tooling server does text extraction.
-- Engines: Claude and OpenAI implemented; LogiksAI wired but its wire format is unconfirmed; Ollama not written. Embeddings work through OpenAI only.
+- Engines: Claude and OpenAI implemented; LogiksAI implemented; Ollama not written. Knowledge search needs a Vector-Gateway. Embeddings work through OpenAI only.
 - Not finished: plugins contributing their own tools via `tools.json` (AppServer side exists, Worker side does not forward it; expect a harmless "failed to load plugin tools" boot message), and the `local_worker` execution lane (nothing dispatches to it).
 - REST under `/api`: `/ai/personas`, `/ai/agents`, `/ai/agents/:agentCode/run` (`?async=true` queues), `/ai/tasks`, `/ai/sessions/:sessId`, `/ai/knowledge` (admin only).
 

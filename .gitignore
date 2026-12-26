@@ -13,6 +13,8 @@ uploads/
 usermedia/
 temp/
 docs/private/
+docs/business/
+docs/internal/
 
 # Runtime data
 pids
