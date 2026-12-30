@@ -397,10 +397,18 @@ module.exports = {
 
 				const templateContent = await TEMPLATES.loadTemplate(templateCode, data, ctx);
 
-				return {
-					template: templateContent.content,
-					subject: templateContent.subject
-				};
+				if(isProd) {
+					return {
+						template: templateContent.content,
+						subject: templateContent.subject
+					};
+				} else {
+					return {
+						template: templateContent.content,
+						subject: templateContent.subject,
+						...(templateContent.data ? { data: templateContent.data } : {})
+					};
+				}
 			}
 		},
 

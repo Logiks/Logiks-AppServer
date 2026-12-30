@@ -22,7 +22,7 @@ const MAX_TEMPLATE_CACHE = 500;
 
 module.exports = {
 
-	initialize : function() {
+    initialize : function() {
         log_boot("\x1b[36m%s\x1b[0m","Template Engine Initialized");
     },
 
@@ -43,16 +43,30 @@ module.exports = {
             }
         }
         
-        var templateContent = await this.process(templateObj.template_engine, templateObj.template_content, templateObj.sql_source, data, templateObj.params, ctx);
+        const debug = String(templateObj.debug).trim().toLowerCase() === "true";
+        const processed = await this.process(templateObj.template_engine, templateObj.template_content, templateObj.sql_source, data, templateObj.params, ctx, debug, templateObj.func_name);
+        const templateContent = debug ? processed.content : processed;
 
+        const response = {
+            content: `<style>${templateObj.template_style}</style>${templateContent}`,
+            subject: templateObj.subject
+        };
+
+
+        if (debug) response.data = processed.data;
+
+        return response;
+
+        /**
         return {
             content: `<style>${templateObj.template_style}</style>${templateContent}`,
             subject: templateObj.subject
         };
+        */
     },
 
-    process: async function(templateEngine, template, sqlSource, data = {}, params = {}, ctx) {
-        if(!template) return "";
+    process: async function(templateEngine, template, sqlSource, data = {}, params = {}, ctx, includeData = false, funcName = "") {
+        if(!template) return includeData ? { content: "", data: {} } :  "";
 
         if(!data) data = {};
         if(!params) params = {};
@@ -63,9 +77,9 @@ module.exports = {
 
         sqlSource = sqlSource.filter(q => typeof q == "string" ? q.trim().length > 0 : Boolean(q));
 
-        const tempDataLookup = _.extend(_.omit(_.extend({}, params, data, ctx?.params), ["sessionId", "user"]), ctx?.meta);
+        const tempDataLookup = _.extend(_.omit(_.extend({}, params, data, ctx?.params), ["sessionId", "user"])/*, ctx?.meta*/);
 
-        var FINAL_DATA = {};
+        var FINAL_DATA = {DATA: {}}
         for (let k = 0; k < sqlSource.length; k++) {
             const sqlObj = sqlSource[k];
             const sqlQuery = await QUERY.parseQuery(sqlObj, {}, tempDataLookup);
@@ -74,41 +88,48 @@ module.exports = {
             const dbResponse = await _DB.db_query(dbkey, sqlQuery, {});
             const dbData = dbResponse?.results || [];
 
-            FINAL_DATA[k] = dbData;
+            FINAL_DATA['DATA'][k] = dbData;
         }
-        FINAL_DATA['DATA'] = tempDataLookup;
-        
-        const engine = (templateEngine || "default").toLowerCase();
+        //FINAL_DATA['DATA1'] = tempDataLookup;
+        FINAL_DATA['DATA'] = stripTableNames(FINAL_DATA['DATA']);
+        FINAL_DATA['DATA'] = _.extend(FINAL_DATA['DATA'], tempDataLookup);
 
+        if (funcName) {
+            // Plugin/service results extend DATA and can be used by every template engine.
+            const functionData = await MISC.executeFunctionByName(funcName, _.extend({}, FINAL_DATA.DATA), ctx);
+            if (functionData && typeof functionData === "object" && !Array.isArray(functionData)) {
+                _.extend(FINAL_DATA.DATA, functionData);
+            }
+        }
+
+        const engine = (templateEngine || "default").toLowerCase();
         try {
 
             const compiled = getCompiledTemplate(engine, template);
-
+            let rendered;
             switch (engine) {
 
                 case "ejs":
                 case "handlebars":
                 case "pug":
-                    return compiled(FINAL_DATA);
+                    rendered = compiled(FINAL_DATA);
+                    break;
 
                 case "liquid":
                 case "liquidjs":
-                    return await liquid.render(compiled, FINAL_DATA);
+                    rendered = await liquid.render(compiled, FINAL_DATA);
+                    break;
 
                 default: {
                     // {{key}} and {{DATA.key}} read from DATA; values are HTML escaped
-                    const lookup = _.extend({}, tempDataLookup, _.mapKeys(tempDataLookup, (v, k) => `DATA.${k}`), FINAL_DATA);
-                    return _replace(template, lookup, true, _.escape);
+                    const lookup = _.extend({}, tempDataLookup, _.mapKeys(tempDataLookup, (v, k) => `DATA1.${k}`), FINAL_DATA);
+                    rendered = _replace(template, lookup, true, _.escape);
                 }
             }
 
+            return includeData ? { content: rendered, data: FINAL_DATA } : rendered;
+
         } catch (err) {
-
-            console.error("Template Processing Error:", {
-                engine: engine,
-                error: err.message
-            });
-
             throw new Error(
                 `Template processing failed [${engine}]: ${err.message}`
             );
@@ -215,4 +236,38 @@ function getCompiledTemplate(engine, template) {
     }
 
     return compiled;
+}
+
+function stripTableNames(data) {
+  if (Array.isArray(data)) {
+    return data.map(stripTableNames);
+  }
+
+  if (
+    data instanceof Date ||
+    data instanceof RegExp ||
+    data instanceof Map ||
+    data instanceof Set ||
+    data instanceof ArrayBuffer ||
+    ArrayBuffer.isView(data)
+  ) {
+    return data;
+  }
+
+  if (data !== null && typeof data === "object") {
+    const proto = Object.getPrototypeOf(data);
+    if (proto !== Object.prototype && proto !== null) {
+      return data;
+    }
+
+    return Object.fromEntries(
+      Object.entries(data).map(([key, value]) => {
+        const dotIndex = key.indexOf(".");
+        const cleanKey = dotIndex !== -1 ? key.slice(dotIndex + 1) : key;
+        return [cleanKey, stripTableNames(value)];
+      })
+    );
+  }
+
+  return data;
 }
